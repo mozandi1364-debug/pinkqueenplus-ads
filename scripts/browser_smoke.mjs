@@ -67,7 +67,7 @@ try {
     if (result.webglFallback) failures.push(`${label}: WebGL renderer entered fallback mode.`);
     if (result.globeTextureStatus === "not-set" || result.globeTextureStatus === "loading") failures.push(`${label}: globe module/textures did not reach a settled loading state.`);
 
-    await page.screenshot({ path: path.join(artifactDir, screenshotName), fullPage: true, animations: "disabled" });
+    await page.locator(".reference-stage").screenshot({ path: path.join(artifactDir, screenshotName), animations: "disabled" });
     reports.push({ label, ...result });
   };
 
