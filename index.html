@@ -520,6 +520,16 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 .reference-stage{width:min(100vw,1500px);max-width:none;left:50%;transform:translateX(-50%);margin:0}
 </style>
 
+<style id="reference-desktop-proportions">
+@media(min-width:1101px){
+ .reference-stage{grid-template-columns:minmax(270px,1fr) minmax(220px,.72fr) minmax(430px,1.35fr);gap:clamp(16px,1.55vw,24px)}
+ .stage-pinky{min-height:735px}
+ .pinky-character{width:min(115%,460px);max-height:735px}
+ .stage-features{gap:19px}
+ .feature-holo{min-height:132px}
+}
+</style>
+
 </head>
 <body>
 
@@ -1033,7 +1043,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
    });
   };
 
-  const earthMat=new THREE.MeshPhongMaterial({color:0x9caaff,specular:0x8e9bff,shininess:22});
+  const earthMat=new THREE.MeshPhongMaterial({color:0xb8c5ff,emissive:0x38205f,emissiveIntensity:.52,specular:0xc8baff,shininess:30});
   earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1,96,72),earthMat));
   loadTexture("https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",texture=>{
    texture.colorSpace=THREE.SRGBColorSpace;
@@ -1042,7 +1052,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
    earthMat.needsUpdate=true;
   });
 
-  const lightsMat=new THREE.MeshBasicMaterial({color:0xff83e8,transparent:true,opacity:.38});
+  const lightsMat=new THREE.MeshBasicMaterial({color:0xffa4f0,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false});
   earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.002,64,48),lightsMat));
   loadTexture("https://threejs.org/examples/textures/planets/earth_lights_2048.png",texture=>{
    texture.colorSpace=THREE.SRGBColorSpace;
@@ -1050,7 +1060,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
    lightsMat.needsUpdate=true;
   });
 
-  const cloudMat=new THREE.MeshPhongMaterial({color:0xd9caff,transparent:true,opacity:.18,depthWrite:false});
+  const cloudMat=new THREE.MeshPhongMaterial({color:0xe9d9ff,transparent:true,opacity:.14,depthWrite:false});
   const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,48),cloudMat);
   earthGroup.add(clouds);
   loadTexture("https://threejs.org/examples/textures/planets/earth_clouds_1024.png",texture=>{
@@ -1060,17 +1070,17 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
 
   const atmosphere=new THREE.Mesh(
    new THREE.SphereGeometry(1.09,64,48),
-   new THREE.MeshBasicMaterial({color:0x9c5cff,transparent:true,opacity:.13,side:THREE.BackSide})
+   new THREE.MeshBasicMaterial({color:0xa96cff,transparent:true,opacity:.2,side:THREE.BackSide})
   );
   earthGroup.add(atmosphere);
 
-  const key=new THREE.PointLight(0xffa0e9,3.0,8);
+  const key=new THREE.PointLight(0xffa0e9,4.2,8);
   key.position.set(-2,1.7,3);
   scene.add(key);
-  const blue=new THREE.PointLight(0x526dff,2.1,8);
+  const blue=new THREE.PointLight(0x657cff,2.8,8);
   blue.position.set(2,-1,2);
   scene.add(blue);
-  scene.add(new THREE.AmbientLight(0x9b91ff,.75));
+  scene.add(new THREE.AmbientLight(0xb0a5ff,1.2));
 
   const orbitA=new THREE.Mesh(
    new THREE.TorusGeometry(1.32,.009,8,180),
