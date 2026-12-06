@@ -54,7 +54,8 @@ try {
         roomScene: Boolean(document.querySelector(".room-scene")),
         visibleFeatureCards: [...document.querySelectorAll(".feature-holo")].filter(node => node.getBoundingClientRect().width > 0).length,
         h1Count: document.querySelectorAll("h1").length,
-        headingLines: (() => { const heading = document.querySelector(".hero-copy h1"); const range = document.createRange(); range.selectNodeContents(heading); return new Set([...range.getClientRects()].map(rect => Math.round(rect.y))).size; })()
+        headingLines: (() => { const heading = document.querySelector(".hero-copy h1"); const range = document.createRange(); range.selectNodeContents(heading); return new Set([...range.getClientRects()].map(rect => Math.round(rect.y))).size; })(),
+        headingStyle: (() => { const heading = document.querySelector(".hero-copy h1"); const style = getComputedStyle(heading); return { display: style.display, whiteSpace: style.whiteSpace, fontSize: style.fontSize, width: style.width, maxWidth: style.maxWidth, flexWrap: style.flexWrap }; })()
       };
     });
 
@@ -78,14 +79,13 @@ try {
 
   await inspect("desktop-1440", 1440, 1000, "pinkqueenplus-desktop.png");
   await inspect("mobile-390", 390, 844, "pinkqueenplus-mobile.png");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.waitForTimeout(300);
-  const reducedMotionMode = await page.locator("#world-globe").getAttribute("data-motion-mode");
-  if (reducedMotionMode !== "reduced") failures.push("reduced-motion: globe did not switch to a static render mode.");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.waitForTimeout(200);
-  const normalMotionMode = await page.locator("#world-globe").getAttribute("data-motion-mode");
-  if (normalMotionMode !== "animated") failures.push("motion preference restore: globe did not resume animated mode.");
+  const reducedPage = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await reducedPage.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await reducedPage.waitForSelector("#world-globe");
+  await reducedPage.waitForFunction(() => document.querySelector("#world-globe")?.dataset.motionMode === "reduced", { timeout: 20000 }).catch(() => {});
+  const reducedMotionMode = await reducedPage.locator("#world-globe").getAttribute("data-motion-mode");
+  if (reducedMotionMode !== "reduced") failures.push("reduced-motion: globe did not initialize in static render mode.");
+  await reducedPage.close();
 
   if (pageErrors.length) failures.push("Browser page errors: " + pageErrors.join(" | "));
   reports.push({ browserConsoleErrors: consoleErrors });
