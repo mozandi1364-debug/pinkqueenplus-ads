@@ -107,7 +107,7 @@ if home.exists():
     for detail in ("facial-highlights", "hair-strands", "clothing-finish", "sneaker-laces"):
         if f'data-pinky-detail="{detail}"' not in source:
             errors.append(f"index.html: Pinky visual detail group is missing: {detail}.")
-    if __import__("re").search(r"<style\\b[^>]*>[\\s\\S]*?<style\\b", source, __import__("re").I):
+    if __import__("re").search(r"<style\b[^>]*>[\s\S]*?<style\b", source, __import__("re").I):
         errors.append("index.html: nested style tags detected; each stylesheet must be a separate valid HTML element.")
     css = "\n".join(__import__("re").findall(r"<style[^>]*>([\s\S]*?)</style>", source, __import__("re").I))
     css = __import__("re").sub(r"/\*[\s\S]*?\*/", "", css)
