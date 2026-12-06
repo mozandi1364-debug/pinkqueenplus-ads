@@ -98,8 +98,8 @@ if home.exists():
         errors.append("index.html: dynamic reduced-motion preference handling is missing.")
     if "webglcontextlost" not in source or "data-webgl-fallback" not in source:
         errors.append("index.html: WebGL context-loss fallback is missing.")
-    css = "\\n".join(__import__("re").findall(r"<style[^>]*>([\\s\\S]*?)</style>", source, __import__("re").I))
-    css = __import__("re").sub(r"/\\*[\\s\\S]*?\\*/", "", css)
+    css = "\n".join(__import__("re").findall(r"<style[^>]*>([\s\S]*?)</style>", source, __import__("re").I))
+    css = __import__("re").sub(r"/\*[\s\S]*?\*/", "", css)
     if css.count("{") != css.count("}"):
         errors.append(f"index.html: CSS braces are unbalanced ({css.count('{')} opening, {css.count('}')} closing).")
     if "<title>PinkQueenPlus Ads | Free Global Advertising Marketplace</title>" not in source:
