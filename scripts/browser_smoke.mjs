@@ -54,7 +54,7 @@ try {
         roomScene: Boolean(document.querySelector(".room-scene")),
         visibleFeatureCards: [...document.querySelectorAll(".feature-holo")].filter(node => node.getBoundingClientRect().width > 0).length,
         h1Count: document.querySelectorAll("h1").length,
-        headingLines: (() => { const heading = document.querySelector(".hero-copy h1"); const range = document.createRange(); range.selectNodeContents(heading); return new Set([...range.getClientRects()].map(rect => Math.round(rect.y))).size; })(),
+        headingLines: (() => { const heading = document.querySelector(".hero-copy h1"); const style = getComputedStyle(heading); return Math.max(1, Math.round(heading.getBoundingClientRect().height / parseFloat(style.lineHeight))); })(),
         headingStyle: (() => { const heading = document.querySelector(".hero-copy h1"); const style = getComputedStyle(heading); return { display: style.display, whiteSpace: style.whiteSpace, fontSize: style.fontSize, width: style.width, maxWidth: style.maxWidth, flexWrap: style.flexWrap }; })()
       };
     });
