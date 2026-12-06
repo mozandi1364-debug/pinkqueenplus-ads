@@ -48,6 +48,8 @@ try {
         earNames: [...pinky.querySelectorAll("[data-pinky-ear]")].map(node => node.getAttribute("data-pinky-ear")).sort(),
         hairParts: [...pinky.querySelectorAll("[data-pinky-hair]")].map(node => node.getAttribute("data-pinky-hair")).sort(),
         globeTextureStatus: canvas.dataset.textureStatus || "not-set",
+        rotationPeriodSeconds: canvas.dataset.rotationPeriodSeconds || "not-set",
+        motionMode: canvas.dataset.motionMode || "not-set",
         webglFallback: canvas.dataset.webglFallback === "true",
         roomScene: Boolean(document.querySelector(".room-scene")),
         visibleFeatureCards: [...document.querySelectorAll(".feature-holo")].filter(node => node.getBoundingClientRect().width > 0).length,
@@ -68,6 +70,7 @@ try {
     if (label.startsWith("desktop") && result.headingLines !== 1) failures.push(`${label}: marketplace H1 wraps onto more than one line.`);
     if (result.webglFallback) failures.push(`${label}: WebGL renderer entered fallback mode.`);
     if (result.globeTextureStatus === "not-set" || result.globeTextureStatus === "loading") failures.push(`${label}: globe module/textures did not reach a settled loading state.`);
+    if (result.rotationPeriodSeconds !== "60") failures.push(`${label}: globe rotation metadata does not confirm a 60-second revolution.`);
 
     await page.locator(".reference-stage").screenshot({ path: path.join(artifactDir, screenshotName), animations: "disabled" });
     reports.push({ label, ...result });
@@ -75,6 +78,14 @@ try {
 
   await inspect("desktop-1440", 1440, 1000, "pinkqueenplus-desktop.png");
   await inspect("mobile-390", 390, 844, "pinkqueenplus-mobile.png");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(300);
+  const reducedMotionMode = await page.locator("#world-globe").getAttribute("data-motion-mode");
+  if (reducedMotionMode !== "reduced") failures.push("reduced-motion: globe did not switch to a static render mode.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.waitForTimeout(200);
+  const normalMotionMode = await page.locator("#world-globe").getAttribute("data-motion-mode");
+  if (normalMotionMode !== "animated") failures.push("motion preference restore: globe did not resume animated mode.");
 
   if (pageErrors.length) failures.push("Browser page errors: " + pageErrors.join(" | "));
   reports.push({ browserConsoleErrors: consoleErrors });
