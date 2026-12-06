@@ -1008,6 +1008,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
  let reduced=motionQuery.matches;
  let renderer,observer,frame=0,last=0,elapsed=0,renderFrame=()=>{};
  let contextLost=false;
+ const initialEarthRotation=-.38;
 
  const stopAnimation=()=>{
   if(frame)cancelAnimationFrame(frame);
@@ -1021,6 +1022,147 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
   canvas.setAttribute("aria-label","Decorative Earth-style globe fallback; WebGL rendering is unavailable");
  };
 
+ const makeTexture=(width,height,draw)=>{
+  const surface=document.createElement("canvas");
+  surface.width=width;
+  surface.height=height;
+  const context=surface.getContext("2d");
+  draw(context,width,height);
+  const texture=new THREE.CanvasTexture(surface);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=1;
+  texture.needsUpdate=true;
+  return texture;
+ };
+
+ const drawPolygon=(context,width,height,points)=>{
+  context.beginPath();
+  points.forEach(([x,y],index)=>{
+   const px=x*width,py=y*height;
+   if(index===0)context.moveTo(px,py);
+   else context.lineTo(px,py);
+  });
+  context.closePath();
+  const land=context.createLinearGradient(0,height*.12,0,height*.82);
+  land.addColorStop(0,"#f4b4ff");
+  land.addColorStop(.38,"#bd8af0");
+  land.addColorStop(1,"#5268c8");
+  context.save();
+  context.shadowColor="rgba(241,105,255,.85)";
+  context.shadowBlur=15;
+  context.fillStyle=land;
+  context.fill();
+  context.shadowBlur=0;
+  context.lineWidth=2.1;
+  context.strokeStyle="rgba(255,205,255,.88)";
+  context.stroke();
+  context.restore();
+ };
+
+ const makeEarthSurface=()=>makeTexture(1536,768,(ctx,w,h)=>{
+  const ocean=ctx.createLinearGradient(0,0,w,h);
+  ocean.addColorStop(0,"#19245e");
+  ocean.addColorStop(.42,"#182e78");
+  ocean.addColorStop(.72,"#101a52");
+  ocean.addColorStop(1,"#32135f");
+  ctx.fillStyle=ocean;
+  ctx.fillRect(0,0,w,h);
+
+  ctx.save();
+  ctx.strokeStyle="rgba(163,176,255,.16)";
+  ctx.lineWidth=1;
+  for(let latitude=1;latitude<8;latitude++){
+   const y=h*latitude/8;
+   ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+  }
+  for(let longitude=1;longitude<12;longitude++){
+   const x=w*longitude/12;
+   ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+  }
+  ctx.restore();
+
+  const continents=[
+   [[.075,.20],[.105,.14],[.15,.12],[.19,.15],[.225,.17],[.255,.22],[.24,.27],[.215,.30],[.205,.35],[.18,.38],[.16,.34],[.135,.32],[.12,.28],[.09,.27]],
+   [[.225,.355],[.245,.37],[.26,.405],[.27,.445],[.255,.455],[.235,.42]],
+   [[.255,.445],[.285,.445],[.315,.48],[.33,.54],[.32,.61],[.305,.68],[.29,.76],[.27,.83],[.25,.75],[.24,.66],[.23,.58],[.22,.50]],
+   [[.285,.105],[.31,.085],[.335,.105],[.33,.145],[.305,.16]],
+   [[.445,.19],[.465,.155],[.495,.145],[.52,.16],[.545,.19],[.53,.22],[.505,.235],[.48,.22]],
+   [[.46,.265],[.49,.255],[.525,.275],[.55,.32],[.56,.385],[.545,.46],[.525,.535],[.505,.61],[.48,.585],[.46,.52],[.445,.44],[.445,.355]],
+   [[.535,.17],[.57,.13],[.615,.125],[.66,.145],[.71,.15],[.755,.17],[.805,.18],[.85,.215],[.875,.245],[.85,.28],[.82,.295],[.79,.32],[.755,.31],[.72,.295],[.69,.325],[.665,.34],[.64,.315],[.62,.29],[.59,.28],[.57,.25],[.545,.235]],
+   [[.62,.315],[.645,.325],[.66,.37],[.65,.415],[.635,.445],[.62,.40]],
+   [[.755,.55],[.785,.535],[.82,.55],[.845,.585],[.83,.635],[.795,.66],[.765,.635],[.75,.595]],
+   [[.88,.27],[.89,.29],[.895,.33],[.885,.35],[.875,.32]],
+   [[.555,.72],[.565,.75],[.56,.80],[.55,.78]]
+  ];
+  continents.forEach(points=>drawPolygon(ctx,w,h,points));
+
+  ctx.save();
+  ctx.globalAlpha=.22;
+  ctx.strokeStyle="#ffe0ff";
+  ctx.lineWidth=2;
+  [[.16,.24,.055,.05],[.50,.36,.04,.08],[.68,.22,.11,.035],[.79,.59,.035,.025]].forEach(([x,y,rx,ry])=>{
+   ctx.beginPath();ctx.ellipse(x*w,y*h,rx*w,ry*h,-.25,0,Math.PI*2);ctx.stroke();
+  });
+  ctx.restore();
+
+  const cityPoints=[[.16,.23],[.20,.28],[.24,.24],[.285,.50],[.30,.60],[.49,.20],[.51,.28],[.50,.36],[.515,.44],[.60,.22],[.66,.25],[.72,.23],[.78,.26],[.81,.59]];
+  ctx.save();
+  cityPoints.forEach(([x,y],index)=>{
+   for(let dot=0;dot<13;dot++){
+    const dx=(Math.sin((index+2)*(dot+3)*1.71)*.012)*w;
+    const dy=(Math.cos((index+4)*(dot+1)*1.27)*.018)*h;
+    const radius=dot%5===0?2.5:1.2;
+    const glow=ctx.createRadialGradient(x*w+dx,y*h+dy,0,x*w+dx,y*h+dy,9);
+    glow.addColorStop(0,"rgba(255,235,255,.95)");
+    glow.addColorStop(.28,"rgba(255,117,231,.75)");
+    glow.addColorStop(1,"rgba(255,91,224,0)");
+    ctx.fillStyle=glow;
+    ctx.beginPath();ctx.arc(x*w+dx,y*h+dy,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ffe8ff";
+    ctx.beginPath();ctx.arc(x*w+dx,y*h+dy,radius,0,Math.PI*2);ctx.fill();
+   }
+  });
+  ctx.restore();
+ });
+
+ const makeCloudTexture=()=>makeTexture(768,384,(ctx,w,h)=>{
+  ctx.clearRect(0,0,w,h);
+  const cloudBands=[
+   [.12,.25,.07,.025], [.22,.43,.09,.03], [.36,.19,.08,.022],
+   [.48,.52,.11,.03], [.61,.24,.07,.02], [.72,.39,.10,.026],
+   [.83,.21,.06,.02], [.91,.52,.08,.024]
+  ];
+  cloudBands.forEach(([x,y,rx,ry],index)=>{
+   ctx.save();
+   ctx.globalAlpha=.13+(index%3)*.035;
+   ctx.fillStyle="#fff0ff";
+   ctx.shadowColor="#e9b9ff";
+   ctx.shadowBlur=18;
+   ctx.beginPath();
+   ctx.ellipse(x*w,y*h,rx*w,ry*h,index%2?.18:-.14,0,Math.PI*2);
+   ctx.fill();
+   ctx.restore();
+  });
+ });
+
+ const makeNightTexture=()=>makeTexture(1024,512,(ctx,w,h)=>{
+  ctx.clearRect(0,0,w,h);
+  const cities=[[.16,.23],[.20,.28],[.24,.24],[.285,.50],[.30,.60],[.49,.20],[.51,.28],[.50,.36],[.515,.44],[.60,.22],[.66,.25],[.72,.23],[.78,.26],[.81,.59]];
+  cities.forEach(([x,y],index)=>{
+   for(let dot=0;dot<18;dot++){
+    const dx=Math.sin((index+2)*(dot+3)*1.71)*.014*w;
+    const dy=Math.cos((index+4)*(dot+1)*1.27)*.022*h;
+    const px=x*w+dx,py=y*h+dy;
+    const glow=ctx.createRadialGradient(px,py,0,px,py,10);
+    glow.addColorStop(0,"rgba(255,242,255,.98)");
+    glow.addColorStop(.24,"rgba(255,111,225,.82)");
+    glow.addColorStop(1,"rgba(255,74,210,0)");
+    ctx.fillStyle=glow;
+    ctx.beginPath();ctx.arc(px,py,10,0,Math.PI*2);ctx.fill();
+   }
+  });
+ });
+
  try{
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
@@ -1031,62 +1173,52 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
   camera.position.set(0,0,3.8);
   const earthGroup=new THREE.Group();
   scene.add(earthGroup);
+  earthGroup.rotation.y=initialEarthRotation;
   renderFrame=()=>{if(!contextLost)renderer.render(scene,camera)};
 
-  const loader=new THREE.TextureLoader();
-  loader.setCrossOrigin("anonymous");
-  let texturesLoaded=0,texturesFailed=0;
-  const loadTexture=(url,apply)=>{
-   loader.load(url,texture=>{
-    apply(texture);
-    texturesLoaded++;
-    canvas.dataset.textureStatus=texturesFailed?"partial-fallback":texturesLoaded===3?"loaded":"loading";
-    renderFrame();
-   },undefined,()=>{
-    texturesFailed++;
-    canvas.dataset.textureStatus="fallback";
-    renderFrame();
-   });
-  };
-
-  const earthMat=new THREE.MeshPhongMaterial({color:0xb8c5ff,emissive:0x38205f,emissiveIntensity:.52,specular:0xc8baff,shininess:30});
+  const earthMat=new THREE.MeshPhongMaterial({
+   map:makeEarthSurface(),
+   color:0xffffff,
+   emissive:0x25104c,
+   emissiveIntensity:.28,
+   specular:0xc9baff,
+   shininess:34
+  });
   earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1,96,72),earthMat));
-  loadTexture("https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",texture=>{
-   texture.colorSpace=THREE.SRGBColorSpace;
-   earthMat.map=texture;
-   earthMat.color.set(0xffffff);
-   earthMat.needsUpdate=true;
-  });
 
-  const lightsMat=new THREE.MeshBasicMaterial({color:0xffa4f0,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false});
-  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.002,64,48),lightsMat));
-  loadTexture("https://threejs.org/examples/textures/planets/earth_lights_2048.png",texture=>{
-   texture.colorSpace=THREE.SRGBColorSpace;
-   lightsMat.map=texture;
-   lightsMat.needsUpdate=true;
+  const lightsMat=new THREE.MeshBasicMaterial({
+   map:makeNightTexture(),
+   color:0xffc2f6,
+   transparent:true,
+   opacity:.92,
+   blending:THREE.AdditiveBlending,
+   depthWrite:false
   });
+  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.004,80,56),lightsMat));
 
-  const cloudMat=new THREE.MeshPhongMaterial({color:0xe9d9ff,transparent:true,opacity:.14,depthWrite:false});
-  const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,48),cloudMat);
+  const cloudMat=new THREE.MeshPhongMaterial({
+   map:makeCloudTexture(),
+   color:0xf0dcff,
+   transparent:true,
+   opacity:.55,
+   depthWrite:false
+  });
+  const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,80,56),cloudMat);
   earthGroup.add(clouds);
-  loadTexture("https://threejs.org/examples/textures/planets/earth_clouds_1024.png",texture=>{
-   cloudMat.map=texture;
-   cloudMat.needsUpdate=true;
-  });
 
   const atmosphere=new THREE.Mesh(
    new THREE.SphereGeometry(1.09,64,48),
-   new THREE.MeshBasicMaterial({color:0xa96cff,transparent:true,opacity:.2,side:THREE.BackSide})
+   new THREE.MeshBasicMaterial({color:0xb16cff,transparent:true,opacity:.2,side:THREE.BackSide})
   );
   earthGroup.add(atmosphere);
 
-  const key=new THREE.PointLight(0xffa0e9,4.2,8);
+  const key=new THREE.PointLight(0xffa0e9,3.6,8);
   key.position.set(-2,1.7,3);
   scene.add(key);
-  const blue=new THREE.PointLight(0x657cff,2.8,8);
+  const blue=new THREE.PointLight(0x657cff,2.7,8);
   blue.position.set(2,-1,2);
   scene.add(blue);
-  scene.add(new THREE.AmbientLight(0xb0a5ff,1.2));
+  scene.add(new THREE.AmbientLight(0xb0a5ff,.9));
 
   const orbitA=new THREE.Mesh(
    new THREE.TorusGeometry(1.32,.009,8,180),
@@ -1116,6 +1248,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
   starsGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
   scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0xe9c5ff,size:.012,transparent:true,opacity:.8})));
 
+  canvas.dataset.textureStatus="loaded";
   const resize=()=>{
    const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
    renderer.setSize(width,height,false);
@@ -1139,7 +1272,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
     elapsed+=(timestamp-last)/1000;
     last=timestamp;
    }
-   earthGroup.rotation.y=(Math.PI*2/60)*elapsed;
+   earthGroup.rotation.y=initialEarthRotation+(Math.PI*2/60)*elapsed;
    clouds.rotation.y=(Math.PI*2/52)*elapsed;
    orbitA.rotation.z=.035*elapsed;
    orbitB.rotation.z=-.025*elapsed;
@@ -1180,7 +1313,6 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
    if(!reduced)startAnimation();
   });
 
-  canvas.dataset.textureStatus="loading";
   if(reduced)renderFrame();
   else startAnimation();
  }catch(error){
