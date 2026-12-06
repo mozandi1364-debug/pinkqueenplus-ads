@@ -547,20 +547,25 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
         <linearGradient id="shirt" x1="0" x2="1"><stop stop-color="#ff8bdc"/><stop offset="1" stop-color="#d832a9"/></linearGradient>
         <linearGradient id="jeans" x1="0" x2="1"><stop stop-color="#26345d"/><stop offset="1" stop-color="#111b3c"/></linearGradient>
         <filter id="pinkGlow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <linearGradient id="earSkin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd9df"/><stop offset=".48" stop-color="#f19db5"/><stop offset="1" stop-color="#bd638e"/></linearGradient>
+        <linearGradient id="earInner" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8a6c4"/><stop offset="1" stop-color="#a94779"/></linearGradient>
+        <radialGradient id="pinkyIris" cx="35%" cy="28%" r="75%"><stop stop-color="#9f75d9"/><stop offset=".42" stop-color="#56336f"/><stop offset="1" stop-color="#160e2b"/></radialGradient>
+        <linearGradient id="shoeSole" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff7ff"/><stop offset=".58" stop-color="#f7c7ed"/><stop offset="1" stop-color="#b66ba9"/></linearGradient>
+        <filter id="characterDepth" x="-25%" y="-20%" width="150%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="shadow"/><feOffset dy="4" result="offset"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <ellipse cx="176" cy="594" rx="120" ry="15" fill="#ed69ec" opacity=".22"/>
       <path d="M92 150 C8 158 18 287 98 324 C151 344 169 270 129 238" fill="none" stroke="#f49ad8" stroke-width="10" stroke-linecap="round"/>
       <path data-pinky-hair="high-ponytail" d="M137 139 C101 120 64 91 61 59 C58 31 79 12 105 18 C91 29 87 45 97 62 C111 86 143 96 164 111 C157 123 148 133 137 139Z" fill="url(#hair)" stroke="#a56aaf" stroke-width="3"/>
       <path data-pinky-hair="swept-strands" d="M119 119 C91 96 80 72 88 48 C96 25 117 18 136 29 C113 30 103 47 109 65 C115 84 139 96 157 105 C146 113 133 118 119 119Z" fill="url(#hair)" stroke="#c27cbd" stroke-width="2"/>
       <path data-pinky-hair="pink-scrunchie" d="M137 104 C143 94 157 92 166 101 C171 108 164 119 153 121 C142 121 133 114 137 104Z" fill="#ec65c9" stroke="#ffb5eb" stroke-width="3"/><path d="M140 104 Q148 99 153 104 M146 115 Q154 109 163 111" fill="none" stroke="#ffdcf5" stroke-width="2" stroke-linecap="round"/>
-      <path data-pinky-ear="left" d="M103 176 C65 144 37 168 48 216 C60 266 111 272 133 232Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/><path d="M98 190 C72 178 65 197 75 224 C84 246 105 247 117 229Z" fill="#c96f91" opacity=".72"/>
-      <path data-pinky-ear="right" d="M224 190 C230 146 258 115 281 132 C298 145 289 196 265 224 C250 241 230 224 224 190Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/><path d="M241 184 C249 157 266 142 275 151 C282 162 271 190 257 207 C247 216 239 202 241 184Z" fill="#c96f91" opacity=".72"/>
+      <path data-pinky-ear="left" d="M103 176 C65 144 37 168 48 216 C60 266 111 272 133 232Z" fill="url(#earSkin)" stroke="#ffdce8" stroke-width="5"/><path d="M98 190 C72 178 65 197 75 224 C84 246 105 247 117 229Z" fill="url(#earInner)" opacity=".86"/>
+      <path data-pinky-ear="right" d="M224 190 C230 146 258 115 281 132 C298 145 289 196 265 224 C250 241 230 224 224 190Z" fill="url(#earSkin)" stroke="#ffdce8" stroke-width="5"/><path d="M241 184 C249 157 266 142 275 151 C282 162 271 190 257 207 C247 216 239 202 241 184Z" fill="url(#earInner)" opacity=".86"/>
       <path d="M112 130 C122 82 206 67 250 121 C285 163 275 244 230 277 C193 304 130 277 105 232 C86 198 90 158 112 130Z" fill="url(#skin)" stroke="#ffc7d4" stroke-width="4"/>
       <path d="M98 174 C86 102 139 69 199 87 C241 99 266 134 268 174 C238 145 222 134 194 131 C159 128 137 153 98 174Z" fill="url(#hair)"/>
       <path d="M124 111 C107 149 108 176 98 203 C88 174 89 139 108 111Z" fill="#21132e"/>
       <path d="M179 117 C157 149 151 178 151 196" stroke="#8c5c8e" stroke-width="5" fill="none" stroke-linecap="round"/>
       <ellipse cx="155" cy="197" rx="25" ry="34" fill="#fff"/><ellipse cx="220" cy="193" rx="24" ry="33" fill="#fff"/>
-      <ellipse cx="162" cy="202" rx="16" ry="24" fill="#34204c"/><ellipse cx="225" cy="198" rx="15" ry="23" fill="#34204c"/>
+      <ellipse cx="162" cy="202" rx="16" ry="24" fill="url(#pinkyIris)"/><ellipse cx="225" cy="198" rx="15" ry="23" fill="url(#pinkyIris)"/>
       <ellipse cx="166" cy="194" rx="6" ry="9" fill="#fff"/><ellipse cx="229" cy="190" rx="6" ry="9" fill="#fff"/>
       <path d="M132 160 Q154 143 177 160 M201 155 Q222 139 242 158" fill="none" stroke="#2b1838" stroke-width="7" stroke-linecap="round"/>
       <ellipse cx="129" cy="229" rx="23" ry="12" fill="#ef8ea7" opacity=".65"/><ellipse cx="240" cy="226" rx="22" ry="12" fill="#ef8ea7" opacity=".65"/>
@@ -579,7 +584,40 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
       <path d="M100 572 L143 579 M216 574 L266 573" stroke="#fff0ff" stroke-width="5" stroke-linecap="round"/>
       <path d="M112 305 Q177 292 242 307" stroke="#f7c5ed" stroke-width="4" fill="none"/>
       <path d="M140 53 Q159 31 181 51" stroke="#ff9be2" stroke-width="7" fill="none" stroke-linecap="round"/>
-    </svg>
+          <g data-pinky-detail="facial-highlights" pointer-events="none">
+        <path d="M111 142 Q124 119 141 111 M119 155 Q132 135 145 129 M197 113 Q222 119 240 143" fill="none" stroke="#80538d" stroke-width="3" opacity=".55" stroke-linecap="round"/>
+        <path d="M122 143 Q135 125 148 119 M185 107 Q208 110 226 127" fill="none" stroke="#f8c5ed" stroke-width="2.5" opacity=".62" stroke-linecap="round"/>
+        <circle cx="153" cy="184" r="4" fill="#fff" opacity=".95"/><circle cx="217" cy="178" r="4" fill="#fff" opacity=".95"/>
+        <circle cx="169" cy="213" r="3" fill="#c6a9ff" opacity=".85"/><circle cx="232" cy="208" r="3" fill="#c6a9ff" opacity=".85"/>
+        <path d="M139 171 Q151 163 166 169 M205 166 Q219 159 232 166" fill="none" stroke="#171023" stroke-width="3" stroke-linecap="round"/>
+        <path d="M191 218 Q195 214 199 219" fill="none" stroke="#ffe2ec" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g data-pinky-detail="hair-strands" fill="none" stroke-linecap="round">
+        <path d="M106 119 C92 151 93 178 101 201" stroke="#9d6ba7" stroke-width="3" opacity=".75"/>
+        <path d="M119 104 C105 132 108 164 113 184" stroke="#d18ac7" stroke-width="2" opacity=".65"/>
+        <path d="M145 91 C130 120 132 148 132 164" stroke="#a875b7" stroke-width="3" opacity=".7"/>
+        <path d="M178 93 C166 111 164 132 166 149" stroke="#77518e" stroke-width="3" opacity=".8"/>
+        <path d="M211 106 C229 120 239 142 241 157" stroke="#8d5ca5" stroke-width="3" opacity=".75"/>
+      </g>
+      <g data-pinky-detail="clothing-finish" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M119 337 Q132 351 135 376 M238 335 Q226 351 225 379" stroke="#ffb5eb" stroke-width="3" opacity=".65"/>
+        <path d="M133 390 Q177 403 220 391" stroke="#9d2c85" stroke-width="2" opacity=".55"/>
+        <path d="M104 419 Q124 430 143 430 M207 430 Q232 428 252 416" stroke="#8b9ac9" stroke-width="2" opacity=".75"/>
+        <path d="M116 452 L125 491 M237 451 L229 490" stroke="#a6b5df" stroke-width="2" opacity=".55"/>
+        <path d="M104 521 Q128 529 151 522 M204 523 Q231 530 255 519" stroke="#9baedb" stroke-width="2" opacity=".75"/>
+        <path d="M111 536 L143 543 M211 541 L247 535" stroke="#e1a8e0" stroke-width="2" opacity=".8"/>
+      </g>
+      <g data-pinky-detail="sneaker-laces" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M101 566 L144 578 M104 575 L148 566 M108 583 L151 575" stroke="#fff4ff" stroke-width="4"/>
+        <path d="M216 565 L263 574 M214 575 L266 566 M218 584 L271 575" stroke="#fff4ff" stroke-width="4"/>
+        <path d="M82 588 Q122 605 165 585 M196 588 Q245 606 291 580" stroke="url(#shoeSole)" stroke-width="8"/>
+        <path d="M91 592 Q124 606 158 592 M203 593 Q246 607 282 588" stroke="#fff" stroke-width="2.5" opacity=".9"/>
+        <path d="M119 558 L130 565 L140 557 L137 572 L128 578 L120 571Z M229 558 L240 565 L250 557 L247 572 L238 578 L230 571Z" fill="#f3a0df" stroke="#ffe4fa" stroke-width="2"/>
+      </g>
+      <g data-pinky-detail="hand-fingers" fill="none" stroke="#f8c3d1" stroke-width="7" stroke-linecap="round">
+        <path d="M302 365 Q315 354 324 345 M307 370 Q326 365 335 352 M303 373 Q319 379 330 370"/>
+      </g>
+</svg>
     <div class="pinky-floor-shadow"></div>
   </div>
   <div class="stage-features" aria-label="Marketplace benefits">
