@@ -51,7 +51,8 @@ try {
         webglFallback: canvas.dataset.webglFallback === "true",
         roomScene: Boolean(document.querySelector(".room-scene")),
         visibleFeatureCards: [...document.querySelectorAll(".feature-holo")].filter(node => node.getBoundingClientRect().width > 0).length,
-        h1Count: document.querySelectorAll("h1").length
+        h1Count: document.querySelectorAll("h1").length,
+        headingLines: (() => { const heading = document.querySelector(".hero-copy h1"); const range = document.createRange(); range.selectNodeContents(heading); return new Set([...range.getClientRects()].map(rect => Math.round(rect.y))).size; })()
       };
     });
 
@@ -64,6 +65,7 @@ try {
     if (!result.roomScene) failures.push(`${label}: decorative room scene is missing.`);
     if (result.visibleFeatureCards !== 3) failures.push(`${label}: expected three visible feature cards, found ${result.visibleFeatureCards}.`);
     if (result.h1Count !== 1) failures.push(`${label}: expected exactly one H1.`);
+    if (label.startsWith("desktop") && result.headingLines !== 1) failures.push(`${label}: marketplace H1 wraps onto more than one line.`);
     if (result.webglFallback) failures.push(`${label}: WebGL renderer entered fallback mode.`);
     if (result.globeTextureStatus === "not-set" || result.globeTextureStatus === "loading") failures.push(`${label}: globe module/textures did not reach a settled loading state.`);
 
