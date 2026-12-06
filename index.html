@@ -489,6 +489,35 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 .pinky-character [data-pinky-ear]{stroke:#ffd5e8;stroke-width:5;filter:drop-shadow(0 0 5px rgba(255,142,220,.28))}
 </style>
 
+<style id="reference-room-set">
+/* Decorative room set: layered CSS geometry stays behind the real marketplace controls. */
+.reference-stage{isolation:isolate;overflow:hidden;background-color:#100829}
+.room-scene{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;perspective:1100px}
+.room-window{position:absolute;left:-1.5%;top:10%;width:26%;height:57%;border:clamp(7px,.8vw,13px) solid rgba(201,157,255,.62);border-bottom-width:17px;border-radius:5px 5px 1px 1px;background:linear-gradient(180deg,#34246e 0%,#9c60bd 34%,#f6a1d5 59%,#252052 100%);box-shadow:inset 0 0 38px #f7a5ff77,0 0 35px #bb6dff55;transform:perspective(900px) rotateY(5deg);overflow:hidden}
+.room-window:before,.room-window:after{content:"";position:absolute;z-index:2;background:linear-gradient(90deg,#d9b2ff,#8065bd,#f0c4ff);box-shadow:0 0 14px #e5b4ff88}
+.room-window:before{left:49%;top:0;width:5px;height:100%}
+.room-window:after{left:0;top:51%;height:5px;width:100%}
+.room-window-city{position:absolute;inset:28% 0 0;background:linear-gradient(180deg,transparent,#16143e 90%),repeating-linear-gradient(90deg,transparent 0 7%,#171638 7.2% 9%,transparent 9.2% 14%,#25204f 14.2% 17%,transparent 17.2% 23%);clip-path:polygon(0 26%,9% 26%,9% 6%,17% 6%,17% 32%,26% 32%,26% 0,36% 0,36% 23%,48% 23%,48% 9%,58% 9%,58% 35%,68% 35%,68% 3%,79% 3%,79% 27%,88% 27%,88% 13%,100% 13%,100% 100%,0 100%);filter:drop-shadow(0 0 8px #fa8df0)}
+.window-glow{position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,#ffd5ff22 48%,transparent 62%);z-index:3}
+.room-sofa{position:absolute;left:-2%;bottom:7%;width:27%;height:20%;z-index:0;filter:drop-shadow(0 12px 12px #08031a99);transform:perspective(700px) rotateY(7deg)}
+.sofa-back{position:absolute;left:8%;top:0;width:78%;height:72%;border:2px solid #f6a4ed88;border-radius:24px 24px 9px 9px;background:linear-gradient(145deg,#b65ac3,#633c91 70%,#38265f);box-shadow:inset 0 8px 18px #f9b5ff44,0 0 22px #d45de855}
+.sofa-seat{position:absolute;left:2%;bottom:0;width:96%;height:40%;border-radius:16px 16px 10px 10px;background:linear-gradient(180deg,#d47bd0,#804caa 70%,#4a2d70);border:2px solid #f1a4e8aa}
+.sofa-arm{position:absolute;left:0;bottom:2%;width:20%;height:62%;border-radius:18px 12px 8px 12px;background:linear-gradient(100deg,#9a5db7,#d78bd5);border:2px solid #e8a4ed99}
+.sofa-cushion{position:absolute;left:25%;top:22%;width:31%;height:48%;display:grid;place-items:center;transform:rotate(-8deg);border-radius:8px;background:linear-gradient(140deg,#f3a5e5,#9b60c3);color:#fff1ff;font-size:clamp(16px,2vw,30px);box-shadow:0 5px 12px #16082e88}
+.room-laptop{position:absolute;left:2.5%;bottom:1.5%;width:14%;height:14%;z-index:2;transform:perspective(650px) rotateY(12deg) rotateX(3deg);filter:drop-shadow(0 8px 10px #05021499)}
+.laptop-screen{position:absolute;left:8%;top:0;width:78%;height:78%;display:grid;place-items:center;border:4px solid #c9b2f3;border-bottom-width:7px;border-radius:8px 8px 3px 3px;background:linear-gradient(145deg,#30215d,#100e2d 72%);color:#f18ae9;font-size:clamp(15px,2vw,27px);box-shadow:0 0 16px #b96aff77}
+.laptop-base{position:absolute;left:0;bottom:8%;width:100%;height:15%;background:linear-gradient(180deg,#e4d7fa,#8374b7 55%,#332a58);clip-path:polygon(8% 0,88% 0,100% 100%,0 100%);border-radius:2px 2px 8px 8px}
+.room-plant{position:absolute;right:1%;bottom:3%;width:8%;height:23%;z-index:1}
+.plant-leaf{position:absolute;bottom:34%;left:46%;width:26%;height:57%;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#c3edb4,#387d74 68%,#153d51);transform-origin:bottom center;box-shadow:0 0 12px #82e9c866}
+.leaf-one{transform:rotate(-48deg)}.leaf-two{transform:rotate(-15deg) scale(1.05)}.leaf-three{transform:rotate(22deg)}.leaf-four{transform:rotate(53deg) scale(.86)}
+.plant-pot{position:absolute;bottom:0;left:13%;width:76%;height:36%;background:linear-gradient(90deg,#8f3c9b,#ed9ad7 48%,#773a91);clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);border-radius:2px 2px 12px 12px;box-shadow:inset 0 4px 8px #ffc5f477}
+.room-floor{position:absolute;left:0;right:0;bottom:0;height:12%;background:linear-gradient(180deg,#f08be833,#140a32aa 32%,#e86bf244 72%,#100824);border-top:1px solid #f6b6ff66;box-shadow:0 -10px 28px #e26bf322}
+@media(max-width:900px){.room-window{width:24%;height:48%;top:13%}.room-sofa{width:25%;height:16%;bottom:6%}.room-laptop{width:12%;height:11%}.room-plant{width:7%;height:17%}}
+@media(max-width:680px){.room-window{width:35%;height:35%;top:6%;opacity:.48}.room-sofa{width:35%;height:12%;bottom:4%;opacity:.7}.room-laptop{width:18%;height:9%;bottom:1%}.room-plant{display:none}.room-floor{height:7%}}
+@media(max-width:440px){.room-window{width:48%;height:31%;left:-5%;opacity:.32}.room-sofa{width:44%;height:10%;opacity:.48}.room-laptop{width:20%;height:8%;opacity:.7}}
+@media(prefers-reduced-motion:reduce){.room-scene *{scroll-behavior:auto}}
+</style>
+
 </head>
 <body>
 
@@ -502,6 +531,13 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 
 <main id="top" class="wrap">
 <section class="hero3d reference-stage" aria-labelledby="hero-title">
+  <div class="room-scene" aria-hidden="true">
+    <div class="room-window"><div class="room-window-city"></div><span class="window-glow"></span></div>
+    <div class="room-sofa"><span class="sofa-back"></span><span class="sofa-seat"></span><span class="sofa-arm"></span><span class="sofa-cushion">♛</span></div>
+    <div class="room-laptop"><span class="laptop-screen">♛</span><span class="laptop-base"></span></div>
+    <div class="room-plant"><span class="plant-leaf leaf-one"></span><span class="plant-leaf leaf-two"></span><span class="plant-leaf leaf-three"></span><span class="plant-leaf leaf-four"></span><span class="plant-pot"></span></div>
+    <div class="room-floor"></div>
+  </div>
   <div class="stage-pinky" aria-label="PinkQueenPlus mascot illustration">
     <div class="pinky-speech">Hi! I'm Pinky <span>♡</span><br>Let's grow your business together!</div>
     <svg class="pinky-character" viewBox="0 0 360 620" role="img" aria-label="Pinky, a mouse-girl mascot with exactly two rounded mouse ears, one high dark hair ponytail tied with a pink scrunchie, pink shirt and denim trousers">
