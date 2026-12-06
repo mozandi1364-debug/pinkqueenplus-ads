@@ -1250,6 +1250,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
   scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0xe9c5ff,size:.012,transparent:true,opacity:.8})));
 
   canvas.dataset.textureStatus="loaded";
+  canvas.dataset.rotationPeriodSeconds="60";
+  canvas.dataset.motionMode=reduced?"reduced":"animated";
   const resize=()=>{
    const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
    renderer.setSize(width,height,false);
@@ -1287,6 +1289,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
   };
   const handleMotionChange=event=>{
    reduced=event.matches;
+   canvas.dataset.motionMode=reduced?"reduced":"animated";
    if(reduced){stopAnimation();renderFrame()}
    else startAnimation();
   };
