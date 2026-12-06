@@ -310,6 +310,46 @@ footer.wrap{padding:28px 0 40px;margin-top:35px;border-top:1px solid #a87ad044;d
 @media(max-width:520px){.wrap{width:calc(100% - 28px)}.gallery,.video-grid{grid-template-columns:1fr}.cover{height:190px}.hero-description{font-size:.98rem}.pinky-welcome{font-size:.82rem}.hero-benefits{gap:8px}.hero-benefits>div{border:0;margin:0;padding:4px 8px 4px 0}.globe-tag{font-size:.68rem;padding:6px 9px}.tag-top{right:0}.tag-bottom{left:0}.globe-frame{height:360px}.section h2{font-size:2rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<style id="reference-stage-final">
+body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),radial-gradient(ellipse at 4% 25%,#54206c 0,transparent 28%),linear-gradient(120deg,#09051c,#160b38 55%,#09051c)}
+.reference-stage{width:100%;max-width:1500px;min-height:790px;margin:0 auto;padding:52px clamp(18px,3vw,48px) 36px;display:grid;grid-template-columns:minmax(210px,.82fr) minmax(190px,.72fr) minmax(350px,1.35fr);gap:clamp(12px,1.8vw,28px);align-items:center;position:relative;isolation:isolate}
+.reference-stage:before{content:"";position:absolute;inset:5% 0 0;z-index:-2;background:radial-gradient(ellipse at 12% 48%,#d94cce22,transparent 28%),linear-gradient(180deg,transparent 65%,#f45cda1c 88%,#8c44db33 100%);pointer-events:none}
+.reference-stage:after{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:20px;background:linear-gradient(90deg,transparent,#e65cf9aa,#8b7bff99,#f45cdaaa,transparent);filter:blur(13px)}
+.stage-pinky{position:relative;min-width:0;min-height:650px;display:flex;align-items:flex-end;justify-content:center}
+.pinky-character{width:min(100%,360px);height:auto;max-height:620px;overflow:visible;filter:drop-shadow(0 10px 24px #070312bb) drop-shadow(0 0 18px #ee79ec55);animation:pinky-float 5s ease-in-out infinite;transform-origin:50% 90%}
+.pinky-speech{position:absolute;z-index:3;top:3%;right:-12%;max-width:235px;padding:13px 17px;border:1.5px solid #ee8bff;border-radius:22px 22px 22px 5px;background:#260c4bdf;color:#fff4ff;font-size:.95rem;line-height:1.35;box-shadow:0 0 20px #db5bff77,inset 0 0 18px #c34aff22;transform:rotate(-3deg)}
+.pinky-speech span{color:#ff79e6;font-size:1.35rem}
+.pinky-floor-shadow{position:absolute;bottom:1%;width:80%;height:28px;border-radius:50%;background:#e25be9;filter:blur(22px);opacity:.38;z-index:-1}
+.stage-features{display:flex;flex-direction:column;gap:15px;position:relative;z-index:2}
+.feature-holo{min-height:126px;display:grid;grid-template-columns:52px 1fr 22px;align-items:center;gap:10px;padding:17px 13px;border:1px solid #d88affaa;border-radius:19px;background:linear-gradient(130deg,#381268d9,#181044e8 70%,#452071c9);box-shadow:0 0 20px #bd54ff45,inset 0 0 22px #b65bff18;backdrop-filter:blur(12px);text-decoration:none;transition:transform .25s,box-shadow .25s}
+.feature-holo:hover{transform:translateY(-5px);box-shadow:0 0 30px #dc65ff88,inset 0 0 22px #b65bff28}
+.feature-symbol{font-size:2.5rem;color:#ff80e8;text-shadow:0 0 16px #f25ce9}
+.feature-holo b{font-size:1.04rem;line-height:1.2;color:#fff;display:block}
+.feature-holo small{display:block;color:#d4b8ef;font-size:.72rem;margin-top:6px}
+.feature-holo i{font-style:normal;font-size:1.55rem;color:#ff9be9}
+.hero-copy{max-width:none;min-width:0;padding:14px 0}
+.hero-copy h1{font-size:clamp(2.6rem,4.2vw,4.8rem);letter-spacing:-2.8px;line-height:1.02;margin:18px 0 9px;white-space:normal}
+.hero-copy h1 span{background:linear-gradient(90deg,#ff9be9,#ed38bb);background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero-copy .hero-subtitle{font-size:clamp(1.05rem,1.6vw,1.45rem);margin-bottom:13px}
+.hero-copy .hero-description{font-size:.94rem;line-height:1.55}
+.hero-copy .globe-column{margin-top:5px}
+.hero-copy .globe-caption{font-size:.63rem}
+.hero-copy .globe-frame{height:clamp(260px,28vw,370px);max-width:480px}
+.hero-copy .globe-tag{font-size:.67rem;padding:6px 9px}
+.hero-copy .hero-actions{margin:13px 0}
+.hero-copy .btn-glow{padding:12px 23px;font-size:1rem}
+.hero-copy .hero-benefits{padding:8px 0;gap:5px}
+.hero-copy .hero-benefits>div{padding-right:8px;margin-right:5px;gap:6px}
+.hero-copy .benefit-icon{font-size:1.2rem}
+.hero-copy .hero-benefits b{font-size:.7rem}
+.hero-copy .hero-benefits small{font-size:.62rem}
+.hero-copy .hero-disclaimer{font-size:.68rem}
+@keyframes pinky-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(max-width:1050px){.reference-stage{grid-template-columns:minmax(170px,.7fr) minmax(175px,.7fr) minmax(300px,1.2fr);gap:12px}.stage-pinky{min-height:560px}.pinky-speech{right:-7%;font-size:.8rem;max-width:190px}.feature-holo{min-height:112px;padding:12px 9px;grid-template-columns:42px 1fr 16px}.feature-symbol{font-size:2rem}.feature-holo b{font-size:.9rem}}
+@media(max-width:760px){.reference-stage{grid-template-columns:1fr 1fr;padding:38px 14px 28px;gap:12px;min-height:0}.stage-pinky{grid-row:1 / span 2;min-height:490px}.pinky-character{max-height:490px}.pinky-speech{top:0;right:-5%;max-width:170px;font-size:.75rem;padding:10px}.stage-features{grid-column:2;grid-row:1;gap:9px}.feature-holo{min-height:95px;grid-template-columns:34px 1fr 14px;padding:9px}.feature-symbol{font-size:1.65rem}.feature-holo b{font-size:.78rem}.feature-holo small{font-size:.6rem}.hero-copy{grid-column:2;grid-row:2;padding:0}.hero-copy h1{font-size:clamp(2rem,7vw,3rem);letter-spacing:-1.5px}.hero-copy .hero-subtitle{font-size:1rem}.hero-copy .globe-frame{height:245px}.hero-copy .hero-benefits{display:none}.hero-copy .hero-description{font-size:.83rem}}
+@media(max-width:520px){.reference-stage{grid-template-columns:1fr;gap:8px;padding-top:28px}.stage-pinky{grid-row:auto;min-height:420px;max-height:440px}.pinky-character{max-height:430px;width:min(78%,320px)}.pinky-speech{right:4%;top:3%;font-size:.8rem}.stage-features{grid-column:1;grid-row:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}.feature-holo{min-height:88px}.feature-holo:last-child{grid-column:1/-1}.hero-copy{grid-column:1;grid-row:auto;text-align:center;padding:22px 2px 0}.hero-copy .eyebrow{justify-content:center;font-size:.62rem}.hero-copy h1{font-size:2.7rem}.hero-copy .hero-actions{justify-content:center}.hero-copy .globe-frame{height:330px}.hero-copy .hero-description{max-width:420px;margin:auto}.hero-copy .hero-benefits{display:flex;justify-content:center}.hero-copy .hero-benefits>div{border:0}.hero-copy .hero-disclaimer{margin-bottom:0}}
+@media(prefers-reduced-motion:reduce){.pinky-character{animation:none}}
+</style>
 </head>
 <body>
 
@@ -322,37 +362,82 @@ footer.wrap{padding:28px 0 40px;margin-top:35px;border-top:1px solid #a87ad044;d
 </header>
 
 <main id="top" class="wrap">
-<section class="hero3d" aria-labelledby="hero-title">
+<section class="hero3d reference-stage" aria-labelledby="hero-title">
+  <div class="stage-pinky" aria-label="PinkQueenPlus mascot illustration">
+    <div class="pinky-speech">Hi! I'm Pinky <span>♡</span><br>Let's grow your business together!</div>
+    <svg class="pinky-character" viewBox="0 0 360 620" role="img" aria-label="Cute mouse girl mascot with dark high ponytail, pink shirt and denim trousers">
+      <defs>
+        <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffe1df"/><stop offset="1" stop-color="#e99aa9"/></linearGradient>
+        <linearGradient id="hair" x1="0" x2="1"><stop stop-color="#090719"/><stop offset=".48" stop-color="#332044"/><stop offset="1" stop-color="#090817"/></linearGradient>
+        <linearGradient id="shirt" x1="0" x2="1"><stop stop-color="#ff8bdc"/><stop offset="1" stop-color="#d832a9"/></linearGradient>
+        <linearGradient id="jeans" x1="0" x2="1"><stop stop-color="#26345d"/><stop offset="1" stop-color="#111b3c"/></linearGradient>
+        <filter id="pinkGlow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <ellipse cx="176" cy="594" rx="120" ry="15" fill="#ed69ec" opacity=".22"/>
+      <path d="M92 150 C8 158 18 287 98 324 C151 344 169 270 129 238" fill="none" stroke="#f49ad8" stroke-width="10" stroke-linecap="round"/>
+      <path d="M120 111 C43 46 72 -5 153 29 C212 51 191 119 155 150Z" fill="url(#hair)" stroke="#a56aaf" stroke-width="3"/>
+      <path d="M128 78 C94 18 146 5 174 43 C203 9 235 47 206 92 C190 121 152 119 128 78Z" fill="url(#hair)" stroke="#c27cbd" stroke-width="3"/>
+      <path d="M130 74 Q166 29 202 68" fill="none" stroke="#e8a3d8" stroke-width="5" opacity=".8"/>
+      <path d="M103 176 C65 144 37 168 48 216 C60 266 111 272 133 232Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/>
+      <path d="M227 166 C259 126 295 150 286 199 C279 241 242 252 220 219Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/>
+      <path d="M112 130 C122 82 206 67 250 121 C285 163 275 244 230 277 C193 304 130 277 105 232 C86 198 90 158 112 130Z" fill="url(#skin)" stroke="#ffc7d4" stroke-width="4"/>
+      <path d="M98 174 C86 102 139 69 199 87 C241 99 266 134 268 174 C238 145 222 134 194 131 C159 128 137 153 98 174Z" fill="url(#hair)"/>
+      <path d="M124 111 C107 149 108 176 98 203 C88 174 89 139 108 111Z" fill="#21132e"/>
+      <path d="M179 117 C157 149 151 178 151 196" stroke="#8c5c8e" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="155" cy="197" rx="25" ry="34" fill="#fff"/><ellipse cx="220" cy="193" rx="24" ry="33" fill="#fff"/>
+      <ellipse cx="162" cy="202" rx="16" ry="24" fill="#34204c"/><ellipse cx="225" cy="198" rx="15" ry="23" fill="#34204c"/>
+      <ellipse cx="166" cy="194" rx="6" ry="9" fill="#fff"/><ellipse cx="229" cy="190" rx="6" ry="9" fill="#fff"/>
+      <path d="M132 160 Q154 143 177 160 M201 155 Q222 139 242 158" fill="none" stroke="#2b1838" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="129" cy="229" rx="23" ry="12" fill="#ef8ea7" opacity=".65"/><ellipse cx="240" cy="226" rx="22" ry="12" fill="#ef8ea7" opacity=".65"/>
+      <path d="M179 225 Q191 212 203 226 Q192 239 179 225Z" fill="#e77e9e"/>
+      <path d="M174 245 Q198 272 222 243" fill="none" stroke="#a83c70" stroke-width="5" stroke-linecap="round"/>
+      <path d="M133 272 L123 300 L237 302 L225 270Z" fill="url(#skin)"/>
+      <path d="M104 305 Q174 282 247 306 L267 399 Q185 432 85 396Z" fill="url(#shirt)" stroke="#ff9be2" stroke-width="4"/>
+      <path d="M156 331 L178 348 L200 331 L195 361 L178 371 L160 360Z" fill="none" stroke="#fff0ff" stroke-width="5"/>
+      <path d="M106 318 Q65 337 56 390" fill="none" stroke="url(#skin)" stroke-width="27" stroke-linecap="round"/>
+      <path d="M248 320 Q284 334 302 365" fill="none" stroke="url(#skin)" stroke-width="26" stroke-linecap="round"/>
+      <path d="M300 365 Q322 369 335 352" fill="none" stroke="#f3b4c6" stroke-width="16" stroke-linecap="round"/>
+      <path d="M99 396 Q171 419 254 396 L267 510 Q226 530 188 515 L178 440 L161 516 Q123 531 82 511Z" fill="url(#jeans)" stroke="#6678a8" stroke-width="4"/>
+      <path d="M178 438 L178 515 M106 410 L118 503 M242 410 L232 500" stroke="#7787b5" stroke-width="3" opacity=".65"/>
+      <path d="M91 506 Q127 518 165 508 L158 563 Q122 580 89 556Z M190 510 Q229 520 264 506 L273 556 Q239 579 198 561Z" fill="#26345d" stroke="#7383b0" stroke-width="4"/>
+      <path d="M83 554 Q125 572 161 557 L166 583 Q128 606 73 589Z M197 559 Q239 575 279 551 L293 581 Q250 610 191 588Z" fill="#f18acb" stroke="#ffc1ed" stroke-width="5"/>
+      <path d="M100 572 L143 579 M216 574 L266 573" stroke="#fff0ff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M112 305 Q177 292 242 307" stroke="#f7c5ed" stroke-width="4" fill="none"/>
+      <path d="M140 53 Q159 31 181 51" stroke="#ff9be2" stroke-width="7" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div class="pinky-floor-shadow"></div>
+  </div>
+  <div class="stage-features" aria-label="Marketplace benefits">
+    <a class="feature-holo" href="#showcase"><span class="feature-symbol">◈</span><span><b>Advertise<br>for Free</b><small>List your opportunity</small></span><i>→</i></a>
+    <a class="feature-holo" href="#how-it-works"><span class="feature-symbol">▥</span><span><b>Grow Your<br>Business</b><small>Meet potential partners</small></span><i>→</i></a>
+    <a class="feature-holo" href="#showcase"><span class="feature-symbol">♧</span><span><b>Reach a<br>Global Audience</b><small>Explore worldwide</small></span><i>→</i></a>
+  </div>
   <div class="hero-copy">
     <div class="eyebrow"><span class="eyebrow-dot"></span> FREE GLOBAL ADVERTISING MARKETPLACE</div>
-    <div class="pinky-welcome"><span class="pinky-heart">♡</span><span>PinkQueenPlus Ads welcomes ambitious brands, creators and publishers.</span></div>
-    <h1 id="hero-title">Make Your Business <span>Visible.</span></h1>
-    <h2 class="hero-subtitle">Discover Advertising Opportunities Worldwide</h2>
-    <p class="hero-description">A global space to discover advertising opportunities, connect with publishers and help great businesses get noticed.</p>
+    <h1 id="hero-title">PinkQueenPlus <span>Ads</span></h1>
+    <h2 class="hero-subtitle">Free Global Advertising Marketplace</h2>
+    <p class="hero-description">Make your business visible. Discover advertising opportunities worldwide and connect directly with advertisers and publishers.</p>
+    <div class="globe-column">
+      <div class="globe-caption"><span class="live-dot"></span> ONE WORLD · COUNTLESS OPPORTUNITIES</div>
+      <div class="globe-frame">
+        <div class="globe-halo"></div>
+        <canvas id="world-globe" aria-label="Animated three-dimensional Earth globe"></canvas>
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="globe-tag tag-top"><span>✦</span> Global discovery</div>
+        <div class="globe-tag tag-bottom"><span>⌁</span> Worldwide reach</div>
+      </div>
+    </div>
     <div class="hero-actions">
       <a class="btn-glow" href="https://tally.so/r/D4rgdp" target="_blank" rel="noopener">Get Started Free <span>→</span></a>
-      <a class="btn-glass" href="#showcase">Explore Ads <span>↘</span></a>
     </div>
     <div class="hero-benefits">
-      <div><span class="benefit-icon">✧</span><span><b>Free Listings</b><small>No Cost to Join</small></span></div>
-      <div><span class="benefit-icon">✓</span><span><b>Clear &amp; Direct</b><small>Connect with Partners</small></span></div>
-      <div><span class="benefit-icon">◎</span><span><b>Global Reach</b><small>Worldwide Discovery</small></span></div>
+      <div><span class="benefit-icon">✧</span><span><b>Free Listings</b><small>No Cost</small></span></div>
+      <div><span class="benefit-icon">✓</span><span><b>Trusted Platform</b><small>Clear &amp; Direct</small></span></div>
+      <div><span class="benefit-icon">◎</span><span><b>Global Reach</b><small>Worldwide</small></span></div>
     </div>
-    <p class="hero-disclaimer">Submissions are reviewed individually. No advertising results, rankings or revenue are guaranteed.</p>
-  </div>
-  <div class="globe-column">
-    <div class="globe-caption"><span class="live-dot"></span> CONNECTING OPPORTUNITIES WORLDWIDE</div>
-    <div class="globe-frame">
-      <div class="globe-halo"></div>
-      <canvas id="world-globe" aria-label="Animated three-dimensional globe showing global connections"></canvas>
-      <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-      <div class="globe-tag tag-top"><span>✦</span> Global discovery</div>
-      <div class="globe-tag tag-bottom"><span>⌁</span> One connected world</div>
-    </div>
-    <div class="globe-footnote">A world of advertising opportunities, in motion.</div>
+    <p class="hero-disclaimer">No success, ranking, traffic or revenue is guaranteed. Partnerships are agreed directly.</p>
   </div>
 </section>
-
 <section id="showcase" class="section">
 <h2>Explore by industry</h2>
 <p class="intro">Browse creative directions for products, services and organizations of all sizes. These cards are illustrative concepts, not claims of work commissioned by the brands in external references.</p>
