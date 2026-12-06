@@ -1,0 +1,19 @@
+{
+  "advertisement": {
+    "id": "demo-ad-001",
+    "title": "Local coffee shop opening",
+    "description": "Independent coffee shop serving specialty coffee and pastries.",
+    "category": "food",
+    "targetCountryCode": "DE",
+    "targetRegion": "Hesse",
+    "targetCity": "Kassel",
+    "targetLanguages": ["de"],
+    "preferredChannels": ["instagram", "telegram", "website"]
+  },
+  "publishers": [
+    {"id":"pub-kassel-food","displayName":"Kassel Food Guide","channelType":"instagram","category":"food","topics":["cafes","restaurants"],"countryCode":"DE","cityName":"Kassel","languages":["de"],"status":"active","verificationStatus":"submitted_for_review"},
+    {"id":"pub-hesse-local","displayName":"Hesse Local Updates","channelType":"telegram","category":"local news","topics":["food"],"countryCode":"DE","cityName":"Marburg","languages":["de"],"status":"active","verificationStatus":"self_reported"},
+    {"id":"pub-us-tech","displayName":"US Tech Daily","channelType":"website","category":"technology","countryCode":"US","cityName":"Boston","languages":["en"],"status":"active","verificationStatus":"verified"}
+  ],
+  "note": "Synthetic test data only. Not a real business, publisher, audience, campaign or performance claim."
+}
