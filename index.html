@@ -484,6 +484,11 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 }
 </style>
 
+<style id="pinky-two-ear-correction">
+/* Pinky anatomy lock: exactly two visible mouse ears; ponytail remains hair, not an ear. */
+.pinky-character [data-pinky-ear]{stroke:#ffd5e8;stroke-width:5;filter:drop-shadow(0 0 5px rgba(255,142,220,.28))}
+</style>
+
 </head>
 <body>
 
@@ -512,8 +517,8 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
       <path d="M120 111 C43 46 72 -5 153 29 C212 51 191 119 155 150Z" fill="url(#hair)" stroke="#a56aaf" stroke-width="3"/>
       <path d="M128 78 C94 18 146 5 174 43 C203 9 235 47 206 92 C190 121 152 119 128 78Z" fill="url(#hair)" stroke="#c27cbd" stroke-width="3"/>
       <path d="M130 74 Q166 29 202 68" fill="none" stroke="#e8a3d8" stroke-width="5" opacity=".8"/>
-      <path d="M103 176 C65 144 37 168 48 216 C60 266 111 272 133 232Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/>
-      <path d="M227 166 C259 126 295 150 286 199 C279 241 242 252 220 219Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/>
+      <path data-pinky-ear="left" d="M103 176 C65 144 37 168 48 216 C60 266 111 272 133 232Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/><path d="M98 190 C72 178 65 197 75 224 C84 246 105 247 117 229Z" fill="#c96f91" opacity=".72"/>
+      <path data-pinky-ear="right" d="M224 190 C230 146 258 115 281 132 C298 145 289 196 265 224 C250 241 230 224 224 190Z" fill="#e99aab" stroke="#ffd0db" stroke-width="5"/><path d="M241 184 C249 157 266 142 275 151 C282 162 271 190 257 207 C247 216 239 202 241 184Z" fill="#c96f91" opacity=".72"/>
       <path d="M112 130 C122 82 206 67 250 121 C285 163 275 244 230 277 C193 304 130 277 105 232 C86 198 90 158 112 130Z" fill="url(#skin)" stroke="#ffc7d4" stroke-width="4"/>
       <path d="M98 174 C86 102 139 69 199 87 C241 99 266 134 268 174 C238 145 222 134 194 131 C159 128 137 153 98 174Z" fill="url(#hair)"/>
       <path d="M124 111 C107 149 108 176 98 203 C88 174 89 139 108 111Z" fill="#21132e"/>
