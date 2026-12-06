@@ -504,7 +504,7 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 <section class="hero3d reference-stage" aria-labelledby="hero-title">
   <div class="stage-pinky" aria-label="PinkQueenPlus mascot illustration">
     <div class="pinky-speech">Hi! I'm Pinky <span>♡</span><br>Let's grow your business together!</div>
-    <svg class="pinky-character" viewBox="0 0 360 620" role="img" aria-label="Cute mouse girl mascot with dark high ponytail, pink shirt and denim trousers">
+    <svg class="pinky-character" viewBox="0 0 360 620" role="img" aria-label="Pinky, a mouse-girl mascot with exactly two mouse ears, a dark high ponytail, pink shirt and denim trousers">
       <defs>
         <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffe1df"/><stop offset="1" stop-color="#e99aa9"/></linearGradient>
         <linearGradient id="hair" x1="0" x2="1"><stop stop-color="#090719"/><stop offset=".48" stop-color="#332044"/><stop offset="1" stop-color="#090817"/></linearGradient>
@@ -946,9 +946,23 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
   const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
   const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
   let last=0,frame=0;
-  const animate=t=>{frame=requestAnimationFrame(animate);const dt=last?Math.min((t-last)/1000,.04):0;last=t;if(!reduced){earthGroup.rotation.y+=Math.PI*2/60*dt;clouds.rotation.y+=Math.PI*2/52*dt;orbitA.rotation.z+=dt*.035;orbitB.rotation.z-=dt*.025;}renderer.render(scene,camera)};
-  frame=requestAnimationFrame(animate);
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(frame)}else if(!reduced){last=0;frame=requestAnimationFrame(animate)}});
+  const renderStatic=()=>renderer.render(scene,camera);
+  const animate=t=>{
+   if(document.hidden)return;
+   frame=requestAnimationFrame(animate);
+   const dt=last?Math.min((t-last)/1000,.04):0;last=t;
+   earthGroup.rotation.y+=Math.PI*2/60*dt;
+   clouds.rotation.y+=Math.PI*2/52*dt;
+   orbitA.rotation.z+=dt*.035;
+   orbitB.rotation.z-=dt*.025;
+   renderer.render(scene,camera);
+  };
+  if(reduced){renderStatic()}else{frame=requestAnimationFrame(animate)}
+  document.addEventListener("visibilitychange",()=>{
+   if(document.hidden){cancelAnimationFrame(frame)}
+   else if(reduced){renderStatic()}
+   else{last=0;frame=requestAnimationFrame(animate)}
+  });
  }catch(error){canvas.setAttribute("aria-label","Three-dimensional Earth globe could not initialize in this browser");canvas.style.background="radial-gradient(circle,#7445b9,#11102f 67%,transparent 70%)";}
 })();
 </script>
