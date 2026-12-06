@@ -90,7 +90,7 @@ if home.exists():
         errors.append(f"index.html: Pinky must have exactly two labelled ears (found {parser.ears}).")
     if sorted(parser.hair_parts) != ["high-ponytail", "pink-scrunchie", "swept-strands"]:
         errors.append(f"index.html: Pinky's ponytail, swept hair and pink scrunchie must remain distinct hair elements (found {parser.hair_parts}).")
-    if "earthGroup.rotation.y=(Math.PI*2/60)*elapsed;" not in source:
+    if "earthGroup.rotation.y=initialEarthRotation+(Math.PI*2/60)*elapsed;" not in source:
         errors.append("index.html: globe rotation must use elapsed time for one revolution per 60 seconds.")
     if "renderFrame();" not in source or "new THREE.CanvasTexture(surface)" not in source or "makeEarthSurface" not in source or "makeNightTexture" not in source:
         errors.append("index.html: procedural Earth, city-light and reduced-motion rendering paths are incomplete.")
