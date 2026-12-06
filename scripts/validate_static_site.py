@@ -98,6 +98,13 @@ if home.exists():
         errors.append("index.html: dynamic reduced-motion preference handling is missing.")
     if "webglcontextlost" not in source or "data-webgl-fallback" not in source:
         errors.append("index.html: WebGL context-loss fallback is missing.")
+    if 'class="room-scene"' not in source or "room-window" not in source or "room-sofa" not in source or "room-laptop" not in source or "room-plant" not in source:
+        errors.append("index.html: reference reference room set (window, sofa, laptop and plant) is incomplete.")
+    if "width:min(100vw,1500px)" not in source or "translateX(-50%)" not in source:
+        errors.append("index.html: reference hero must break out of the narrow wrapper and span the viewport.")
+    for detail in ("facial-highlights", "hair-strands", "clothing-finish", "sneaker-laces"):
+        if f'data-pinky-detail="{detail}"' not in source:
+            errors.append(f"index.html: Pinky visual detail group is missing: {detail}.")
     css = "\n".join(__import__("re").findall(r"<style[^>]*>([\s\S]*?)</style>", source, __import__("re").I))
     css = __import__("re").sub(r"/\*[\s\S]*?\*/", "", css)
     if css.count("{") != css.count("}"):
@@ -114,4 +121,4 @@ if errors:
     raise SystemExit(1)
 
 print(f"STATIC SITE CHECKS: PASS ({len(HTML_FILES)} HTML pages)")
-print("Unique IDs, fragment links, local HTML links, inline JavaScript syntax, exactly two Pinky ears, distinct ponytail elements, elapsed-time 60-second globe rotation, texture repaint/fallback, reduced-motion changes, WebGL context fallback, CSS balance, title, and one H1 verified.")
+print("Unique IDs, fragment links, local HTML links, inline JavaScript syntax, exactly two Pinky ears, distinct ponytail elements, elapsed-time 60-second globe rotation, texture repaint/fallback, reduced-motion changes, WebGL context fallback, CSS balance, full-bleed room stage, Pinky detail groups, title, and one H1 verified.")
