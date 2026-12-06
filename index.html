@@ -909,61 +909,192 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
 <script type="module" id="pinkqueenplus-3d-globe">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.module.js";
 (() => {
- const canvas=document.getElementById("world-globe"); if(!canvas)return;
- const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- let renderer;
+ const canvas=document.getElementById("world-globe");
+ if(!canvas)return;
+
+ const motionQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
+ let reduced=motionQuery.matches;
+ let renderer,observer,frame=0,last=0,elapsed=0,renderFrame=()=>{};
+ let contextLost=false;
+
+ const stopAnimation=()=>{
+  if(frame)cancelAnimationFrame(frame);
+  frame=0;
+  last=0;
+ };
+ const showFallback=()=>{
+  canvas.dataset.webglFallback="true";
+  canvas.style.background="radial-gradient(circle at 34% 28%,rgba(255,211,255,.95) 0 1%,rgba(159,112,255,.85) 8%,rgba(37,25,100,.98) 48%,rgba(8,5,32,.98) 69%,transparent 71%)";
+  canvas.style.borderRadius="50%";
+  canvas.setAttribute("aria-label","Decorative Earth-style globe fallback; WebGL rendering is unavailable");
+ };
+
  try{
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
   renderer.setClearColor(0x000000,0);
+
   const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,0,3.8);
-  const earthGroup=new THREE.Group();scene.add(earthGroup);
-  const loader=new THREE.TextureLoader();loader.setCrossOrigin("anonymous");
-  const earthGeo=new THREE.SphereGeometry(1,96,72);
+  const camera=new THREE.PerspectiveCamera(34,1,.1,100);
+  camera.position.set(0,0,3.8);
+  const earthGroup=new THREE.Group();
+  scene.add(earthGroup);
+  renderFrame=()=>{if(!contextLost)renderer.render(scene,camera)};
+
+  const loader=new THREE.TextureLoader();
+  loader.setCrossOrigin("anonymous");
+  let texturesLoaded=0,texturesFailed=0;
+  const loadTexture=(url,apply)=>{
+   loader.load(url,texture=>{
+    apply(texture);
+    texturesLoaded++;
+    canvas.dataset.textureStatus=texturesFailed?"partial-fallback":texturesLoaded===3?"loaded":"loading";
+    renderFrame();
+   },undefined,()=>{
+    texturesFailed++;
+    canvas.dataset.textureStatus="fallback";
+    renderFrame();
+   });
+  };
+
   const earthMat=new THREE.MeshPhongMaterial({color:0x9caaff,specular:0x8e9bff,shininess:22});
-  const earth=new THREE.Mesh(earthGeo,earthMat);earthGroup.add(earth);
-  loader.load("https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",texture=>{texture.colorSpace=THREE.SRGBColorSpace;earthMat.map=texture;earthMat.color.set(0xffffff);earthMat.needsUpdate=true;},undefined,()=>{});
+  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1,96,72),earthMat));
+  loadTexture("https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",texture=>{
+   texture.colorSpace=THREE.SRGBColorSpace;
+   earthMat.map=texture;
+   earthMat.color.set(0xffffff);
+   earthMat.needsUpdate=true;
+  });
+
   const lightsMat=new THREE.MeshBasicMaterial({color:0xff83e8,transparent:true,opacity:.38});
-  const nightLights=new THREE.Mesh(new THREE.SphereGeometry(1.002,64,48),lightsMat);earthGroup.add(nightLights);
-  loader.load("https://threejs.org/examples/textures/planets/earth_lights_2048.png",texture=>{texture.colorSpace=THREE.SRGBColorSpace;lightsMat.map=texture;lightsMat.needsUpdate=true;},undefined,()=>{});
+  earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.002,64,48),lightsMat));
+  loadTexture("https://threejs.org/examples/textures/planets/earth_lights_2048.png",texture=>{
+   texture.colorSpace=THREE.SRGBColorSpace;
+   lightsMat.map=texture;
+   lightsMat.needsUpdate=true;
+  });
+
   const cloudMat=new THREE.MeshPhongMaterial({color:0xd9caff,transparent:true,opacity:.18,depthWrite:false});
-  const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,48),cloudMat);earthGroup.add(clouds);
-  loader.load("https://threejs.org/examples/textures/planets/earth_clouds_1024.png",texture=>{cloudMat.map=texture;cloudMat.needsUpdate=true;},undefined,()=>{});
-  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.09,64,48),new THREE.MeshBasicMaterial({color:0x9c5cff,transparent:true,opacity:.13,side:THREE.BackSide}));earthGroup.add(atmosphere);
-  const key=new THREE.PointLight(0xffa0e9,3.0,8);key.position.set(-2,1.7,3);scene.add(key);
-  const blue=new THREE.PointLight(0x526dff,2.1,8);blue.position.set(2,-1,2);scene.add(blue);
+  const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,48),cloudMat);
+  earthGroup.add(clouds);
+  loadTexture("https://threejs.org/examples/textures/planets/earth_clouds_1024.png",texture=>{
+   cloudMat.map=texture;
+   cloudMat.needsUpdate=true;
+  });
+
+  const atmosphere=new THREE.Mesh(
+   new THREE.SphereGeometry(1.09,64,48),
+   new THREE.MeshBasicMaterial({color:0x9c5cff,transparent:true,opacity:.13,side:THREE.BackSide})
+  );
+  earthGroup.add(atmosphere);
+
+  const key=new THREE.PointLight(0xffa0e9,3.0,8);
+  key.position.set(-2,1.7,3);
+  scene.add(key);
+  const blue=new THREE.PointLight(0x526dff,2.1,8);
+  blue.position.set(2,-1,2);
+  scene.add(blue);
   scene.add(new THREE.AmbientLight(0x9b91ff,.75));
-  const orbitA=new THREE.Mesh(new THREE.TorusGeometry(1.32,.009,8,180),new THREE.MeshBasicMaterial({color:0xf35de7,transparent:true,opacity:.88}));orbitA.rotation.set(.85,.2,.3);earthGroup.add(orbitA);
-  const orbitB=new THREE.Mesh(new THREE.TorusGeometry(1.4,.006,8,180),new THREE.MeshBasicMaterial({color:0x819cff,transparent:true,opacity:.72}));orbitB.rotation.set(1.35,.8,-.4);earthGroup.add(orbitB);
+
+  const orbitA=new THREE.Mesh(
+   new THREE.TorusGeometry(1.32,.009,8,180),
+   new THREE.MeshBasicMaterial({color:0xf35de7,transparent:true,opacity:.88})
+  );
+  orbitA.rotation.set(.85,.2,.3);
+  earthGroup.add(orbitA);
+  const orbitB=new THREE.Mesh(
+   new THREE.TorusGeometry(1.4,.006,8,180),
+   new THREE.MeshBasicMaterial({color:0x819cff,transparent:true,opacity:.72})
+  );
+  orbitB.rotation.set(1.35,.8,-.4);
+  earthGroup.add(orbitB);
+
   const pinMaterial=new THREE.MeshBasicMaterial({color:0xff8be8});
   const pinGeo=new THREE.SphereGeometry(.018,12,10);
-  [[-.25,.35,.92],[.65,.18,.72],[-.65,-.12,.74],[.18,-.55,.82]].forEach(p=>{const dot=new THREE.Mesh(pinGeo,pinMaterial);dot.position.set(...p).normalize().multiplyScalar(1.025);earthGroup.add(dot)});
+  [[-.25,.35,.92],[.65,.18,.72],[-.65,-.12,.74],[.18,-.55,.82]].forEach(point=>{
+   const dot=new THREE.Mesh(pinGeo,pinMaterial);
+   dot.position.set(...point).normalize().multiplyScalar(1.025);
+   earthGroup.add(dot);
+  });
+
   const starsGeo=new THREE.BufferGeometry(),positions=[];
-  for(let i=0;i<650;i++)positions.push((Math.random()-.5)*7,(Math.random()-.5)*4.5,(Math.random()-.5)*3-1);
+  for(let i=0;i<420;i++){
+   positions.push((Math.random()-.5)*7,(Math.random()-.5)*4.5,(Math.random()-.5)*3-1);
+  }
   starsGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
   scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0xe9c5ff,size:.012,transparent:true,opacity:.8})));
-  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
-  const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
-  let last=0,frame=0;
-  const renderStatic=()=>renderer.render(scene,camera);
-  const animate=t=>{
-   if(document.hidden)return;
-   frame=requestAnimationFrame(animate);
-   const dt=last?Math.min((t-last)/1000,.04):0;last=t;
-   earthGroup.rotation.y+=Math.PI*2/60*dt;
-   clouds.rotation.y+=Math.PI*2/52*dt;
-   orbitA.rotation.z+=dt*.035;
-   orbitB.rotation.z-=dt*.025;
-   renderer.render(scene,camera);
+
+  const resize=()=>{
+   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
+   renderer.setSize(width,height,false);
+   camera.aspect=width/height;
+   camera.updateProjectionMatrix();
+   renderFrame();
   };
-  if(reduced){renderStatic()}else{frame=requestAnimationFrame(animate)}
+  if("ResizeObserver" in window){
+   observer=new ResizeObserver(resize);
+   observer.observe(canvas);
+  }else{
+   window.addEventListener("resize",resize,{passive:true});
+  }
+  resize();
+
+  const animate=timestamp=>{
+   if(document.hidden||reduced||contextLost){stopAnimation();return}
+   frame=requestAnimationFrame(animate);
+   if(last===0)last=timestamp;
+   else{
+    elapsed+=(timestamp-last)/1000;
+    last=timestamp;
+   }
+   earthGroup.rotation.y=(Math.PI*2/60)*elapsed;
+   clouds.rotation.y=(Math.PI*2/52)*elapsed;
+   orbitA.rotation.z=.035*elapsed;
+   orbitB.rotation.z=-.025*elapsed;
+   renderFrame();
+  };
+  const startAnimation=()=>{
+   if(!reduced&&!document.hidden&&!contextLost&&!frame){
+    last=0;
+    frame=requestAnimationFrame(animate);
+   }
+  };
+  const handleMotionChange=event=>{
+   reduced=event.matches;
+   if(reduced){stopAnimation();renderFrame()}
+   else startAnimation();
+  };
+  if(typeof motionQuery.addEventListener==="function")motionQuery.addEventListener("change",handleMotionChange);
+  else if(typeof motionQuery.addListener==="function")motionQuery.addListener(handleMotionChange);
+
   document.addEventListener("visibilitychange",()=>{
-   if(document.hidden){cancelAnimationFrame(frame)}
-   else if(reduced){renderStatic()}
-   else{last=0;frame=requestAnimationFrame(animate)}
+   if(document.hidden){stopAnimation()}
+   else if(reduced){renderFrame()}
+   else startAnimation();
   });
- }catch(error){canvas.setAttribute("aria-label","Three-dimensional Earth globe could not initialize in this browser");canvas.style.background="radial-gradient(circle,#7445b9,#11102f 67%,transparent 70%)";}
+
+  canvas.addEventListener("webglcontextlost",event=>{
+   event.preventDefault();
+   contextLost=true;
+   stopAnimation();
+   showFallback();
+  });
+  canvas.addEventListener("webglcontextrestored",()=>{
+   contextLost=false;
+   canvas.removeAttribute("data-webgl-fallback");
+   canvas.style.background="";
+   canvas.style.borderRadius="";
+   renderFrame();
+   if(!reduced)startAnimation();
+  });
+
+  canvas.dataset.textureStatus="loading";
+  if(reduced)renderFrame();
+  else startAnimation();
+ }catch(error){
+  stopAnimation();
+  showFallback();
+ }
 })();
 </script>
 </body>
