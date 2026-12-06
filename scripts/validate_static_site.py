@@ -32,7 +32,7 @@ class AuditParser(HTMLParser):
                 self.fragments.append(href[1:])
             elif href and not href.startswith(("https://", "http://", "mailto:", "tel:", "javascript:")):
                 path = href.split("#", 1)[0].split("?", 1)[0]
-                if path:
+                if path and path not in (".", "./") and not path.endswith("/"):
                     self.local_files.append(path)
         if attrs.get("data-pinky-ear"):
             self.ears.append(attrs["data-pinky-ear"])
