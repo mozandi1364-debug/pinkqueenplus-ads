@@ -1,0 +1,47 @@
+name: Browser visual smoke test
+on:
+  push:
+    branches: [3d-hero-reference]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/pinkqueenplus-http.log 2>&1 &
+          echo $! >/tmp/pinkqueenplus-http.pid
+          for i in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/pinkqueenplus-http.log
+          exit 1
+      - name: Run desktop and mobile visual checks
+        env:
+          BASE_URL: http://127.0.0.1:4173/
+          ARTIFACT_DIR: artifacts
+        run: node scripts/browser_smoke.mjs
+      - name: Upload visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinkqueenplus-visual-smoke
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
