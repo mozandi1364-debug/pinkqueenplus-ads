@@ -24,7 +24,8 @@ try {
 
   await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForSelector(".reference-stage");
-  await page.waitForTimeout(2500);
+  await page.waitForFunction(() => { const canvas = document.querySelector("#world-globe"); return canvas && canvas.dataset.textureStatus && canvas.dataset.textureStatus !== "loading"; }, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(700);
 
   const inspect = async (label, width, height, screenshotName) => {
     await page.setViewportSize({ width, height });
@@ -64,6 +65,7 @@ try {
     if (result.visibleFeatureCards !== 3) failures.push(`${label}: expected three visible feature cards, found ${result.visibleFeatureCards}.`);
     if (result.h1Count !== 1) failures.push(`${label}: expected exactly one H1.`);
     if (result.webglFallback) failures.push(`${label}: WebGL renderer entered fallback mode.`);
+    if (result.globeTextureStatus === "not-set" || result.globeTextureStatus === "loading") failures.push(`${label}: globe module/textures did not reach a settled loading state.`);
 
     await page.screenshot({ path: path.join(artifactDir, screenshotName), fullPage: true, animations: "disabled" });
     reports.push({ label, ...result });
