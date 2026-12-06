@@ -769,51 +769,47 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
 <script type="module" id="pinkqueenplus-3d-globe">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.module.js";
 (() => {
- const canvas=document.getElementById("world-globe");
- if(!canvas) return;
+ const canvas=document.getElementById("world-globe"); if(!canvas)return;
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let renderer;
  try{
-  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
+  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.setClearColor(0x000000,0);
   const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(35,1,.1,100);
-  camera.position.set(0,0,4.35);
-  const globe=new THREE.Group();scene.add(globe);
-  const sphereGeo=new THREE.SphereGeometry(1,96,72);
-  const mapCanvas=document.createElement("canvas");mapCanvas.width=2048;mapCanvas.height=1024;
-  const ctx=mapCanvas.getContext("2d");
-  const grad=ctx.createLinearGradient(0,0,2048,1024);grad.addColorStop(0,"#102d75");grad.addColorStop(.5,"#080e43");grad.addColorStop(1,"#25105f");ctx.fillStyle=grad;ctx.fillRect(0,0,2048,1024);
-  const continents=[
-   [[.08,.22],[.13,.13],[.19,.12],[.23,.2],[.21,.29],[.18,.34],[.17,.44],[.13,.52],[.11,.42],[.08,.35]],
-   [[.2,.48],[.25,.52],[.27,.63],[.25,.78],[.22,.91],[.19,.77],[.18,.62]],
-   [[.43,.2],[.48,.14],[.54,.18],[.57,.25],[.55,.34],[.51,.39],[.49,.5],[.45,.42],[.42,.3]],
-   [[.48,.47],[.53,.48],[.56,.59],[.54,.75],[.5,.87],[.47,.72],[.46,.57]],
-   [[.57,.2],[.64,.13],[.73,.17],[.78,.24],[.76,.34],[.7,.39],[.65,.34],[.6,.3]],
-   [[.69,.43],[.75,.4],[.8,.47],[.78,.58],[.73,.62],[.7,.55]],
-   [[.82,.67],[.87,.63],[.92,.68],[.91,.76],[.86,.79],[.82,.74]]
-  ];
-  ctx.fillStyle="#a66cff";ctx.strokeStyle="#f1a4ff";ctx.lineWidth=3;
-  continents.forEach(poly=>{ctx.beginPath();poly.forEach((p,i)=>{const x=p[0]*2048,y=p[1]*1024;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fill();ctx.stroke()});
-  ctx.globalAlpha=.35;for(let i=0;i<1800;i++){const x=Math.random()*2048,y=Math.random()*1024;ctx.fillStyle=i%4?"#f6b6ff":"#ffffff";ctx.fillRect(x,y,1.5,1.5)}ctx.globalAlpha=1;
-  const texture=new THREE.CanvasTexture(mapCanvas);texture.colorSpace=THREE.SRGBColorSpace;
-  const material=new THREE.MeshPhongMaterial({map:texture,emissive:new THREE.Color("#3920a5"),emissiveIntensity:.42,shininess:35,specular:new THREE.Color("#c69cff")});
-  const earth=new THREE.Mesh(sphereGeo,material);globe.add(earth);
-  const wire=new THREE.Mesh(new THREE.SphereGeometry(1.006,48,32),new THREE.MeshBasicMaterial({color:0x9d8aff,wireframe:true,transparent:true,opacity:.09}));globe.add(wire);
-  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.075,64,48),new THREE.MeshBasicMaterial({color:0x9c5cff,transparent:true,opacity:.105,side:THREE.BackSide}));globe.add(atmosphere);
-  const light=new THREE.PointLight(0xff83e8,2.8,8);light.position.set(-2,1.8,3);scene.add(light);
-  const fill=new THREE.PointLight(0x5577ff,2.2,8);fill.position.set(2,-1,2);scene.add(fill);
-  scene.add(new THREE.AmbientLight(0x8791ff,.75));
-  const ringMat=new THREE.MeshBasicMaterial({color:0xf05de8,transparent:true,opacity:.78});
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.34,.008,8,180),ringMat);ring.rotation.set(.85,.2,.3);globe.add(ring);
-  const ring2=new THREE.Mesh(new THREE.TorusGeometry(1.42,.005,8,180),new THREE.MeshBasicMaterial({color:0x7197ff,transparent:true,opacity:.62}));ring2.rotation.set(1.35,.8,-.4);globe.add(ring2);
-  const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<850;i++){starPos.push((Math.random()-.5)*8,(Math.random()-.5)*5,(Math.random()-.5)*4-1)}
-  starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
-  scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xd9a7ff,size:.012,transparent:true,opacity:.8})));
-  const resize=()=>{const w=canvas.clientWidth||480,h=canvas.clientHeight||480;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
+  const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,0,3.8);
+  const earthGroup=new THREE.Group();scene.add(earthGroup);
+  const loader=new THREE.TextureLoader();loader.setCrossOrigin("anonymous");
+  const earthGeo=new THREE.SphereGeometry(1,96,72);
+  const earthMat=new THREE.MeshPhongMaterial({color:0x9caaff,specular:0x8e9bff,shininess:22});
+  const earth=new THREE.Mesh(earthGeo,earthMat);earthGroup.add(earth);
+  loader.load("https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",texture=>{texture.colorSpace=THREE.SRGBColorSpace;earthMat.map=texture;earthMat.color.set(0xffffff);earthMat.needsUpdate=true;},undefined,()=>{});
+  const lightsMat=new THREE.MeshBasicMaterial({color:0xff83e8,transparent:true,opacity:.38});
+  const nightLights=new THREE.Mesh(new THREE.SphereGeometry(1.002,64,48),lightsMat);earthGroup.add(nightLights);
+  loader.load("https://threejs.org/examples/textures/planets/earth_lights_2048.png",texture=>{texture.colorSpace=THREE.SRGBColorSpace;lightsMat.map=texture;lightsMat.needsUpdate=true;},undefined,()=>{});
+  const cloudMat=new THREE.MeshPhongMaterial({color:0xd9caff,transparent:true,opacity:.18,depthWrite:false});
+  const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,48),cloudMat);earthGroup.add(clouds);
+  loader.load("https://threejs.org/examples/textures/planets/earth_clouds_1024.png",texture=>{cloudMat.map=texture;cloudMat.needsUpdate=true;},undefined,()=>{});
+  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.09,64,48),new THREE.MeshBasicMaterial({color:0x9c5cff,transparent:true,opacity:.13,side:THREE.BackSide}));earthGroup.add(atmosphere);
+  const key=new THREE.PointLight(0xffa0e9,3.0,8);key.position.set(-2,1.7,3);scene.add(key);
+  const blue=new THREE.PointLight(0x526dff,2.1,8);blue.position.set(2,-1,2);scene.add(blue);
+  scene.add(new THREE.AmbientLight(0x9b91ff,.75));
+  const orbitA=new THREE.Mesh(new THREE.TorusGeometry(1.32,.009,8,180),new THREE.MeshBasicMaterial({color:0xf35de7,transparent:true,opacity:.88}));orbitA.rotation.set(.85,.2,.3);earthGroup.add(orbitA);
+  const orbitB=new THREE.Mesh(new THREE.TorusGeometry(1.4,.006,8,180),new THREE.MeshBasicMaterial({color:0x819cff,transparent:true,opacity:.72}));orbitB.rotation.set(1.35,.8,-.4);earthGroup.add(orbitB);
+  const pinMaterial=new THREE.MeshBasicMaterial({color:0xff8be8});
+  const pinGeo=new THREE.SphereGeometry(.018,12,10);
+  [[-.25,.35,.92],[.65,.18,.72],[-.65,-.12,.74],[.18,-.55,.82]].forEach(p=>{const dot=new THREE.Mesh(pinGeo,pinMaterial);dot.position.set(...p).normalize().multiplyScalar(1.025);earthGroup.add(dot)});
+  const starsGeo=new THREE.BufferGeometry(),positions=[];
+  for(let i=0;i<650;i++)positions.push((Math.random()-.5)*7,(Math.random()-.5)*4.5,(Math.random()-.5)*3-1);
+  starsGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0xe9c5ff,size:.012,transparent:true,opacity:.8})));
+  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
   const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
-  let last=0;const animate=(t)=>{requestAnimationFrame(animate);const dt=last?Math.min((t-last)/1000,.05):0;last=t;if(!reduced){globe.rotation.y+=(Math.PI*2/60)*dt;ring.rotation.z+=dt*.035;ring2.rotation.z-=dt*.025}renderer.render(scene,camera)};requestAnimationFrame(animate);
- }catch(e){canvas.style.background="radial-gradient(circle,#6333b7,#10082b 65%,transparent 70%)";canvas.setAttribute("aria-label","Decorative globe fallback; WebGL is unavailable in this browser");}
+  let last=0,frame=0;
+  const animate=t=>{frame=requestAnimationFrame(animate);const dt=last?Math.min((t-last)/1000,.04):0;last=t;if(!reduced){earthGroup.rotation.y+=Math.PI*2/60*dt;clouds.rotation.y+=Math.PI*2/52*dt;orbitA.rotation.z+=dt*.035;orbitB.rotation.z-=dt*.025;}renderer.render(scene,camera)};
+  frame=requestAnimationFrame(animate);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(frame)}else if(!reduced){last=0;frame=requestAnimationFrame(animate)}});
+ }catch(error){canvas.setAttribute("aria-label","Three-dimensional Earth globe could not initialize in this browser");canvas.style.background="radial-gradient(circle,#7445b9,#11102f 67%,transparent 70%)";}
 })();
 </script>
 </body>
