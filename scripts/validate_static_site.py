@@ -92,8 +92,8 @@ if home.exists():
         errors.append(f"index.html: Pinky's ponytail, swept hair and pink scrunchie must remain distinct hair elements (found {parser.hair_parts}).")
     if "earthGroup.rotation.y=(Math.PI*2/60)*elapsed;" not in source:
         errors.append("index.html: globe rotation must use elapsed time for one revolution per 60 seconds.")
-    if "renderFrame();" not in source or "texturesFailed++;" not in source:
-        errors.append("index.html: texture success/failure paths must repaint the globe, including reduced-motion mode.")
+    if "renderFrame();" not in source or "new THREE.CanvasTexture(surface)" not in source or "makeEarthSurface" not in source or "makeNightTexture" not in source:
+        errors.append("index.html: procedural Earth, city-light and reduced-motion rendering paths are incomplete.")
     if "motionQuery.addEventListener" not in source or "prefers-reduced-motion" not in source:
         errors.append("index.html: dynamic reduced-motion preference handling is missing.")
     if "webglcontextlost" not in source or "data-webgl-fallback" not in source:
@@ -121,4 +121,4 @@ if errors:
     raise SystemExit(1)
 
 print(f"STATIC SITE CHECKS: PASS ({len(HTML_FILES)} HTML pages)")
-print("Unique IDs, fragment links, local HTML links, inline JavaScript syntax, exactly two Pinky ears, distinct ponytail elements, elapsed-time 60-second globe rotation, texture repaint/fallback, reduced-motion changes, WebGL context fallback, CSS balance, full-bleed room stage, Pinky detail groups, title, and one H1 verified.")
+print("Unique IDs, fragment links, local HTML links, inline JavaScript syntax, exactly two Pinky ears, distinct ponytail elements, elapsed-time 60-second globe rotation, procedural Earth/city-light textures, reduced-motion changes, WebGL context fallback, CSS balance, full-bleed room stage, Pinky detail groups, title, and one H1 verified.")
