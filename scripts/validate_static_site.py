@@ -16,6 +16,7 @@ class AuditParser(HTMLParser):
         self.fragments = []
         self.local_files = []
         self.ears = []
+        self.hair_parts = []
         self.scripts = []
         self.current_script = None
         self.h1_count = 0
@@ -36,6 +37,8 @@ class AuditParser(HTMLParser):
                     self.local_files.append(path)
         if attrs.get("data-pinky-ear"):
             self.ears.append(attrs["data-pinky-ear"])
+        if attrs.get("data-pinky-hair"):
+            self.hair_parts.append(attrs["data-pinky-hair"])
         if tag == "script":
             self.current_script = {"type": attrs.get("type", ""), "src": attrs.get("src"), "text": ""}
             if attrs.get("src"):
@@ -85,10 +88,20 @@ if home.exists():
     parser.feed(source)
     if sorted(parser.ears) != ["left", "right"]:
         errors.append(f"index.html: Pinky must have exactly two labelled ears (found {parser.ears}).")
-    if "Math.PI*2/60*dt" not in source:
-        errors.append("index.html: globe rotation is not configured for a 60-second revolution.")
-    if "prefers-reduced-motion" not in source:
-        errors.append("index.html: reduced-motion support is missing.")
+    if sorted(parser.hair_parts) != ["high-ponytail", "pink-scrunchie", "swept-strands"]:
+        errors.append(f"index.html: Pinky's ponytail, swept hair and pink scrunchie must remain distinct hair elements (found {parser.hair_parts}).")
+    if "earthGroup.rotation.y=(Math.PI*2/60)*elapsed;" not in source:
+        errors.append("index.html: globe rotation must use elapsed time for one revolution per 60 seconds.")
+    if "renderFrame();" not in source or "texturesFailed++;" not in source:
+        errors.append("index.html: texture success/failure paths must repaint the globe, including reduced-motion mode.")
+    if "motionQuery.addEventListener" not in source or "prefers-reduced-motion" not in source:
+        errors.append("index.html: dynamic reduced-motion preference handling is missing.")
+    if "webglcontextlost" not in source or "data-webgl-fallback" not in source:
+        errors.append("index.html: WebGL context-loss fallback is missing.")
+    css = "\\n".join(__import__("re").findall(r"<style[^>]*>([\\s\\S]*?)</style>", source, __import__("re").I))
+    css = __import__("re").sub(r"/\\*[\\s\\S]*?\\*/", "", css)
+    if css.count("{") != css.count("}"):
+        errors.append(f"index.html: CSS braces are unbalanced ({css.count('{')} opening, {css.count('}')} closing).")
     if "<title>PinkQueenPlus Ads | Free Global Advertising Marketplace</title>" not in source:
         errors.append("index.html: marketplace page title is missing.")
     if parser.h1_count != 1:
@@ -101,4 +114,4 @@ if errors:
     raise SystemExit(1)
 
 print(f"STATIC SITE CHECKS: PASS ({len(HTML_FILES)} HTML pages)")
-print("Unique IDs, fragment links, local HTML links, inline JavaScript syntax, exactly two Pinky ears, 60-second globe rotation, reduced-motion support, title, and one H1 verified.")
+print("Unique IDs, fragment links, local HTML links, inline JavaScript syntax, exactly two Pinky ears, distinct ponytail elements, elapsed-time 60-second globe rotation, texture repaint/fallback, reduced-motion changes, WebGL context fallback, CSS balance, title, and one H1 verified.")
