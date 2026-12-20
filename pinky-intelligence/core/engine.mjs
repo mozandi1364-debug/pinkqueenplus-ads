@@ -14,6 +14,8 @@ export function validatePublisherIntake(input = {}) {
   try {
     const url = new URL(input.publicUrl);
     if (!["http:","https:"].includes(url.protocol)) errors.push("publicUrl must use HTTP or HTTPS");
+    if (url.username || url.password) errors.push("publicUrl must not contain embedded credentials");
+    if (url.hostname === "localhost" || url.hostname.endsWith(".localhost") || url.hostname === "127.0.0.1" || url.hostname === "::1") errors.push("publicUrl must not point to localhost");
   } catch { errors.push("publicUrl must be a valid absolute URL"); }
   if (!/^[A-Z]{2}$/.test(String(input.countryCode ?? "").toUpperCase())) errors.push("countryCode must be an ISO 3166-1 alpha-2 code");
   if (!String(input.cityName ?? "").trim()) errors.push("cityName is required");
