@@ -20,7 +20,7 @@ test("city plan keeps geographic matches local and requires approval", () => {
   assert.deepEqual(plan.matches.map(x=>x.publisherId),["p1"]);
   assert.equal(plan.approvalRequired,true);
   assert.equal(plan.executionEnabled,false);
-  assert.match(plan.disclosure,/not contacted/);
+  assert.match(plan.disclosure,/No publisher is contacted/);
 });
 
 test("global plan can consider cross-border publishers without promising placements", () => {
