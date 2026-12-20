@@ -20,6 +20,15 @@ test("publisher intake rejects unsafe URL and missing required fields", () => {
   assert.ok(result.errors.length >= 4);
 });
 
+test("publisher intake rejects embedded credentials and localhost URLs", () => {
+  for (const publicUrl of ["https://user:pass@example.com/channel", "http://localhost:3000", "http://127.0.0.1/private"]) {
+    assert.equal(validatePublisherIntake({
+      displayName:"Test", channelType:"website", publicUrl,
+      countryCode:"DE", cityName:"Berlin", category:"technology"
+    }).valid, false);
+  }
+});
+
 test("ad analysis reports missing fields and normalizes targeting", () => {
   const result = analyzeAdvertisement({title:"Local Coffee",description:"Fresh coffee",category:"Food",targetCountryCode:"de",targetCity:"Kassel"});
   assert.equal(result.ready, true);
