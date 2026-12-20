@@ -1,6 +1,6 @@
 # Pinky Intelligence — MVP Foundation
 
-Status: **design and contract foundation only**. This directory is isolated on branch `pinky-intelligence-foundation`; it is not connected to the public site, production Worker, or any database.
+Status: **working isolated prototype; not production-ready**. The deterministic core, campaign planner, tests, and browser prototype live on branch `pinky-intelligence-foundation`. They are not connected to the public site, production Worker, authentication provider, or any database.
 
 ## Product objective
 Help advertisers understand two separate outcomes:
@@ -28,6 +28,12 @@ Publisher onboarding is intentionally short: display/business name, channel type
 5. Implement consent-aware event measurement and the two-outcome dashboard.
 6. Add self-hosted LLM assistance behind strict structured-output validation.
 7. Test with synthetic fixtures, then explicitly approved real pilot data.
+
+## Implemented prototype modules
+- `core/engine.mjs`: deterministic intake validation, ad analysis, publisher scoring, event aggregation, visibility signals and exact-plan approval checks.
+- `planner.mjs`: local-to-global campaign plan generation, explainable publisher suggestions, measurement-event validation and honest campaign summaries.
+- `index.html`: responsive browser prototype using clearly labelled synthetic fixture data only.
+- `planner.test.mjs` and `core/engine.test.mjs`: Node test suites; a GitHub Actions workflow is configured, but a successful run has not yet been observed.
 
 ## Files
 - `data-model.sql`: proposed SQLite/D1-compatible schema draft; **not applied**.
