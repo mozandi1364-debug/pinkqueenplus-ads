@@ -1,0 +1,22 @@
+name: Pinky Intelligence checks
+on:
+  push:
+    branches: [pinky-intelligence-foundation]
+    paths:
+      - "pinky-intelligence/**"
+      - ".github/workflows/pinky-intelligence.yml"
+  pull_request:
+    paths:
+      - "pinky-intelligence/**"
+      - ".github/workflows/pinky-intelligence.yml"
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test pinky-intelligence/core/engine.test.mjs pinky-intelligence/planner.test.mjs
