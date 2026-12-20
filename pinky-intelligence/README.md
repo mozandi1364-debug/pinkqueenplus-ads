@@ -33,7 +33,7 @@ Publisher onboarding is intentionally short: display/business name, channel type
 - `core/engine.mjs`: deterministic intake validation, ad analysis, publisher scoring, event aggregation, visibility signals and exact-plan approval checks.
 - `planner.mjs`: local-to-global campaign plan generation, explainable publisher suggestions, measurement-event validation and honest campaign summaries.
 - `index.html`: responsive browser prototype using clearly labelled synthetic fixture data only.
-- `planner.test.mjs` and `core/engine.test.mjs`: Node test suites; a GitHub Actions workflow is configured, but a successful run has not yet been observed.
+- `planner.test.mjs` and `core/engine.test.mjs`: Node test suites. GitHub Actions passed on commit `5712acb`; additional URL validation tests are being added in this revision.
 
 ## Files
 - `data-model.sql`: proposed SQLite/D1-compatible schema draft; **not applied**.
