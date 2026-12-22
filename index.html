@@ -710,6 +710,21 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 }
 </style>
 <!-- Professional marketplace hero refresh -->
+<style id="marketplace-hero-v2">
+#professional-hero{margin:24px auto 34px;padding:clamp(54px,8vw,104px) clamp(22px,6vw,84px);border:1px solid rgba(226,177,216,.18);border-radius:30px;background:radial-gradient(ellipse at 82% 18%,rgba(190,119,164,.16),transparent 36%),linear-gradient(125deg,#17131d 0%,#211725 52%,#17131d 100%);box-shadow:0 24px 70px rgba(0,0,0,.24);color:#fff}
+.professional-hero-inner{max-width:980px;margin:auto}
+.professional-eyebrow{margin:0 0 18px;color:#e8c9dd;font-size:.8rem;font-weight:800;letter-spacing:2px}
+#professional-hero h1{max-width:900px;margin:0 0 18px;font-size:clamp(2.8rem,7vw,5.6rem);line-height:1.02;letter-spacing:-.045em;color:#fff}
+#professional-hero h1 span{color:#e9a9ce}
+.professional-subtitle{margin:0 0 12px;color:#f1dce9;font-size:clamp(1.15rem,2.4vw,1.65rem);font-weight:550}
+.professional-description{max-width:690px;margin:0;color:#d1c5cf;font-size:clamp(1rem,1.5vw,1.15rem);line-height:1.85}
+.professional-actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.professional-primary,.professional-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:800}
+.professional-primary{background:linear-gradient(110deg,#d58ab6,#b96e9c);color:#241521;border:1px solid rgba(255,255,255,.18)}
+.professional-secondary{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.24)}
+.professional-disclaimer{margin:22px 0 0;color:#c9bdc7;font-size:.85rem}
+@media(max-width:600px){#professional-hero{padding:48px 22px;margin:12px auto 24px;border-radius:22px}.professional-actions{flex-direction:column}.professional-primary,.professional-secondary{width:100%}}
+</style>
 </head>
 <body>
 
@@ -722,127 +737,17 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 </header>
 
 <main id="top" class="wrap">
-<section class="hero3d reference-stage" aria-labelledby="hero-title">
-  <div class="room-scene" aria-hidden="true">
-    <div class="room-window"><div class="room-window-city"></div><span class="window-glow"></span></div>
-    <div class="room-sofa"><span class="sofa-back"></span><span class="sofa-seat"></span><span class="sofa-arm"></span><span class="sofa-cushion">♛</span></div>
-    <div class="room-laptop"><span class="laptop-screen">♛</span><span class="laptop-base"></span></div>
-    <div class="room-plant"><span class="plant-leaf leaf-one"></span><span class="plant-leaf leaf-two"></span><span class="plant-leaf leaf-three"></span><span class="plant-leaf leaf-four"></span><span class="plant-pot"></span></div>
-    <div class="room-floor"></div>
-  </div>
-  <div class="stage-pinky" aria-label="PinkQueenPlus mascot illustration">
-    <div class="pinky-speech">Hi! I'm Pinky <span>♡</span><br>Let's grow your business together!</div>
-    <svg class="pinky-character" viewBox="0 0 360 620" role="img" aria-label="Pinky, a mouse-girl mascot with exactly three mouse ears, one high dark hair ponytail tied with a pink scrunchie, pink shirt and denim trousers">
-      <defs>
-        <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffe1df"/><stop offset="1" stop-color="#e99aa9"/></linearGradient>
-        <linearGradient id="hair" x1="0" x2="1"><stop stop-color="#090719"/><stop offset=".48" stop-color="#332044"/><stop offset="1" stop-color="#090817"/></linearGradient>
-        <linearGradient id="shirt" x1="0" x2="1"><stop stop-color="#ff8bdc"/><stop offset="1" stop-color="#d832a9"/></linearGradient>
-        <linearGradient id="jeans" x1="0" x2="1"><stop stop-color="#26345d"/><stop offset="1" stop-color="#111b3c"/></linearGradient>
-        <filter id="pinkGlow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <linearGradient id="earSkin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd9df"/><stop offset=".48" stop-color="#f19db5"/><stop offset="1" stop-color="#bd638e"/></linearGradient>
-        <linearGradient id="earInner" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8a6c4"/><stop offset="1" stop-color="#a94779"/></linearGradient>
-        <radialGradient id="pinkyIris" cx="35%" cy="28%" r="75%"><stop stop-color="#9f75d9"/><stop offset=".42" stop-color="#56336f"/><stop offset="1" stop-color="#160e2b"/></radialGradient>
-        <linearGradient id="shoeSole" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff7ff"/><stop offset=".58" stop-color="#f7c7ed"/><stop offset="1" stop-color="#b66ba9"/></linearGradient>
-        <filter id="characterDepth" x="-25%" y="-20%" width="150%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="shadow"/><feOffset dy="4" result="offset"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-      <ellipse cx="176" cy="594" rx="120" ry="15" fill="#ed69ec" opacity=".22"/>
-      <path d="M92 150 C8 158 18 287 98 324 C151 344 169 270 129 238" fill="none" stroke="#f49ad8" stroke-width="10" stroke-linecap="round"/>
-      <path data-pinky-hair="high-ponytail" d="M139 139 C116 130 95 117 79 101 C62 84 57 64 64 46 C69 32 83 24 97 25 C108 10 130 17 138 34 C155 31 169 44 166 60 C180 69 177 89 164 98 C161 116 149 130 139 139Z" fill="url(#hair)" stroke="#a56aaf" stroke-width="3"/>
-      <path data-pinky-hair="swept-strands" d="M75 52 C90 74 110 95 139 111 M69 69 C85 91 105 109 129 121 M86 34 C100 50 115 65 133 76" fill="none" stroke="#9c70a9" stroke-width="3" stroke-linecap="round" opacity=".82"/>
-      <ellipse data-pinky-hair="pink-scrunchie" cx="139" cy="127" rx="13" ry="7" transform="rotate(24 139 127)" fill="#ec65c9" stroke="#ffb5eb" stroke-width="3"/><path d="M129 123 Q137 119 145 126 M132 131 Q140 127 148 132" fill="none" stroke="#ffdcf5" stroke-width="2" stroke-linecap="round"/>
-      <path data-pinky-ear="left" d="M103 176 C65 144 37 168 48 216 C60 266 111 272 133 232Z" fill="url(#earSkin)" stroke="#ffdce8" stroke-width="5"/><path d="M98 190 C72 178 65 197 75 224 C84 246 105 247 117 229Z" fill="url(#earInner)" opacity=".86"/>
-      <path data-pinky-ear="right" d="M224 190 C230 146 258 115 281 132 C298 145 289 196 265 224 C250 241 230 224 224 190Z" fill="url(#earSkin)" stroke="#ffdce8" stroke-width="5"/><path d="M241 184 C249 157 266 142 275 151 C282 162 271 190 257 207 C247 216 239 202 241 184Z" fill="url(#earInner)" opacity=".86"/>
-      <path data-pinky-ear="middle" d="M160 112 C151 77 158 34 180 25 C202 34 209 77 200 112 C190 126 170 126 160 112Z" fill="url(#earSkin)" stroke="#ffdce8" stroke-width="5"/><path d="M170 104 C165 76 172 49 180 44 C188 49 195 76 190 104 C185 114 175 114 170 104Z" fill="url(#earInner)" opacity=".86"/>
-      <path d="M112 130 C122 82 206 67 250 121 C285 163 275 244 230 277 C193 304 130 277 105 232 C86 198 90 158 112 130Z" fill="url(#skin)" stroke="#ffc7d4" stroke-width="4"/>
-      <path d="M98 174 C86 102 139 69 199 87 C241 99 266 134 268 174 C238 145 222 134 194 131 C159 128 137 153 98 174Z" fill="url(#hair)"/>
-      <path d="M124 111 C107 149 108 176 98 203 C88 174 89 139 108 111Z" fill="#21132e"/>
-      <path d="M179 117 C157 149 151 178 151 196" stroke="#8c5c8e" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <ellipse cx="155" cy="197" rx="25" ry="34" fill="#fff"/><ellipse cx="220" cy="193" rx="24" ry="33" fill="#fff"/>
-      <ellipse cx="162" cy="202" rx="16" ry="24" fill="url(#pinkyIris)"/><ellipse cx="225" cy="198" rx="15" ry="23" fill="url(#pinkyIris)"/>
-      <ellipse cx="166" cy="194" rx="6" ry="9" fill="#fff"/><ellipse cx="229" cy="190" rx="6" ry="9" fill="#fff"/>
-      <path d="M132 160 Q154 143 177 160 M201 155 Q222 139 242 158" fill="none" stroke="#2b1838" stroke-width="7" stroke-linecap="round"/>
-      <ellipse cx="129" cy="229" rx="23" ry="12" fill="#ef8ea7" opacity=".65"/><ellipse cx="240" cy="226" rx="22" ry="12" fill="#ef8ea7" opacity=".65"/>
-      <path d="M179 225 Q191 212 203 226 Q192 239 179 225Z" fill="#e77e9e"/>
-      <path d="M174 245 Q198 272 222 243" fill="none" stroke="#a83c70" stroke-width="5" stroke-linecap="round"/>
-      <path d="M133 272 L123 300 L237 302 L225 270Z" fill="url(#skin)"/>
-      <path d="M104 305 Q174 282 247 306 L267 399 Q185 432 85 396Z" fill="url(#shirt)" stroke="#ff9be2" stroke-width="4"/>
-      <path d="M156 331 L178 348 L200 331 L195 361 L178 371 L160 360Z" fill="none" stroke="#fff0ff" stroke-width="5"/>
-      <path d="M106 318 Q65 337 56 390" fill="none" stroke="url(#skin)" stroke-width="27" stroke-linecap="round"/>
-      <path d="M248 320 Q284 334 302 365" fill="none" stroke="url(#skin)" stroke-width="26" stroke-linecap="round"/>
-      <path d="M300 365 Q322 369 335 352" fill="none" stroke="#f3b4c6" stroke-width="16" stroke-linecap="round"/>
-      <path d="M99 396 Q171 419 254 396 L267 510 Q226 530 188 515 L178 440 L161 516 Q123 531 82 511Z" fill="url(#jeans)" stroke="#6678a8" stroke-width="4"/>
-      <path d="M178 438 L178 515 M106 410 L118 503 M242 410 L232 500" stroke="#7787b5" stroke-width="3" opacity=".65"/>
-      <path d="M91 506 Q127 518 165 508 L158 563 Q122 580 89 556Z M190 510 Q229 520 264 506 L273 556 Q239 579 198 561Z" fill="#26345d" stroke="#7383b0" stroke-width="4"/>
-      <path d="M83 554 Q125 572 161 557 L166 583 Q128 606 73 589Z M197 559 Q239 575 279 551 L293 581 Q250 610 191 588Z" fill="#f18acb" stroke="#ffc1ed" stroke-width="5"/>
-      <path d="M100 572 L143 579 M216 574 L266 573" stroke="#fff0ff" stroke-width="5" stroke-linecap="round"/>
-      <path d="M112 305 Q177 292 242 307" stroke="#f7c5ed" stroke-width="4" fill="none"/>
-      <path d="M140 53 Q159 31 181 51" stroke="#ff9be2" stroke-width="7" fill="none" stroke-linecap="round"/>
-          <g data-pinky-detail="facial-highlights" pointer-events="none">
-        <path d="M111 142 Q124 119 141 111 M119 155 Q132 135 145 129 M197 113 Q222 119 240 143" fill="none" stroke="#80538d" stroke-width="3" opacity=".55" stroke-linecap="round"/>
-        <path d="M122 143 Q135 125 148 119 M185 107 Q208 110 226 127" fill="none" stroke="#f8c5ed" stroke-width="2.5" opacity=".62" stroke-linecap="round"/>
-        <circle cx="153" cy="184" r="4" fill="#fff" opacity=".95"/><circle cx="217" cy="178" r="4" fill="#fff" opacity=".95"/>
-        <circle cx="169" cy="213" r="3" fill="#c6a9ff" opacity=".85"/><circle cx="232" cy="208" r="3" fill="#c6a9ff" opacity=".85"/>
-        <path d="M139 171 Q151 163 166 169 M205 166 Q219 159 232 166" fill="none" stroke="#171023" stroke-width="3" stroke-linecap="round"/>
-        <path d="M191 218 Q195 214 199 219" fill="none" stroke="#ffe2ec" stroke-width="2" stroke-linecap="round"/>
-      </g>
-      <g data-pinky-detail="hair-strands" fill="none" stroke-linecap="round">
-        <path d="M106 119 C92 151 93 178 101 201" stroke="#9d6ba7" stroke-width="3" opacity=".75"/>
-        <path d="M119 104 C105 132 108 164 113 184" stroke="#d18ac7" stroke-width="2" opacity=".65"/>
-        <path d="M145 91 C130 120 132 148 132 164" stroke="#a875b7" stroke-width="3" opacity=".7"/>
-        <path d="M178 93 C166 111 164 132 166 149" stroke="#77518e" stroke-width="3" opacity=".8"/>
-        <path d="M211 106 C229 120 239 142 241 157" stroke="#8d5ca5" stroke-width="3" opacity=".75"/>
-      </g>
-      <g data-pinky-detail="clothing-finish" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M119 337 Q132 351 135 376 M238 335 Q226 351 225 379" stroke="#ffb5eb" stroke-width="3" opacity=".65"/>
-        <path d="M133 390 Q177 403 220 391" stroke="#9d2c85" stroke-width="2" opacity=".55"/>
-        <path d="M104 419 Q124 430 143 430 M207 430 Q232 428 252 416" stroke="#8b9ac9" stroke-width="2" opacity=".75"/>
-        <path d="M116 452 L125 491 M237 451 L229 490" stroke="#a6b5df" stroke-width="2" opacity=".55"/>
-        <path d="M104 521 Q128 529 151 522 M204 523 Q231 530 255 519" stroke="#9baedb" stroke-width="2" opacity=".75"/>
-        <path d="M111 536 L143 543 M211 541 L247 535" stroke="#e1a8e0" stroke-width="2" opacity=".8"/>
-      </g>
-      <g data-pinky-detail="sneaker-laces" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M101 566 L144 578 M104 575 L148 566 M108 583 L151 575" stroke="#fff4ff" stroke-width="4"/>
-        <path d="M216 565 L263 574 M214 575 L266 566 M218 584 L271 575" stroke="#fff4ff" stroke-width="4"/>
-        <path d="M82 588 Q122 605 165 585 M196 588 Q245 606 291 580" stroke="url(#shoeSole)" stroke-width="8"/>
-        <path d="M91 592 Q124 606 158 592 M203 593 Q246 607 282 588" stroke="#fff" stroke-width="2.5" opacity=".9"/>
-        <path d="M119 558 L130 565 L140 557 L137 572 L128 578 L120 571Z M229 558 L240 565 L250 557 L247 572 L238 578 L230 571Z" fill="#f3a0df" stroke="#ffe4fa" stroke-width="2"/>
-      </g>
-      <g data-pinky-detail="hand-fingers" fill="none" stroke="#f8c3d1" stroke-width="7" stroke-linecap="round">
-        <path d="M302 365 Q315 354 324 345 M307 370 Q326 365 335 352 M303 373 Q319 379 330 370"/>
-      </g>
-</svg>
-    <div class="pinky-floor-shadow"></div>
-  </div>
-  <div class="stage-features" aria-label="Marketplace benefits">
-    <a class="feature-holo" href="#showcase"><span class="feature-symbol" aria-hidden="true">📣</span><span><b>Advertise<br>for Free</b><small>List your opportunity</small></span><i>→</i></a>
-    <a class="feature-holo" href="#how-it-works"><span class="feature-symbol" aria-hidden="true">📈</span><span><b>Grow Your<br>Business</b><small>Meet potential partners</small></span><i>→</i></a>
-    <a class="feature-holo" href="#showcase"><span class="feature-symbol" aria-hidden="true">👥</span><span><b>Reach a<br>Global Audience</b><small>Explore worldwide</small></span><i>→</i></a>
-  </div>
-  <div class="hero-copy">
-    <div class="eyebrow"><span class="eyebrow-dot"></span> FREE GLOBAL ADVERTISING MARKETPLACE</div>
-    <h1 id="hero-title">PinkQueenPlus <span>Ads</span></h1>
-    <h2 class="hero-subtitle">Free Global Advertising Marketplace</h2>
-    <p class="hero-description">Make your business visible. Discover advertising opportunities worldwide and connect directly with advertisers and publishers.</p>
-    <div class="globe-column">
-      <div class="globe-caption"><span class="live-dot"></span> ONE WORLD · COUNTLESS OPPORTUNITIES</div>
-      <div class="globe-frame">
-        <div class="globe-halo"></div>
-        <canvas id="world-globe" aria-label="Animated three-dimensional Earth globe"></canvas>
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="globe-tag tag-top"><span>✦</span> Global discovery</div>
-        <div class="globe-tag tag-bottom"><span>⌁</span> Worldwide reach</div>
-      </div>
+<section id="professional-hero" aria-labelledby="hero-title">
+  <div class="professional-hero-inner">
+    <p class="professional-eyebrow">FREE GLOBAL ADVERTISING MARKETPLACE</p>
+    <h1 id="hero-title">Make Your Business <span>Visible.</span></h1>
+    <p class="professional-subtitle">Discover advertising opportunities worldwide.</p>
+    <p class="professional-description">Connect directly with businesses, websites, publishers and creators. Explore opportunities, introduce your campaign and agree on the details together.</p>
+    <div class="professional-actions">
+      <a class="professional-primary" href="#account">Get Started Free</a>
+      <a class="professional-secondary" href="#showcase">Explore Opportunities</a>
     </div>
-    <div class="hero-actions">
-      <a class="btn-glow" href="#account">Get Started Free <span>→</span></a>
-    </div>
-    <div class="hero-benefits">
-      <div><span class="benefit-icon">♔</span><span><b>Free Listings</b><small>No Cost</small></span></div>
-      <div><span class="benefit-icon">✦</span><span><b>Transparent Process</b><small>Terms agreed first</small></span></div>
-      <div><span class="benefit-icon">ϟ</span><span><b>Simple Inquiry</b><small>Prepare a request</small></span></div>
-      <div><span class="benefit-icon">◎</span><span><b>Global Inquiries</b><small>Worldwide welcome</small></span></div>
-    </div>
-    <p class="hero-disclaimer">No success, ranking, traffic or revenue is guaranteed. Partnerships are agreed directly.</p>
+    <p class="professional-disclaimer">Free basic listings. No guaranteed results, rankings, traffic or revenue. Partnerships are agreed directly.</p>
   </div>
 </section>
 
@@ -878,33 +783,6 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 <article class="tile" data-category="sport"><div class="cover"><span class="symbol">✺</span><span class="label">Sport &amp; wellness</span></div><div class="tilebody"><h3>Sport, fitness &amp; wellness</h3><p>Active lifestyles, gyms, sports products and wellbeing services.</p></div><div class="tilefoot"><a href="https://www.pexels.com/search/fitness%20advertising/" target="_blank" rel="noopener">Explore visual references ↗</a></div></article>
 </div>
 <div class="notice"><strong>About these examples:</strong> The artwork above is a graphic showcase concept, not actual client work. Links open external inspiration searches. Before republishing third-party photos or videos, check their licenses and any separate rights for people, logos, music and trademarks.</div>
-</section>
-
-<section class="section" id="real-campaigns">
-<h2>Campaign inspiration</h2>
-<p class="intro">Watch advertising films in the players below. The videos are hosted by their original platforms; availability and playback may vary by region or device.</p>
-
-<div class="video-grid">
-<article class="video-card">
-<h3>Nike Football — “Scary Good”</h3>
-<p>An official Nike Football campaign showcasing bold, creative play.</p>
-<div class="video-frame">
-<iframe src="https://www.youtube-nocookie.com/embed/LZO-33SqHXQ" title="Nike Football Scary Good campaign" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-</div>
-
-</article>
-
-<article class="video-card">
-<h3>Nike — “Chance” Commercial</h3>
-<p>A television commercial example featuring professional American football players.</p>
-<div class="video-frame">
-<iframe src="https://www.ispot.tv/share/BRYE" title="Nike Chance television commercial" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
-</div>
-<a class="video-link" href="https://www.ispot.tv/ad/BRYE/nike-chance-featuring-ceedee-lamb-kyler-murray-saquon-barkley" target="_blank" rel="noopener noreferrer">Open the commercial source ↗</a>
-</article>
-</div>
-
-<div class="notice"><strong>Transparency:</strong> These are third-party advertising examples for inspiration. PinkQueenPlus Ads does not claim sponsorship, partnership or endorsement by Nike or the video platforms. Video playback depends on the original provider and may not work in every country or browser.</div>
 </section>
 
 <section class="section" id="how-it-works">
