@@ -19,7 +19,7 @@ Each specialist reads existing marketplace data and writes a structured result. 
 Apply `migrations/20261223_hive_intelligence.sql` once to the existing D1 database. It only creates new `pp_hive_*` tables and seeds five initial tasks. It does not alter marketplace records.
 
 ## Worker integration
-After the migration is applied and this Worker code is deployed, configure a Cron Trigger of `* * * * *` (once per minute). The Worker scheduled handler processes at most five due tasks per invocation. Without the trigger, tasks can be run manually by an administrator.
+After the migration is applied and this Worker code is deployed, configure a Cron Trigger of `* * * * *` (once per minute). The Worker scheduled handler creates five small check tasks every minute and processes at most five due tasks per invocation. Completed task and event records older than 30 days are pruned during the daily cleanup window. Without the trigger, tasks can be run manually by an administrator.
 
 Admin endpoints (require the existing `X-Admin-Key`):
 - `GET /api/admin/hive/status`
