@@ -1,4 +1,4 @@
-const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus.com", "https://www.pinkqueenplus.com"]);
+const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
