@@ -651,6 +651,29 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 @media(prefers-reduced-motion:reduce){.pinky-character{animation:none}}
 </style>
 
+
+<style id="live-marketplace-ui">
+.live-marketplace{max-width:1100px;margin:0 auto;padding:42px 18px}
+.market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.market-panel{min-width:0;margin:16px 0;padding:22px;border:1px solid #d98bff66;border-radius:22px;background:linear-gradient(145deg,#281047e8,#120a2bea);box-shadow:0 14px 40px #08021477}
+.market-panel h3{margin:0 0 16px;color:#fff}
+.market-form{display:grid;gap:12px}
+.market-form label,.admin-panel label{display:grid;gap:6px;color:#f1dafa;font-size:.9rem}
+.market-form input,.market-form textarea,.admin-panel input{width:100%;min-width:0;padding:12px 13px;border:1px solid #c78bea66;border-radius:12px;background:#100923;color:#fff;font:inherit}
+.market-form input:focus,.market-form textarea:focus,.admin-panel input:focus{outline:2px solid #f04fc5;outline-offset:2px}
+.market-form [hidden],.market-panel [hidden]{display:none!important}
+.market-form button{justify-content:center;width:100%;margin-top:4px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:14px}
+.market-message{margin-top:14px;padding:11px 13px;border-radius:12px;background:#ffffff0c;color:#e9d5fa;font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.listing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:14px}
+.listing-card{padding:15px;border:1px solid #c989ed66;border-radius:16px;background:#180d2b}
+.listing-card h4{margin:0 0 8px;color:#fff}
+.listing-card p{color:#d9c7e9;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
+.listing-card small{color:#ef9bda}
+.listing-card button{margin:6px 6px 0 0}
+.admin-panel summary{cursor:pointer;color:#fff;font-weight:700}
+@media(max-width:700px){.market-grid{grid-template-columns:1fr}.market-panel{padding:16px}.live-marketplace{padding:28px 12px}}
+</style>
 </head>
 <body>
 
@@ -1012,6 +1035,58 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 </section>
 
 </main>
+
+
+<section id="account" class="section live-marketplace">
+ <h2>Join the PinkQueenPlus Ads Marketplace</h2>
+ <p class="intro">Create a free account to submit an advertising opportunity. New listings are reviewed before they become public.</p>
+ <div class="market-grid">
+  <article class="market-panel">
+   <h3>Your account</h3>
+   <div class="auth-tabs"><button type="button" id="show-register" class="filter active">Create account</button><button type="button" id="show-login" class="filter">Sign in</button></div>
+   <form id="register-form" class="market-form">
+    <label>Display name<input name="displayName" maxlength="80" required autocomplete="name"></label>
+    <label>Email<input name="email" type="email" maxlength="190" required autocomplete="email"></label>
+    <label>Password (at least 10 characters)<input name="password" type="password" minlength="10" maxlength="128" required autocomplete="new-password"></label>
+    <button class="btn-glow" type="submit">Create free account</button>
+   </form>
+   <form id="login-form" class="market-form" hidden>
+    <label>Email<input name="email" type="email" required autocomplete="email"></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="btn-glow" type="submit">Sign in</button>
+   </form>
+   <div id="account-state" class="market-message" aria-live="polite">You are browsing as a guest.</div>
+   <button id="logout-btn" class="filter" type="button" hidden>Sign out</button>
+  </article>
+  <article class="market-panel">
+   <h3>Submit an advertising listing</h3>
+   <form id="listing-form" class="market-form">
+    <label>Listing title<input name="title" maxlength="120" required></label>
+    <label>Category<input name="category" maxlength="80" placeholder="Technology, beauty, travel..." required></label>
+    <label>Country<input name="country" maxlength="80" required></label>
+    <label>City or region (optional)<input name="city" maxlength="100"></label>
+    <label>Description<textarea name="description" maxlength="3000" rows="4" required></textarea></label>
+    <label>Website (optional)<input name="website" type="url" placeholder="https://"></label>
+    <label>Contact email or public contact<input name="contact" maxlength="190" required></label>
+    <label>Price or partnership terms (optional)<input name="price" maxlength="120"></label>
+    <button class="btn-glow" type="submit">Submit for review</button>
+   </form>
+   <div id="listing-state" class="market-message" aria-live="polite">Sign in to submit a listing. Submissions remain private until approved.</div>
+  </article>
+ </div>
+ <div class="market-panel market-public">
+  <h3>Approved advertising opportunities</h3>
+  <p class="intro">Only listings approved by a moderator appear here.</p>
+  <div id="public-listings" class="listing-grid" aria-live="polite"><p>Loading approved listings…</p></div>
+ </div>
+ <details class="market-panel admin-panel">
+  <summary>Moderator access</summary>
+  <p class="intro">Restricted moderation tools. The admin key is held only in this browser session and is never saved to your account.</p>
+  <label>Admin key<input id="admin-key" type="password" autocomplete="off"></label>
+  <button id="load-pending" class="filter" type="button">Load pending submissions</button>
+  <div id="pending-listings" class="listing-grid" aria-live="polite"></div>
+ </details>
+</section>
 
 <footer class="wrap" id="contact">
 <span>© 2026 PinkQueenPlus Ads</span>
@@ -1443,6 +1518,43 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
   stopAnimation();
   showFallback();
  }
+})();
+</script>
+
+<script id="live-marketplace-client">
+(()=>{
+ const API="https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
+ const $=id=>document.getElementById(id), tokenKey="pp_ads_session";
+ let token=localStorage.getItem(tokenKey)||"";
+ const request=async(path,options={})=>{
+  const headers={"Content-Type":"application/json",...(options.headers||{})};
+  if(token)headers.Authorization="Bearer "+token;
+  const response=await fetch(API+path,{...options,headers});
+  const data=await response.json().catch(()=>({error:"Unexpected server response."}));
+  if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+").");
+  return data;
+ };
+ const message=(id,text)=>$(id).textContent=text;
+ const formData=form=>Object.fromEntries(new FormData(form).entries());
+ const account=async()=>{
+  if(!token){message("account-state","You are browsing as a guest.");$("logout-btn").hidden=true;return}
+  try{const d=await request("/api/me");message("account-state","Signed in as "+d.user.display_name+" ("+d.user.email+")");$("logout-btn").hidden=false}
+  catch{token="";localStorage.removeItem(tokenKey);message("account-state","Your session expired. Please sign in again.");$("logout-btn").hidden=true}
+ };
+ const loadListings=async()=>{
+  try{const d=await request("/api/listings");const root=$("public-listings");root.replaceChildren();
+   if(!d.listings.length){root.textContent="No approved listings yet. Be among the first to submit an opportunity.";return}
+   d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const desc=document.createElement("p");desc.textContent=x.description;const meta=document.createElement("small");meta.textContent=[x.category,x.city,x.country].filter(Boolean).join(" · ");card.append(title,desc,meta);if(x.website){const a=document.createElement("a");a.href=x.website;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Visit website ↗";card.append(a)}root.append(card)})
+  }catch(e){message("public-listings",e.message)}
+ };
+ $("show-register").addEventListener("click",()=>{$("register-form").hidden=false;$("login-form").hidden=true;$("show-register").classList.add("active");$("show-login").classList.remove("active")});
+ $("show-login").addEventListener("click",()=>{$("register-form").hidden=true;$("login-form").hidden=false;$("show-login").classList.add("active");$("show-register").classList.remove("active")});
+ $("register-form").addEventListener("submit",async e=>{e.preventDefault();const b=formData(e.currentTarget);try{const d=await request("/api/register",{method:"POST",body:JSON.stringify(b)});token=d.token;localStorage.setItem(tokenKey,token);message("account-state","Account created. Email verification is not enabled yet.");e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
+ $("login-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/login",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});token=d.token;localStorage.setItem(tokenKey,token);e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
+ $("logout-btn").addEventListener("click",()=>{token="";localStorage.removeItem(tokenKey);account()});
+ $("listing-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/listings",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("listing-state",d.notice);e.currentTarget.reset()}catch(err){message("listing-state",err.message)}});
+ $("load-pending").addEventListener("click",async()=>{const key=$("admin-key").value;if(!key){message("pending-listings","Enter the admin key.");return}try{const d=await request("/api/admin/listings",{headers:{"X-Admin-Key":key}});const root=$("pending-listings");root.replaceChildren();if(!d.listings.length){root.textContent="No pending submissions.";return}d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const info=document.createElement("p");info.textContent=x.description+" · "+x.owner_email;card.append(title,info);for(const action of ["approve","reject"]){const b=document.createElement("button");b.type="button";b.className="filter";b.textContent=action==="approve"?"Approve":"Reject";b.addEventListener("click",async()=>{try{await request("/api/admin/listings/"+x.id+"/"+action,{method:"POST",headers:{"X-Admin-Key":key}});card.remove()}catch(err){info.textContent=err.message}});card.append(b)}root.append(card)})}catch(err){message("pending-listings",err.message)}});
+ account();loadListings();
 })();
 </script>
 </body>
