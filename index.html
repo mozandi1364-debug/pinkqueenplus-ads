@@ -1054,6 +1054,7 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
     <button class="btn-glow" type="submit">Sign in</button>
    </form>
    <div id="account-state" class="market-message" aria-live="polite">You are browsing as a guest.</div>
+   <h3>My submissions</h3><div id="my-listings" class="listing-grid" aria-live="polite">Sign in to view your submissions.</div>
    <button id="logout-btn" class="filter" type="button" hidden>Sign out</button>
   </article>
   <article class="market-panel">
@@ -1539,9 +1540,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
  const message=(id,text)=>$(id).textContent=text;
  const formData=form=>Object.fromEntries(new FormData(form).entries());
  const account=async()=>{
-  if(!token){message("account-state","You are browsing as a guest.");$("logout-btn").hidden=true;return}
-  try{const d=await request("/api/me");message("account-state","Signed in as "+d.user.display_name+" ("+d.user.email+")");$("logout-btn").hidden=false}
+  if(!token){message("account-state","You are browsing as a guest.");$("logout-btn").hidden=true;message("my-listings","Sign in to view your submissions.");return}
+  try{const d=await request("/api/me");message("account-state","Signed in as "+d.user.display_name+" ("+d.user.email+") · "+d.user.role);$("logout-btn").hidden=false;await loadMyListings()}
   catch{token="";localStorage.removeItem(tokenKey);message("account-state","Your session expired. Please sign in again.");$("logout-btn").hidden=true}
+ };
+ const loadMyListings=async()=>{
+  try{const d=await request("/api/my/listings"),root=$("my-listings");root.replaceChildren();
+   if(!d.listings.length){root.textContent="You have not submitted any listings yet.";return}
+   d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const meta=document.createElement("small");meta.textContent=[x.category,x.country,x.status].filter(Boolean).join(" · ");card.append(title,meta);root.append(card)})
+  }catch(e){message("my-listings",e.message)}
  };
  const loadListings=async()=>{
   try{const d=await request("/api/listings");const root=$("public-listings");root.replaceChildren();
@@ -1554,7 +1561,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.m
  $("register-form").addEventListener("submit",async e=>{e.preventDefault();const b=formData(e.currentTarget);try{const d=await request("/api/register",{method:"POST",body:JSON.stringify(b)});token=d.token;localStorage.setItem(tokenKey,token);message("account-state","Account created. Email verification is not enabled yet.");e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
  $("login-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/login",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});token=d.token;localStorage.setItem(tokenKey,token);e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
  $("logout-btn").addEventListener("click",()=>{token="";localStorage.removeItem(tokenKey);account()});
- $("listing-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/listings",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("listing-state",d.notice);e.currentTarget.reset()}catch(err){message("listing-state",err.message)}});
+ $("listing-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/listings",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("listing-state",d.notice);e.currentTarget.reset();await loadMyListings()}catch(err){message("listing-state",err.message)}});
  $("load-pending").addEventListener("click",async()=>{const key=$("admin-key").value;if(!key){message("pending-listings","Enter the admin key.");return}try{const d=await request("/api/admin/listings",{headers:{"X-Admin-Key":key}});const root=$("pending-listings");root.replaceChildren();if(!d.listings.length){root.textContent="No pending submissions.";return}d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const info=document.createElement("p");info.textContent=x.description+" · "+x.owner_email;card.append(title,info);for(const action of ["approve","reject"]){const b=document.createElement("button");b.type="button";b.className="filter";b.textContent=action==="approve"?"Approve":"Reject";b.addEventListener("click",async()=>{try{await request("/api/admin/listings/"+x.id+"/"+action,{method:"POST",headers:{"X-Admin-Key":key}});card.remove()}catch(err){info.textContent=err.message}});card.append(b)}root.append(card)})}catch(err){message("pending-listings",err.message)}});
  account();loadListings();
 })();
