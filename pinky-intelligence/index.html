@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#20151f">
+<meta name="description" content="Pinky Intelligence — a transparent, local-to-global campaign planning prototype.">
+<title>Pinky Intelligence | PinkQueenPlus Ads</title>
+<style>
+:root{color-scheme:dark;--bg:#151018;--panel:#211923;--panel2:#2b202b;--ink:#fff8fc;--muted:#c8b9c5;--pink:#ed9fc1;--line:#4a3545;--good:#a7dfc2;--warn:#f5d69a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#5a2948 0,transparent 42%),var(--bg);color:var(--ink);font:15px/1.65 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+a{color:var(--pink)}.shell{width:min(1120px,calc(100% - 32px));margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0;border-bottom:1px solid var(--line)}.brand{font-weight:850;letter-spacing:-.4px}.brand span{color:var(--pink)}.pill{font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--muted)}
+.hero{padding:50px 0 28px}.eyebrow{color:var(--pink);font-size:.76rem;letter-spacing:2px;text-transform:uppercase;font-weight:800}h1{font-size:clamp(2.2rem,6vw,4.4rem);line-height:1.04;letter-spacing:-2px;max-width:760px;margin:12px 0}.lead{max-width:700px;color:var(--muted);font-size:1.05rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0 44px}.panel{background:linear-gradient(145deg,#2a202b,#1d1720);border:1px solid var(--line);border-radius:20px;padding:24px;min-width:0}.panel h2{margin:0 0 5px;font-size:1.35rem}.sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.wide{grid-column:1/-1}label{font-size:.84rem;color:#f4dce8;font-weight:650}input,select,textarea{width:100%;border:1px solid #61475a;border-radius:10px;background:#17121a;color:var(--ink);padding:11px 12px;font:inherit;min-height:44px}textarea{min-height:86px;resize:vertical}button{border:0;border-radius:11px;background:var(--pink);color:#271621;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;margin-top:16px}button:hover{filter:brightness(1.07)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}.result{margin-top:20px}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.stat{background:#17121a;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:1.5rem;color:var(--pink)}.stat span{font-size:.75rem;color:var(--muted)}.match{padding:13px 0;border-top:1px solid var(--line)}.matchhead{display:flex;justify-content:space-between;gap:12px}.score{color:var(--good);font-weight:800}.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:.72rem;color:var(--muted);margin:5px 4px 0 0}.notice{border-left:3px solid var(--warn);padding:10px 13px;background:#34291e;color:#f5e4c4;border-radius:7px;font-size:.82rem;margin-top:16px}.empty{color:var(--muted);padding:20px 0}.foot{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:.82rem}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.wide{grid-column:auto}.hero{padding-top:35px}.panel{padding:18px}.statgrid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand">PinkQueenPlus <span>Ads</span> / Pinky Intelligence</div><span class="pill">Prototype · no account required</span></header>
+<section class="hero"><div class="eyebrow">Local insight. Global reach.</div><h1>Build a smarter advertising plan.</h1><p class="lead">Describe your campaign, choose its geographic scope and review explainable publisher suggestions. This browser prototype uses synthetic sample data only; it does not contact publishers, store submissions or publish ads.</p></section>
+<main class="grid">
+<section class="panel"><h2>Campaign brief</h2><p class="sub">Create a local-to-global draft in a few fields.</p>
+<form id="campaign-form"><div class="fields">
+<div class="field wide"><label for="title">Business / campaign name</label><input id="title" value="Local coffee shop opening" required maxlength="100"></div>
+<div class="field"><label for="category">Category</label><select id="category"><option value="food">Food & drink</option><option value="technology">Technology</option><option value="beauty">Beauty</option><option value="travel">Travel</option><option value="education">Education</option><option value="business">Business</option></select></div>
+<div class="field"><label for="scope">Campaign scope</label><select id="scope"><option value="neighborhood">Neighborhood</option><option value="city" selected>City</option><option value="region">Region</option><option value="province">Province</option><option value="country">Country</option><option value="continent">Continent</option><option value="global">Global</option></select></div>
+<div class="field"><label for="country">Country code</label><input id="country" value="DE" maxlength="2" pattern="[A-Za-z]{2}" required></div>
+<div class="field"><label for="city">City</label><input id="city" value="Kassel" maxlength="80"></div>
+<div class="field wide"><label for="description">What are you promoting?</label><textarea id="description" required maxlength="1000">Independent coffee shop serving specialty coffee and pastries.</textarea></div>
+<div class="field wide"><label for="url">Website (optional)</label><input id="url" type="url" placeholder="https://example.com"></div>
+</div><button type="submit">Generate campaign plan</button></form>
+<div class="notice">Planning only: no booking, outreach, payment or campaign activation occurs. Human review is required before any real-world action.</div></section>
+<section class="panel"><h2>Intelligence report</h2><p class="sub">Transparent recommendations and evidence labels.</p><div id="output" class="result" aria-live="polite"><div class="empty">Your campaign plan will appear here.</div></div></section>
+</main>
+<footer class="foot">Pinky Intelligence prototype · Sample publisher records are synthetic · No real audience or performance data · <a href="../">PinkQueenPlus Ads home</a></footer>
+</div>
+<script type="module">
+import { buildCampaignPlan } from "./planner.mjs";
+const form=document.querySelector("#campaign-form");
+const output=document.querySelector("#output");
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+let fixture;
+try{const response=await fetch("./fixtures/local-pilot.json");if(!response.ok)throw new Error("Sample data unavailable");fixture=await response.json();}
+catch{output.textContent="The local sample fixture could not be loaded. Open this page through GitHub Pages or a local web server.";form.querySelector("button").disabled=true;}
+form.addEventListener("submit",event=>{
+ event.preventDefault();
+ if(!fixture)return;
+ const title=document.querySelector("#title").value.trim();
+ const description=document.querySelector("#description").value.trim();
+ const category=document.querySelector("#category").value;
+ const scopeLevel=document.querySelector("#scope").value;
+ const country=document.querySelector("#country").value.trim().toUpperCase();
+ const city=document.querySelector("#city").value.trim();
+ const destinationUrl=document.querySelector("#url").value.trim();
+ const ad={id:"browser-draft",title,description,category,targetCountryCode:country,targetCity:city,targetLanguages:["de"],destinationUrl};
+ const plan=buildCampaignPlan({advertisement:ad,publishers:fixture.publishers,scopeLevel});
+ if(!plan.ready){output.innerHTML='<div class="notice">'+plan.errors.map(escapeHtml).join("<br>")+"</div>";return;}
+ output.innerHTML='<div class="statgrid"><div class="stat"><b>'+plan.matches.length+'</b><span>Suggested publishers</span></div><div class="stat"><b>'+plan.recommendedChannels.length+'</b><span>Channel types</span></div><div class="stat"><b>0</b><span>Published campaigns</span></div></div>'+
+ '<p><strong>Objective:</strong> '+escapeHtml(plan.objective)+'</p>'+
+ '<p><strong>Scope:</strong> '+escapeHtml(plan.scope.level)+' · '+escapeHtml([plan.scope.city,plan.scope.region,plan.scope.countryCode].filter(Boolean).join(", "))+'</p>'+
+ '<p><strong>Suggested channels:</strong> '+(plan.recommendedChannels.map(escapeHtml).join(", ")||"None")+'</p>'+
+ '<h3>Publisher suggestions</h3>'+
+ (plan.matches.length?plan.matches.map(match=>'<div class="match"><div class="matchhead"><strong>#'+match.rank+' · '+escapeHtml(fixture.publishers.find(p=>p.id===match.publisherId)?.displayName||match.publisherId)+'</strong><span class="score">'+match.score+'/100</span></div><span class="tag">'+escapeHtml(match.evidenceQuality)+' evidence</span><span class="tag">suggested only</span><p class="sub">'+match.reasons.map(escapeHtml).join(" · ")+'</p></div>').join(""):'<p class="empty">No eligible sample publisher matched this brief. This is not a live marketplace search.</p>')+
+ '<div class="notice">'+escapeHtml(plan.disclosure)+' Sample records only. '+escapeHtml(plan.limitations[0])+'</div>';
+});
+</script>
+</body></html>
