@@ -15,6 +15,16 @@
 <header><a class="brand" href="../">PinkQueenPlus <b>Ads</b></a><nav><a href="../advertisers/">For Advertisers</a><a href="../publishers/">For Publishers</a><a href="../trust/">Trust</a><a href="../">Home</a></nav></header>
 <main><section class="hero"><p class="eyebrow">Publisher marketplace</p><h1>Browse advertising opportunities</h1><p class="lead">Explore currently approved publisher listings. Compare the information provided, then start a direct conversation to discuss availability, pricing and campaign requirements.</p></section>
 <form class="filters" id="filters" method="get" action=""><input id="q" type="search" placeholder="Search title, description or city" aria-label="Search listings"><select id="category" aria-label="Filter by category"><option value="">All categories</option></select><select id="country" aria-label="Filter by country"><option value="">All countries</option></select><select id="format" aria-label="Filter by media format"><option value="">All formats</option></select><select id="pricing" aria-label="Filter by pricing model"><option value="">All pricing models</option><option value="fixed">Fixed placement</option><option value="cpm">CPM</option><option value="package">Package rate</option><option value="barter">Barter</option><option value="negotiable">Negotiable</option></select><button class="btn" type="submit">Apply filters</button></form>
+<section class="tools" aria-label="Campaign matching and reach estimate">
+ <label>Match category<select id="matchCategory"><option value="">Any category</option></select></label>
+ <label>Match country<select id="matchCountry"><option value="">Any country</option></select></label>
+ <label>Match media format<select id="matchFormat"><option value="">Any format</option></select></label>
+ <label>Audience language<input id="matchLanguage" type="search" maxlength="80" placeholder="e.g. English, German"></label>
+ <label>Sort opportunities<select id="sort"><option value="relevance">Best match</option><option value="newest">Newest first</option><option value="reach">Publisher-reported reach</option></select></label>
+ <label>Campaign budget<input id="budget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 500"></label>
+ <label>Agreed CPM<input id="cpm" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 8"></label>
+ <output id="estimate" aria-live="polite">Enter a budget and an agreed CPM to estimate gross impressions. This is a calculation, not a delivery forecast.</output>
+</section>
 <p id="status" class="status" role="status">Loading approved listings…</p><section id="results" class="grid" aria-live="polite"></section>
 </main><footer>© 2026 PinkQueenPlus Ads · <a href="../trust/">Trust &amp; Transparency</a> · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="https://t.me/mozandi64" target="_blank" rel="noopener noreferrer">Contact</a></footer>
 </div>
