@@ -139,7 +139,7 @@ export default {
         const values = [];
         if (category) { sql += " AND category=?"; values.push(category.slice(0, 80)); }
         if (country) { sql += " AND country=?"; values.push(country.slice(0, 80)); }
-        sql += " ORDER BY created_at DESC LIMIT 100";
+        sql += " ORDER BY l.created_at DESC LIMIT 100";
         const query = env.DB.prepare(sql);
         const result = values.length ? await query.bind(...values).all() : await query.all();
         return response(request, { listings: result.results, notice: "Only approved listings are public." });
