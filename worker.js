@@ -90,6 +90,42 @@ export default {
         const user = await userFor(request, env);
         return user ? response(request, { user }) : response(request, { error: "Authentication required." }, 401);
       }
+      if (path === "/api/conversations" && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        const body = await jsonBody(request);
+        if (!validText(body.listingId, 64)) return response(request, { error: "A listing ID is required." }, 400);
+        const listing = await env.DB.prepare("SELECT id,owner_id FROM pp_listings WHERE id=? AND status='active'").bind(body.listingId).first();
+        if (!listing) return response(request, { error: "Approved listing not found." }, 404);
+        if (listing.owner_id === user.id) return response(request, { error: "You cannot start a conversation with your own listing." }, 400);
+        const id = R(16);
+        await env.DB.prepare("INSERT OR IGNORE INTO pp_conversations(id,listing_id,advertiser_id,publisher_id) VALUES(?,?,?,?)").bind(id, listing.id, user.id, listing.owner_id).run();
+        const conversation = await env.DB.prepare("SELECT id FROM pp_conversations WHERE listing_id=? AND advertiser_id=? AND publisher_id=?").bind(listing.id, user.id, listing.owner_id).first();
+        return response(request, { conversation }, 201);
+      }
+      if (path === "/api/conversations" && request.method === "GET") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        const result = await env.DB.prepare("SELECT c.id,c.listing_id,l.title listing_title,c.advertiser_id,c.publisher_id,CASE WHEN c.advertiser_id=? THEN p.display_name ELSE a.display_name END other_party, (SELECT body FROM pp_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) last_message, (SELECT created_at FROM pp_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) last_message_at FROM pp_conversations c JOIN pp_listings l ON l.id=c.listing_id JOIN pp_users a ON a.id=c.advertiser_id JOIN pp_users p ON p.id=c.publisher_id WHERE c.advertiser_id=? OR c.publisher_id=? ORDER BY COALESCE(last_message_at,c.created_at) DESC LIMIT 100").bind(user.id,user.id,user.id).all();
+        return response(request, { conversations: result.results });
+      }
+      const conversationMatch = path.match(/^\\/api\\/conversations\\/([a-f0-9]+)\\/messages$/);
+      if (conversationMatch && (request.method === "GET" || request.method === "POST")) {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        const conversation = await env.DB.prepare("SELECT id FROM pp_conversations WHERE id=? AND (advertiser_id=? OR publisher_id=?)").bind(conversationMatch[1],user.id,user.id).first();
+        if (!conversation) return response(request, { error: "Conversation not found." }, 404);
+        if (request.method === "GET") {
+          const result = await env.DB.prepare("SELECT m.id,m.sender_id,u.display_name sender_name,m.body,m.created_at,m.read_at FROM pp_messages m JOIN pp_users u ON u.id=m.sender_id WHERE m.conversation_id=? ORDER BY m.created_at ASC LIMIT 300").bind(conversation.id).all();
+          await env.DB.prepare("UPDATE pp_messages SET read_at=CURRENT_TIMESTAMP WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL").bind(conversation.id,user.id).run();
+          return response(request, { messages: result.results });
+        }
+        const body = await jsonBody(request);
+        if (!validText(body.body,3000)) return response(request, { error: "Message must contain 1 to 3000 characters." }, 400);
+        const id = R(16);
+        await env.DB.prepare("INSERT INTO pp_messages(id,conversation_id,sender_id,body) VALUES(?,?,?,?)").bind(id,conversation.id,user.id,body.body.trim()).run();
+        return response(request, { message: { id, conversationId: conversation.id, senderId: user.id, body: body.body.trim() } }, 201);
+      }
       if (path === "/api/listings" && request.method === "GET") {
         const url = new URL(request.url);
         const category = url.searchParams.get("category"), country = url.searchParams.get("country");
@@ -132,7 +168,7 @@ export default {
         if (match && request.method === "POST") {
           const status = match[2] === "approve" ? "active" : "rejected";
           const result = await env.DB.prepare("UPDATE pp_listings SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status, match[1]).run();
-          return result.meta.changes ? response(request, { id: match[1], status }) : response(request, { error: "Pending listing not found." }, 404);
+          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,action,target_type,target_id) VALUES(?,?,?,?)").bind(R(16), "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status }); } return response(request, { error: "Pending listing not found." }, 404);
         }
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
