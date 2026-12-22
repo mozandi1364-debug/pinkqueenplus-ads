@@ -514,6 +514,71 @@ h1{letter-spacing:-1.6px}
   </div>
 </section>
 
+
+<section id="marketplace" class="section" aria-labelledby="marketplace-title">
+  <h2 id="marketplace-title">Free Global Advertising Marketplace</h2>
+  <p class="intro">Create a free advertiser brief or introduce an advertising opportunity as a publisher. PinkQueenPlus prepares a structured request so both sides can review a relevant match. No placement is booked or published without mutual agreement.</p>
+  <div class="pp-grid">
+    <article class="pp-card">
+      <h3>For advertisers</h3>
+      <p>Describe your business, audience, category, language and target area. Prepare a free advertising request.</p>
+      <a class="pp-btn" href="#advertiser-form">Create advertiser brief</a>
+    </article>
+    <article class="pp-card">
+      <h3>For publishers</h3>
+      <p>Introduce your website, channel, newsletter or podcast and the audience you can reach.</p>
+      <a class="pp-btn" href="#publisher-form">List a publisher opportunity</a>
+    </article>
+    <article class="pp-card">
+      <h3>Transparent matching</h3>
+      <p>Suggestions are based on category, audience language and geographic fit. Metrics remain self-reported unless independently verified.</p>
+    </article>
+  </div>
+  <div class="pp-form" id="advertiser-form">
+    <h3>Advertiser — free campaign brief</h3>
+    <form id="pp-advertiser-form">
+      <div class="pp-fields">
+        <div class="pp-field"><label for="m-brand">Business name *</label><input id="m-brand" required maxlength="100" autocomplete="organization"></div>
+        <div class="pp-field"><label for="m-contact">Contact method *</label><input id="m-contact" required maxlength="120" placeholder="@username or email"></div>
+        <div class="pp-field"><label for="m-category">Category *</label><select id="m-category" required><option value="">Choose category</option><option>Technology</option><option>Beauty</option><option>Fashion</option><option>Food</option><option>Travel</option><option>Education</option><option>Business services</option><option>Health and wellness</option><option>Other</option></select></div>
+        <div class="pp-field"><label for="m-language">Audience language *</label><input id="m-language" required maxlength="60" placeholder="English, Persian..."></div>
+        <div class="pp-field"><label for="m-region">Target geography *</label><input id="m-region" required maxlength="100" placeholder="City, country, region or worldwide"></div>
+        <div class="pp-field"><label for="m-goal">Campaign goal *</label><select id="m-goal" required><option value="">Choose goal</option><option>Brand awareness</option><option>Website visits</option><option>Leads and enquiries</option><option>Product discovery</option><option>Community growth</option></select></div>
+        <div class="pp-field pp-wide"><label for="m-description">What are you promoting? *</label><textarea id="m-description" required maxlength="1000"></textarea></div>
+        <div class="pp-field pp-wide"><label for="m-url">Public website or campaign link (optional)</label><input id="m-url" type="url" maxlength="500" placeholder="https://..."></div>
+      </div>
+      <label class="pp-consent"><input type="checkbox" id="m-ad-consent" required><span>I agree to share this brief with PinkQueenPlus Ads for review. I understand this page prepares a message; it does not yet upload or store my listing in a marketplace database.</span></label>
+      <div class="pp-actions"><button class="pp-btn" type="submit">Prepare free campaign request</button></div>
+    </form>
+  </div>
+  <div class="pp-form" id="publisher-form">
+    <h3>Publisher — introduce an advertising opportunity</h3>
+    <form id="pp-publisher-form">
+      <div class="pp-fields">
+        <div class="pp-field"><label for="p-name">Publisher or channel name *</label><input id="p-name" required maxlength="100"></div>
+        <div class="pp-field"><label for="p-contact">Contact method *</label><input id="p-contact" required maxlength="120" placeholder="@username or email"></div>
+        <div class="pp-field"><label for="p-type">Platform *</label><select id="p-type" required><option value="">Choose platform</option><option>Website</option><option>Telegram</option><option>Instagram</option><option>YouTube</option><option>TikTok</option><option>Facebook</option><option>X</option><option>Newsletter</option><option>Podcast</option><option>Other</option></select></div>
+        <div class="pp-field"><label for="p-category">Main category *</label><select id="p-category" required><option value="">Choose category</option><option>Technology</option><option>Beauty</option><option>Fashion</option><option>Food</option><option>Travel</option><option>Education</option><option>Business services</option><option>Health and wellness</option><option>Other</option></select></div>
+        <div class="pp-field"><label for="p-language">Audience language *</label><input id="p-language" required maxlength="60"></div>
+        <div class="pp-field"><label for="p-region">Audience geography *</label><input id="p-region" required maxlength="100" placeholder="City, country, region or worldwide"></div>
+        <div class="pp-field"><label for="p-url">Public channel URL *</label><input id="p-url" type="url" required maxlength="500" placeholder="https://..."></div>
+        <div class="pp-field"><label for="p-format">Available format *</label><select id="p-format" required><option value="">Choose format</option><option>Post or sponsored mention</option><option>Story or short video</option><option>Banner or display ad</option><option>Video integration</option><option>Newsletter placement</option><option>Podcast mention</option><option>Multiple formats</option></select></div>
+        <div class="pp-field"><label for="p-reach">Audience size (optional)</label><input id="p-reach" inputmode="numeric" maxlength="30" placeholder="Self-reported"></div>
+        <div class="pp-field"><label for="p-price">Indicative price (optional)</label><input id="p-price" maxlength="60" placeholder="Free / negotiable / amount"></div>
+      </div>
+      <label class="pp-consent"><input type="checkbox" id="p-consent" required><span>I confirm that I am authorized to submit this public channel and that any audience metrics I provide are accurate to the best of my knowledge. I understand this page prepares a message and does not yet publish or store a listing.</span></label>
+      <div class="pp-actions"><button class="pp-btn" type="submit">Prepare publisher listing</button></div>
+    </form>
+  </div>
+  <div id="pp-market-result" hidden class="notice" aria-live="polite">
+    <h3 id="pp-market-heading">Your request is ready</h3>
+    <p id="pp-market-copy"></p>
+    <div class="pp-actions"><a class="pp-btn" id="pp-market-send" href="https://t.me/mozandi64" target="_blank" rel="noopener noreferrer">Review and send via Telegram</a><button class="pp-btn pp-secondary" type="button" id="pp-market-copy-btn">Copy request</button></div>
+    <p class="pp-note" id="pp-market-status">Nothing has been sent. Review the message in Telegram and send it yourself.</p>
+  </div>
+  <p class="pp-note">Free basic submissions. No guaranteed traffic, sales, ranking or campaign outcomes. No payment, booking or automatic publication is processed here. All placements require review and direct agreement.</p>
+</section>
+
 </main>
 
 <footer class="wrap">
@@ -621,5 +686,49 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
   <span aria-hidden="true"> · </span>
   <a href="terms.html">Terms of Service</a>
 </section>
+
+<script id="pp-marketplace-script">
+(function(){
+ "use strict";
+ const $=id=>document.getElementById(id);
+ const result=$("pp-market-result"), heading=$("pp-market-heading"), copy=$("pp-market-copy"), send=$("pp-market-send"), status=$("pp-market-status");
+ let prepared="";
+ function val(id){return $(id).value.trim();}
+ function show(title,lines){
+   prepared=lines.join("\\n");
+   heading.textContent=title; copy.textContent=prepared;
+   send.href="https://t.me/mozandi64?text="+encodeURIComponent(prepared);
+   result.hidden=false; status.textContent="Prepared locally. No data has been uploaded or sent.";
+   result.scrollIntoView({behavior:"smooth",block:"center"});
+ }
+ $("pp-advertiser-form").addEventListener("submit",e=>{
+   e.preventDefault(); if(!e.currentTarget.reportValidity()||!$("m-ad-consent").checked)return;
+   show("Free advertiser request prepared",[
+    "PinkQueenPlus Ads — Free Advertiser Brief",
+    "Business: "+val("m-brand"),"Contact: "+val("m-contact"),"Category: "+val("m-category"),
+    "Audience language: "+val("m-language"),"Target geography: "+val("m-region"),
+    "Goal: "+val("m-goal"),"Promotion: "+val("m-description"),"Public link: "+(val("m-url")||"Not provided"),
+    "Please review this free listing request and advise on suitable publisher opportunities. I understand that any placement requires mutual agreement and results are not guaranteed."
+   ]);
+ });
+ $("pp-publisher-form").addEventListener("submit",e=>{
+   e.preventDefault(); if(!e.currentTarget.reportValidity()||!$("p-consent").checked)return;
+   show("Publisher opportunity prepared",[
+    "PinkQueenPlus Ads — Publisher Listing",
+    "Publisher: "+val("p-name"),"Contact: "+val("p-contact"),"Platform: "+val("p-type"),
+    "Category: "+val("p-category"),"Audience language: "+val("p-language"),"Audience geography: "+val("p-region"),
+    "Public URL: "+val("p-url"),"Format: "+val("p-format"),"Audience size (self-reported): "+(val("p-reach")||"Not provided"),
+    "Indicative price: "+(val("p-price")||"To be discussed"),
+    "Please review this publisher opportunity. I confirm I am authorized to submit it. Metrics are self-reported unless separately verified."
+   ]);
+ });
+ $("pp-market-copy-btn").addEventListener("click",async()=>{
+   if(!prepared)return;
+   try{await navigator.clipboard.writeText(prepared);status.textContent="Request copied.";}
+   catch(e){status.textContent="Copy unavailable in this browser. Select the request text above and copy it manually.";}
+ });
+})();
+</script>
+
 </body>
 </html>
