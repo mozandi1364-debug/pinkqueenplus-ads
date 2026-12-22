@@ -27,7 +27,7 @@ The platform is intentionally separate from any retail storefront experience. It
 - '/trust/' — operating standards and capability disclosures
 - '/about/' — platform purpose and operating model
 - '/campaign-kit/' — campaign planning checklist, agreement starter and UTM link builder
-- '/campaigns/' — private campaign proposal, status, delivery report, tracked-link and review workspace (noindex,nofollow)
+- '/publisher/' — public publisher profile view, reached from a listing (noindex,follow)
 - '/publisher/' — public publisher profile view, reached from a listing
 - '/pricing/' — current platform fees and publisher pricing terms
 - '/cookies/' — cookies and browser storage policy
@@ -37,6 +37,7 @@ The platform is intentionally separate from any retail storefront experience. It
 ## Private routes
 
 - '/messages/' — authenticated conversation inbox (noindex,nofollow)
+- '/campaigns/' — authenticated campaign proposal, status, delivery report, tracked-link and review workspace (noindex,nofollow)
 - '/admin/' — moderator console (noindex,nofollow)
 
 ## Marketplace capabilities
