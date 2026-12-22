@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a practical improvement for advertisers or publishers
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What user problem should this solve?
+      description: Describe the problem before proposing a solution.
+    validations:
+      required: true
+  - type: dropdown
+    id: audience
+    attributes:
+      label: Who benefits most?
+      options:
+        - Advertisers
+        - Publishers
+        - Both advertisers and publishers
+        - Developers or maintainers
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or trade-offs
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Product principles
+      options:
+        - label: I have considered mobile usability and accessibility.
+        - label: I have considered privacy and data minimisation.
+        - label: I have not assumed guaranteed traffic, sales or campaign results.
