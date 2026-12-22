@@ -1,6 +1,6 @@
 # Pinky Intelligence — MVP Foundation
 
-Status: **working isolated prototype; not production-ready**. The deterministic core, campaign planner, tests, and browser prototype live on branch `pinky-intelligence-foundation`. They are not connected to the public site, production Worker, authentication provider, or any database.
+Status: **public static preview candidate; not a production marketplace**. The deterministic core, campaign planner, tests, and browser prototype live on branch `pinky-intelligence-foundation`. They are not connected to the public site, production Worker, authentication provider, or any database.
 
 ## Product objective
 Help advertisers understand two separate outcomes:
@@ -41,7 +41,7 @@ Publisher onboarding is intentionally short: display/business name, channel type
 - `measurement-model.md`: event definitions, metric semantics and dashboard rules.
 
 ## Current blockers
-The GitHub repository's public `main` branch is a static HTML showcase, and the 3D reference branch is separate. No Cloudflare account/database credentials or Worker management connector were available during this session. Therefore no backend, auth or production data has been assumed or modified.
+The GitHub repository's public `main` branch is a static HTML showcase, and the 3D reference branch is separate. A GitHub Pages workflow now tests and publishes the `pinky-intelligence-foundation` branch as a static preview when its workflow is triggered. No Cloudflare account/database credentials or Worker management connector were available during this session. Therefore no backend, auth or production data has been assumed or modified.
 
 ## Protected assets
-Do not merge this branch into `main` without review. Do not edit, rebase, merge, or otherwise modify `3d-hero-reference`. Do not deploy from this branch.
+Do not merge this branch into `main` without review. Do not edit, rebase, merge, or otherwise modify `3d-hero-reference`. Static GitHub Pages preview deployment is authorized; this does not authorize production backend changes or claims that listings persist. Do not describe the preview as a live database-backed marketplace.
