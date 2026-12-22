@@ -1043,6 +1043,7 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
    <div class="auth-tabs"><button type="button" id="show-register" class="filter active">Create account</button><button type="button" id="show-login" class="filter">Sign in</button></div>
    <form id="register-form" class="market-form">
     <label>Display name<input name="displayName" maxlength="80" required autocomplete="name"></label>
+    <label>I am joining as<select name="role" required><option value="advertiser">Advertiser</option><option value="publisher">Publisher</option><option value="both">Both</option></select></label>
     <label>Email<input name="email" type="email" maxlength="190" required autocomplete="email"></label>
     <label>Password (at least 10 characters)<input name="password" type="password" minlength="10" maxlength="128" required autocomplete="new-password"></label>
     <button class="btn-glow" type="submit">Create free account</button>
