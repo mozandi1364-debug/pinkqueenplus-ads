@@ -109,7 +109,7 @@ export default {
         const result = await env.DB.prepare("SELECT c.id,c.listing_id,l.title listing_title,c.advertiser_id,c.publisher_id,CASE WHEN c.advertiser_id=? THEN p.display_name ELSE a.display_name END other_party, (SELECT body FROM pp_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) last_message, (SELECT created_at FROM pp_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) last_message_at FROM pp_conversations c JOIN pp_listings l ON l.id=c.listing_id JOIN pp_users a ON a.id=c.advertiser_id JOIN pp_users p ON p.id=c.publisher_id WHERE c.advertiser_id=? OR c.publisher_id=? ORDER BY COALESCE(last_message_at,c.created_at) DESC LIMIT 100").bind(user.id,user.id,user.id).all();
         return response(request, { conversations: result.results });
       }
-      const conversationMatch = path.match(/^\\/api\\/conversations\\/([a-f0-9]+)\\/messages$/);
+      const conversationMatch = path.match(new RegExp("^/api/conversations/([a-f0-9]+)/messages$"));
       if (conversationMatch && (request.method === "GET" || request.method === "POST")) {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
