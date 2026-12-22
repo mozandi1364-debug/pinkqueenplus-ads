@@ -189,6 +189,63 @@ export default {
         const result = await env.DB.prepare("SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,rejection_reason,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
         return response(request, { listings: result.results });
       }
+      if (path === "/api/campaigns" && request.method === "GET") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        const result = await env.DB.prepare("SELECT id,conversation_id,listing_id,advertiser_id,publisher_id,title,deliverables,budget_text,start_date,end_date,status,impressions,clicks,publisher_report,advertiser_feedback,created_at,updated_at FROM pp_campaigns WHERE advertiser_id=? OR publisher_id=? ORDER BY updated_at DESC LIMIT 100").bind(user.id,user.id).all();
+        return response(request, { campaigns: result.results });
+      }
+      if (path === "/api/campaigns" && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        if (!["advertiser","both"].includes(user.role)) return response(request, { error: "Only an advertiser can propose a campaign." }, 403);
+        if (!await limited(request, env, "campaign_create", 10)) return response(request, { error: "Too many campaign proposals. Try again later." }, 429);
+        const body = await jsonBody(request);
+        if (!validText(body.conversationId,64) || !validText(body.title,160) || !validText(body.deliverables,3000)) return response(request, { error: "Conversation, campaign title and deliverables are required." }, 400);
+        const conversation = await env.DB.prepare("SELECT c.id,c.listing_id,c.publisher_id FROM pp_conversations c JOIN pp_listings l ON l.id=c.listing_id WHERE c.id=? AND c.advertiser_id=? AND l.status='active'").bind(body.conversationId,user.id).first();
+        if (!conversation) return response(request, { error: "An active listing conversation owned by this advertiser is required." }, 404);
+        const id = R(16);
+        await env.DB.prepare("INSERT INTO pp_campaigns(id,conversation_id,listing_id,advertiser_id,publisher_id,title,deliverables,budget_text,start_date,end_date,status) VALUES(?,?,?,?,?,?,?,?,?,?,'proposed')").bind(id,conversation.id,conversation.listing_id,user.id,conversation.publisher_id,body.title.trim(),body.deliverables.trim(),validText(body.budget,120)?body.budget.trim():null,validText(body.startDate,10)?body.startDate:null,validText(body.endDate,10)?body.endDate:null).run();
+        await env.DB.prepare("INSERT INTO pp_campaign_events(id,campaign_id,actor_id,from_status,to_status,note) VALUES(?,?,?,NULL,'proposed','Campaign proposal created')").bind(R(16),id,user.id).run();
+        return response(request, { campaign: { id,status:"proposed",title:body.title.trim() }, notice:"Proposal sent to the publisher. Agree on all terms directly before proceeding." }, 201);
+      }
+      const campaignStatusMatch = path.match(/^\\/api\\/campaigns\\/([a-f0-9]+)\\/status$/);
+      if (campaignStatusMatch && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        if (!await limited(request, env, "campaign_status", 20)) return response(request, { error: "Too many campaign updates. Try again later." }, 429);
+        const body = await jsonBody(request);
+        const campaign = await env.DB.prepare("SELECT * FROM pp_campaigns WHERE id=? AND (advertiser_id=? OR publisher_id=?)").bind(campaignStatusMatch[1],user.id,user.id).first();
+        if (!campaign) return response(request, { error: "Campaign not found." }, 404);
+        const next = body.status;
+        const isAdvertiser = user.id === campaign.advertiser_id;
+        const isPublisher = user.id === campaign.publisher_id;
+        const allowed = (campaign.status === "proposed" && ((next === "accepted" && isPublisher) || (next === "cancelled" && isAdvertiser || next === "cancelled" && isPublisher))) ||
+          (campaign.status === "accepted" && ((next === "active" && isAdvertiser) || next === "cancelled")) ||
+          (campaign.status === "active" && next === "delivered" && isPublisher) ||
+          (campaign.status === "delivered" && next === "completed" && isAdvertiser);
+        if (!allowed) return response(request, { error: "This status change is not allowed for your role or the current campaign stage." }, 409);
+        let impressions = campaign.impressions, clicks = campaign.clicks, publisherReport = campaign.publisher_report, advertiserFeedback = campaign.advertiser_feedback;
+        if (next === "delivered") {
+          impressions = body.impressions === undefined || body.impressions === "" ? null : Number(body.impressions);
+          clicks = body.clicks === undefined || body.clicks === "" ? null : Number(body.clicks);
+          if ((impressions !== null && (!Number.isSafeInteger(impressions) || impressions < 0 || impressions > 1000000000000)) || (clicks !== null && (!Number.isSafeInteger(clicks) || clicks < 0 || clicks > 1000000000000)) || (clicks !== null && impressions !== null && clicks > impressions)) return response(request, { error: "Enter valid non-negative delivery totals; clicks cannot exceed impressions." }, 400);
+          publisherReport = validText(body.report,2000) ? body.report.trim() : null;
+        }
+        if (next === "completed") advertiserFeedback = validText(body.feedback,2000) ? body.feedback.trim() : null;
+        await env.DB.prepare("UPDATE pp_campaigns SET status=?,impressions=?,clicks=?,publisher_report=?,advertiser_feedback=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(next,impressions,clicks,publisherReport,advertiserFeedback,campaign.id).run();
+        await env.DB.prepare("INSERT INTO pp_campaign_events(id,campaign_id,actor_id,from_status,to_status,note) VALUES(?,?,?,?,?,?)").bind(R(16),campaign.id,user.id,campaign.status,next,validText(body.note,1000)?body.note.trim():null).run();
+        return response(request, { success:true,campaign:{id:campaign.id,status:next,impressions,clicks},notice:"Campaign status updated." });
+      }
+      const campaignDetailMatch = path.match(/^\\/api\\/campaigns\\/([a-f0-9]+)$/);
+      if (campaignDetailMatch && request.method === "GET") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        const campaign = await env.DB.prepare("SELECT c.*,a.display_name advertiser_name,p.display_name publisher_name,l.title listing_title FROM pp_campaigns c JOIN pp_users a ON a.id=c.advertiser_id JOIN pp_users p ON p.id=c.publisher_id JOIN pp_listings l ON l.id=c.listing_id WHERE c.id=? AND (c.advertiser_id=? OR c.publisher_id=?)").bind(campaignDetailMatch[1],user.id,user.id).first();
+        if (!campaign) return response(request, { error: "Campaign not found." }, 404);
+        const events = await env.DB.prepare("SELECT e.from_status,e.to_status,e.note,e.created_at,u.display_name actor_name FROM pp_campaign_events e JOIN pp_users u ON u.id=e.actor_id WHERE e.campaign_id=? ORDER BY e.created_at ASC").bind(campaign.id).all();
+        return response(request, { campaign,events:events.results });
+      }
       if (path.startsWith("/api/admin/")) {
         if (!await limited(request, env, "admin", 20)) return response(request, { error: "Too many moderation requests. Try again in 15 minutes." }, 429);
         const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
