@@ -376,10 +376,16 @@ h1{letter-spacing:-1.6px}
     <label>Category<input name="category" maxlength="80" placeholder="Technology, beauty, travel..." required></label>
     <label>Country<input name="country" maxlength="80" required></label>
     <label>City or region (optional)<input name="city" maxlength="100"></label>
+    <label>Media format<select name="mediaFormat" required><option value="">Choose a format</option><option>Website</option><option>Telegram channel</option><option>Instagram</option><option>YouTube</option><option>TikTok</option><option>X</option><option>LinkedIn</option><option>Newsletter</option><option>Podcast</option><option>Other</option></select></label>
+    <label>Audience language<input name="language" maxlength="80" placeholder="English, German, Arabic..." required></label>
+    <label>Audience description<textarea name="audienceDescription" maxlength="1000" rows="3" placeholder="Describe the audience and main topics." required></textarea></label>
     <label>Description<textarea name="description" maxlength="3000" rows="4" required></textarea></label>
+    <label>Monthly reach (publisher-reported)<input name="monthlyReach" type="number" min="0" max="1000000000" step="1" placeholder="Optional"></label>
+    <label>Metrics evidence URL (optional)<input name="metricsEvidenceUrl" type="url" maxlength="500" placeholder="https://"></label>
     <label>Website (optional)<input name="website" type="url" placeholder="https://"></label>
     <label>Contact email or public contact<input name="contact" maxlength="190" required></label>
-    <label>Price or partnership terms (optional)<input name="price" maxlength="120"></label>
+    <label>Pricing model<select name="pricingModel" required><option value="negotiable">Negotiable</option><option value="fixed">Fixed placement</option><option value="cpm">CPM</option><option value="package">Package rate</option><option value="barter">Barter</option></select></label>
+    <label>Price or partnership terms (required for fixed, CPM and package)<input name="price" maxlength="120" placeholder="e.g. €250 per placement or €8 CPM"></label>
     <button class="btn-glow" type="submit">Submit for review</button>
    </form>
    <div id="listing-state" class="market-message" aria-live="polite">Sign in to submit a listing. Submissions remain private until approved.</div>
@@ -451,13 +457,13 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  const loadMyListings=async()=>{
   try{const d=await request("/api/my/listings"),root=$("my-listings");root.replaceChildren();
    if(!d.listings.length){root.textContent="You have not submitted any listings yet.";return}
-   d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const meta=document.createElement("small");meta.textContent=[x.category,x.country,x.status].filter(Boolean).join(" · ");card.append(title,meta);root.append(card)})
+   d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const meta=document.createElement("small");meta.textContent=[x.category,x.country,x.media_format,x.language,x.status].filter(Boolean).join(" · ");card.append(title,meta);if(x.rejection_reason){const reason=document.createElement("p");reason.textContent="Moderator note: "+x.rejection_reason;card.append(reason)}root.append(card)})
   }catch(e){message("my-listings",e.message)}
  };
  const loadListings=async()=>{
   try{const d=await request("/api/listings");const root=$("public-listings");root.replaceChildren();
    if(!d.listings.length){root.closest(".market-public").hidden=true;return}
-   d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const desc=document.createElement("p");desc.textContent=x.description;const meta=document.createElement("small");meta.textContent=[x.category,x.city,x.country].filter(Boolean).join(" · ");card.append(title,desc,meta);if(x.website){const a=document.createElement("a");a.href=x.website;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Visit website ↗";card.append(a)}root.append(card)})
+   d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const desc=document.createElement("p");desc.textContent=x.description;const meta=document.createElement("small");meta.textContent=[x.category,x.city,x.country,x.media_format,x.language].filter(Boolean).join(" · ");card.append(title,desc,meta);if(x.audience_description){const audience=document.createElement("small");audience.textContent="Audience: "+x.audience_description;card.append(audience)}if(x.monthly_reach!==null&&x.monthly_reach!==undefined){const reach=document.createElement("small");reach.textContent="Monthly reach: "+Number(x.monthly_reach).toLocaleString()+" (publisher-reported)";card.append(reach)}if(x.website){const a=document.createElement("a");a.href=x.website;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Visit website ↗";card.append(a)}root.append(card)})
   }catch(e){message("public-listings",e.message)}
  };
  $("show-register").addEventListener("click",()=>{$("register-form").hidden=false;$("login-form").hidden=true;$("show-register").classList.add("active");$("show-login").classList.remove("active")});
