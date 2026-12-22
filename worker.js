@@ -3,6 +3,10 @@ const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "X-XSS-Protection": "0",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Admin-Key",
@@ -140,6 +144,22 @@ export default {
         const result = values.length ? await query.bind(...values).all() : await query.all();
         return response(request, { listings: result.results, notice: "Only approved listings are public." });
       }
+      if (path === "/api/reports" && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Sign in to report a listing." }, 401);
+        if (!await limited(request, env, "listing_report", 5)) return response(request, { error: "Too many reports. Try again later." }, 429);
+        const body = await jsonBody(request);
+        const allowed = ["misleading_information","spam","prohibited_content","fraud_or_impersonation","other"];
+        if (!validText(body.listingId, 64) || !allowed.includes(body.reason)) return response(request, { error: "Choose a valid report reason and listing." }, 400);
+        const listing = await env.DB.prepare("SELECT id,owner_id FROM pp_listings WHERE id=? AND status='active'").bind(body.listingId).first();
+        if (!listing) return response(request, { error: "Approved listing not found." }, 404);
+        if (listing.owner_id === user.id) return response(request, { error: "You cannot report your own listing." }, 400);
+        const existing = await env.DB.prepare("SELECT id FROM pp_reports WHERE reporter_id=? AND listing_id=? AND status='open'").bind(user.id, listing.id).first();
+        if (existing) return response(request, { error: "You already have an open report for this listing." }, 409);
+        const id = R(16);
+        await env.DB.prepare("INSERT INTO pp_reports(id,reporter_id,listing_id,reason,details) VALUES(?,?,?,?,?)").bind(id,user.id,listing.id,body.reason,validText(body.details,1000)?body.details.trim():null).run();
+        return response(request, { report: { id, status: "open" }, notice: "Report submitted for moderator review." }, 201);
+      }
       const publicListingMatch = path.match(/^\/api\/listings\/([a-f0-9]+)$/);
       if (publicListingMatch && request.method === "GET") {
         const listing = await env.DB.prepare("SELECT id,title,description,category,country,city,website,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,created_at FROM pp_listings WHERE id=? AND status='active'").bind(publicListingMatch[1]).first();
@@ -175,6 +195,18 @@ export default {
         if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
         const supplied = request.headers.get("X-Admin-Key") || "";
         if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+        if (path === "/api/admin/reports" && request.method === "GET") {
+          const result = await env.DB.prepare("SELECT r.id,r.listing_id,l.title listing_title,r.reason,r.details,r.status,r.created_at,u.email reporter_email,u.display_name reporter_name FROM pp_reports r JOIN pp_listings l ON l.id=r.listing_id JOIN pp_users u ON u.id=r.reporter_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").all();
+          return response(request, { reports: result.results });
+        }
+        const reportMatch = path.match(/^\/api\/admin\/reports\/([a-f0-9]+)\/(review|dismiss)$/);
+        if (reportMatch && request.method === "POST") {
+          const status = reportMatch[2] === "review" ? "reviewed" : "dismissed";
+          const result = await env.DB.prepare("UPDATE pp_reports SET status=? WHERE id=? AND status='open'").bind(status,reportMatch[1]).run();
+          if (!result.meta.changes) return response(request, { error: "Open report not found." }, 404);
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","listing.report_"+status,"report",reportMatch[1]).run();
+          return response(request, { id: reportMatch[1], status });
+        }
         if (path === "/api/admin/listings" && request.method === "GET") {
           const result = await env.DB.prepare("SELECT l.*,u.email owner_email,u.display_name owner_name FROM pp_listings l JOIN pp_users u ON u.id=l.owner_id WHERE l.status='pending' ORDER BY l.created_at LIMIT 100").all();
           return response(request, { listings: result.results });
