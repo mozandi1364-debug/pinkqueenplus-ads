@@ -27,10 +27,12 @@ The platform is intentionally separate from any retail storefront experience. It
 - '/trust/' — operating standards and capability disclosures
 - '/about/' — platform purpose and operating model
 - '/campaign-kit/' — campaign planning checklist, agreement starter and UTM link builder
+- '/campaigns/' — private campaign proposal, status, delivery report, tracked-link and review workspace (noindex,nofollow)
+- '/publisher/' — public publisher profile view, reached from a listing
 - '/pricing/' — current platform fees and publisher pricing terms
 - '/cookies/' — cookies and browser storage policy
-- '/privacy.html' — privacy policy
-- '/terms.html' — terms of service
+- '/privacy/' — canonical privacy policy (legacy .html URL redirects)
+- '/terms/' — canonical terms of service (legacy .html URL redirects)
 
 ## Private routes
 
@@ -40,14 +42,18 @@ The platform is intentionally separate from any retail storefront experience. It
 ## Marketplace capabilities
 
 - Listing discovery with category, country, media-format and language matching preferences.
-- Relevance ordering based on listing completeness, submitted evidence and recency; this is a platform heuristic, not a guarantee of campaign performance.
-- An illustrative impression estimator based only on a user-entered budget and CPM; it does not measure or guarantee delivery.
+- Relevance ranking uses listing completeness, evidence status, observed publisher reply history, completed campaign ratio and recency; it is a platform heuristic, not a guarantee of campaign performance.
+- Filters include category, country, media format, language, numeric price range and minimum publisher-reported reach, with client-side pagination.
+- An illustrative budget/CPM estimator compares gross budget-based impressions with a publisher-reported monthly audience; it does not measure available inventory or guarantee delivery.
+- Public publisher profiles show platform tenure, approved listings, recorded response history, completed campaigns and participant ratings when those signals exist.
+- Campaign workflow records proposal, acceptance, activation, publisher delivery report and advertiser completion; reciprocal ratings unlock after completion.
+- Optional tracked redirect links count aggregate redirect requests; counts are not unique-human click metrics.
 - Direct advertiser-to-publisher inquiry and private messaging for approved listings.
 - Moderator review queue, user reports, account suspension/restoration and audit events.
 
 ## Current limitations
 
-This is an early-stage marketplace. It does not currently provide live impression/click tracking, automated campaign delivery, email verification, password recovery, multi-factor authentication or payment processing. Publishers can submit audience evidence, and moderators can manually mark that evidence as reviewed; this is not automated or continuous metric verification. Publisher metrics must not be presented as independently verified unless a future review process confirms them. Availability depends on real approved listings; no sample inventory or performance claims are fabricated.
+This is an early-stage marketplace. It does not provide independently verified live impressions, unique-human click measurement, automated campaign delivery, email verification, password recovery, multi-factor authentication, escrow or payment processing. Publishers can submit audience evidence, and moderators can manually mark that evidence as reviewed; this is not automated or continuous metric verification. Publisher metrics must not be presented as independently verified unless a future review process confirms them. Availability depends on real approved listings; no sample inventory or performance claims are fabricated.
 
 The current database contains the platform schema but does not yet contain real user accounts or approved publisher listings. The marketplace therefore needs genuine publisher participation before it can demonstrate live inventory or social proof.
 
