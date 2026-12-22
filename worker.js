@@ -1,17 +1,144 @@
-const C={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization,X-Admin-Key"};
-const J=(v,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{"Content-Type":"application/json",...C}});
-const E=new TextEncoder(),H=async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",E.encode(s))),x=>x.toString(16).padStart(2,"0")).join(""),R=n=>{let b=new Uint8Array(n);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")};
-async function P(p,s){let k=await crypto.subtle.importKey("raw",E.encode(p),"PBKDF2",false,["deriveBits"]);return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:E.encode(s),iterations:150000,hash:"SHA-256"},k,256)),x=>x.toString(16).padStart(2,"0")).join("")}
-async function U(q,e){let t=(q.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");return t?e.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now')").bind(await H(t)).first():null}
-const T=(v,n)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=n;
-export default{async fetch(q,e){if(q.method==="OPTIONS")return new Response(null,{headers:C});let p=new URL(q.url).pathname;try{
-if(p==="/health"&&q.method==="GET"){let r=await e.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%' ORDER BY name").all();return J({status:"ok",database:"connected",tables:r.results.map(x=>x.name)})}
-if(p==="/api/register"&&q.method==="POST"){let b=await q.json();if(!T(b.email,190)||!/^\S+@\S+\.\S+$/.test(b.email)||!T(b.password,128)||b.password.length<10||!T(b.displayName,80))return J({error:"Valid email, name and password (10+ characters) required."},400);let role=["advertiser","publisher","both"].includes(b.role)?b.role:"advertiser",id=R(16),salt=R(16),email=b.email.trim().toLowerCase(),ph=await P(b.password,salt);try{await e.DB.prepare("INSERT INTO pp_users(id,email,password_salt,password_hash,display_name,role) VALUES(?,?,?,?,?,?)").bind(id,email,salt,ph,b.displayName.trim(),role).run()}catch{return J({error:"Email already registered."},409)}let token=R(32),expires=new Date(Date.now()+604800000).toISOString();await e.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token),id,expires).run();return J({token,expiresAt:expires,user:{id,email,displayName:b.displayName.trim(),role},notice:"Email verification is not configured."},201)}
-if(p==="/api/login"&&q.method==="POST"){let b=await q.json(),u=await e.DB.prepare("SELECT * FROM pp_users WHERE email=?").bind((b.email||"").trim().toLowerCase()).first();if(!u||await P(b.password||"",u.password_salt)!==u.password_hash)return J({error:"Invalid email or password."},401);let token=R(32),expires=new Date(Date.now()+604800000).toISOString();await e.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token),u.id,expires).run();return J({token,expiresAt:expires,user:{id:u.id,email:u.email,displayName:u.display_name,role:u.role}})}
-if(p==="/api/me"&&q.method==="GET"){let u=await U(q,e);return u?J({user:u}):J({error:"Authentication required."},401)}
-if(p==="/api/listings"&&q.method==="GET"){let r=await e.DB.prepare("SELECT id,title,description,category,country,city,website,price_text,created_at FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 50").all();return J({listings:r.results,notice:"Only approved listings are public."})}
-if(p==="/api/listings"&&q.method==="POST"){let u=await U(q,e);if(!u)return J({error:"Sign in required."},401);let b=await q.json();if(!T(b.title,120)||!T(b.description,3000)||!T(b.category,80)||!T(b.country,80)||!T(b.contact,190))return J({error:"Title, description, category, country and contact required."},400);if(b.website&&(!T(b.website,300)||!/^https?:\/\//i.test(b.website)))return J({error:"Website URL must use http or https."},400);let id=R(16);await e.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,status) VALUES(?,?,?,?,?,?,?,?,?,?,'pending')").bind(id,u.id,b.title.trim(),b.description.trim(),b.category.trim(),b.country.trim(),T(b.city,100)?b.city.trim():null,b.website||null,b.contact.trim(),T(b.price,120)?b.price.trim():null).run();return J({listing:{id,title:b.title,status:"pending"},notice:"Sent for moderation; not public until approved."},201)}
-if(p==="/api/my/listings"&&q.method==="GET"){let u=await U(q,e);if(!u)return J({error:"Authentication required."},401);let r=await e.DB.prepare("SELECT id,title,category,country,status,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(u.id).all();return J({listings:r.results})}
-if(p.startsWith("/api/admin/")){const cfg=await e.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();if(!cfg)return J({error:"Admin access is not initialized."},503);if(!q.headers.get("X-Admin-Key")||await H(q.headers.get("X-Admin-Key"))!==cfg.key_hash)return J({error:"Forbidden."},403);if(p==="/api/admin/listings"&&q.method==="GET"){let r=await e.DB.prepare("SELECT l.*,u.email owner_email,u.display_name owner_name FROM pp_listings l JOIN pp_users u ON u.id=l.owner_id WHERE l.status='pending' ORDER BY l.created_at LIMIT 100").all();return J({listings:r.results})}let m=p.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/(approve|reject)$/);if(m&&q.method==="POST"){let s=m[2]==="approve"?"active":"rejected",r=await e.DB.prepare("UPDATE pp_listings SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(s,m[1]).run();return r.meta.changes?J({id:m[1],status:s}):J({error:"Pending listing not found."},404)}}
-return J({service:"PinkQueenPlus Ads API",status:"running",routes:["/health","/api/register","/api/login","/api/me","/api/listings","/api/my/listings","/api/admin/listings"]},404)
-}catch{return J({error:"Request failed."},500)}}};
+const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
+const baseHeaders = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Admin-Key",
+  "Vary": "Origin"
+};
+const response = (request, body, status = 200) => {
+  const headers = new Headers(baseHeaders);
+  const origin = request.headers.get("Origin");
+  if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  return new Response(JSON.stringify(body), { status, headers });
+};
+const E = new TextEncoder();
+const H = async value => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", E.encode(value))), x => x.toString(16).padStart(2, "0")).join("");
+const R = size => { const bytes = new Uint8Array(size); crypto.getRandomValues(bytes); return Array.from(bytes, x => x.toString(16).padStart(2, "0")).join(""); };
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey("raw", E.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: E.encode(salt), iterations: 150000, hash: "SHA-256" }, key, 256);
+  return Array.from(new Uint8Array(bits), x => x.toString(16).padStart(2, "0")).join("");
+}
+async function userFor(request, env) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token || token.length > 200) return null;
+  return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now')").bind(await H(token)).first();
+}
+const validText = (value, max) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= max;
+async function limited(request, env, route, maximum = 10) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const key = await H(ip + ":" + route);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("INSERT INTO pp_rate_limits(key,count,window_start) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window_start<=? THEN 1 ELSE count+1 END,window_start=CASE WHEN window_start<=? THEN ? ELSE window_start END RETURNING count").bind(key, now, now - 900, now - 900, now).first();
+  return !!row && row.count <= maximum;
+}
+async function jsonBody(request) {
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) throw new Error("JSON_REQUIRED");
+  return request.json();
+}
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin");
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed", { status: 403, headers: { "Vary": "Origin", "X-Content-Type-Options": "nosniff" } });
+    if (request.method === "OPTIONS") {
+      const headers = new Headers(baseHeaders);
+      if (origin) headers.set("Access-Control-Allow-Origin", origin);
+      headers.set("Access-Control-Max-Age", "600");
+      return new Response(null, { status: 204, headers });
+    }
+    const path = new URL(request.url).pathname;
+    try {
+      if (path === "/health" && request.method === "GET") {
+        const result = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%' ORDER BY name").all();
+        return response(request, { status: "ok", database: "connected", tables: result.results.map(row => row.name) });
+      }
+      if (path === "/api/register" && request.method === "POST") {
+        if (!await limited(request, env, "register", 6)) return response(request, { error: "Too many registration attempts. Try again in 15 minutes." }, 429);
+        const body = await jsonBody(request);
+        if (!validText(body.email, 190) || !/^\S+@\S+\.\S+$/.test(body.email) || !validText(body.password, 128) || body.password.length < 10 || !validText(body.displayName, 80)) return response(request, { error: "Valid email, name and password (10+ characters) required." }, 400);
+        const role = ["advertiser", "publisher", "both"].includes(body.role) ? body.role : "advertiser";
+        const id = R(16), salt = R(16), email = body.email.trim().toLowerCase();
+        const hash = await passwordHash(body.password, salt);
+        try {
+          await env.DB.prepare("INSERT INTO pp_users(id,email,password_salt,password_hash,display_name,role) VALUES(?,?,?,?,?,?)").bind(id, email, salt, hash, body.displayName.trim(), role).run();
+        } catch {
+          return response(request, { error: "Email already registered." }, 409);
+        }
+        const token = R(32), expires = new Date(Date.now() + 604800000).toISOString();
+        await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token), id, expires).run();
+        return response(request, { token, expiresAt: expires, user: { id, email, displayName: body.displayName.trim(), role }, notice: "Email verification is not configured; account email is not verified." }, 201);
+      }
+      if (path === "/api/login" && request.method === "POST") {
+        if (!await limited(request, env, "login", 10)) return response(request, { error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
+        const body = await jsonBody(request);
+        if (!validText(body.email, 190) || !validText(body.password, 128)) return response(request, { error: "Email and password are required." }, 400);
+        const user = await env.DB.prepare("SELECT * FROM pp_users WHERE email=?").bind(body.email.trim().toLowerCase()).first();
+        if (!user || await passwordHash(body.password, user.password_salt) !== user.password_hash) return response(request, { error: "Invalid email or password." }, 401);
+        const token = R(32), expires = new Date(Date.now() + 604800000).toISOString();
+        await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token), user.id, expires).run();
+        return response(request, { token, expiresAt: expires, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role } });
+      }
+      if (path === "/api/logout" && request.method === "POST") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (token) await env.DB.prepare("DELETE FROM pp_sessions WHERE token_hash=?").bind(await H(token)).run();
+        return response(request, { success: true });
+      }
+      if (path === "/api/me" && request.method === "GET") {
+        const user = await userFor(request, env);
+        return user ? response(request, { user }) : response(request, { error: "Authentication required." }, 401);
+      }
+      if (path === "/api/listings" && request.method === "GET") {
+        const url = new URL(request.url);
+        const category = url.searchParams.get("category"), country = url.searchParams.get("country");
+        let sql = "SELECT id,title,description,category,country,city,website,price_text,created_at FROM pp_listings WHERE status='active'";
+        const values = [];
+        if (category) { sql += " AND category=?"; values.push(category.slice(0, 80)); }
+        if (country) { sql += " AND country=?"; values.push(country.slice(0, 80)); }
+        sql += " ORDER BY created_at DESC LIMIT 100";
+        const query = env.DB.prepare(sql);
+        const result = values.length ? await query.bind(...values).all() : await query.all();
+        return response(request, { listings: result.results, notice: "Only approved listings are public." });
+      }
+      if (path === "/api/listings" && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Sign in required." }, 401);
+        const body = await jsonBody(request);
+        if (!validText(body.title, 120) || !validText(body.description, 3000) || !validText(body.category, 80) || !validText(body.country, 80) || !validText(body.contact, 190)) return response(request, { error: "Title, description, category, country and contact required." }, 400);
+        if (body.website && (!validText(body.website, 300) || !/^https?:\/\//i.test(body.website))) return response(request, { error: "Website URL must use http or https." }, 400);
+        const id = R(16);
+        await env.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,status) VALUES(?,?,?,?,?,?,?,?,?,?,'pending')").bind(id, user.id, body.title.trim(), body.description.trim(), body.category.trim(), body.country.trim(), validText(body.city, 100) ? body.city.trim() : null, body.website || null, body.contact.trim(), validText(body.price, 120) ? body.price.trim() : null).run();
+        return response(request, { listing: { id, title: body.title.trim(), status: "pending" }, notice: "Sent for moderation; not public until approved." }, 201);
+      }
+      if (path === "/api/my/listings" && request.method === "GET") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        const result = await env.DB.prepare("SELECT id,title,category,country,status,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+        return response(request, { listings: result.results });
+      }
+      if (path.startsWith("/api/admin/")) {
+        if (!await limited(request, env, "admin", 20)) return response(request, { error: "Too many moderation requests. Try again in 15 minutes." }, 429);
+        const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+        if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
+        const supplied = request.headers.get("X-Admin-Key") || "";
+        if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+        if (path === "/api/admin/listings" && request.method === "GET") {
+          const result = await env.DB.prepare("SELECT l.*,u.email owner_email,u.display_name owner_name FROM pp_listings l JOIN pp_users u ON u.id=l.owner_id WHERE l.status='pending' ORDER BY l.created_at LIMIT 100").all();
+          return response(request, { listings: result.results });
+        }
+        const match = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/(approve|reject)$/);
+        if (match && request.method === "POST") {
+          const status = match[2] === "approve" ? "active" : "rejected";
+          const result = await env.DB.prepare("UPDATE pp_listings SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status, match[1]).run();
+          return result.meta.changes ? response(request, { id: match[1], status }) : response(request, { error: "Pending listing not found." }, 404);
+        }
+      }
+      return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
+    } catch (error) {
+      const status = error && error.message === "JSON_REQUIRED" ? 415 : 500;
+      return response(request, { error: status === 415 ? "Content-Type must be application/json." : "Request failed." }, status);
+    }
+  }
+};
