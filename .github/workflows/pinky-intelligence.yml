@@ -4,6 +4,7 @@ on:
     branches: [pinky-intelligence-foundation]
     paths:
       - "pinky-intelligence/**"
+      - "index.html"
       - ".github/workflows/pinky-intelligence.yml"
   pull_request:
     paths:
@@ -19,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test pinky-intelligence/core/engine.test.mjs pinky-intelligence/planner.test.mjs
+      - run: node --test pinky-intelligence/core/engine.test.mjs pinky-intelligence/planner.test.mjs pinky-intelligence/marketplace-page.test.mjs
