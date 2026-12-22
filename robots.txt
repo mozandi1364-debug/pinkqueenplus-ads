@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
-
+Disallow: /admin/
 Sitemap: https://mozandi1364-debug.github.io/pinkqueenplus-ads/sitemap.xml
