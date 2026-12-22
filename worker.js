@@ -209,7 +209,7 @@ export default {
         await env.DB.prepare("INSERT INTO pp_campaign_events(id,campaign_id,actor_id,from_status,to_status,note) VALUES(?,?,?,NULL,'proposed','Campaign proposal created')").bind(R(16),id,user.id).run();
         return response(request, { campaign: { id,status:"proposed",title:body.title.trim() }, notice:"Proposal sent to the publisher. Agree on all terms directly before proceeding." }, 201);
       }
-      const campaignStatusMatch = path.match(/^\\/api\\/campaigns\\/([a-f0-9]+)\\/status$/);
+      const campaignStatusMatch = path.match(new RegExp("^/api/campaigns/([a-f0-9]+)/status$"));
       if (campaignStatusMatch && request.method === "POST") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
@@ -237,7 +237,7 @@ export default {
         await env.DB.prepare("INSERT INTO pp_campaign_events(id,campaign_id,actor_id,from_status,to_status,note) VALUES(?,?,?,?,?,?)").bind(R(16),campaign.id,user.id,campaign.status,next,validText(body.note,1000)?body.note.trim():null).run();
         return response(request, { success:true,campaign:{id:campaign.id,status:next,impressions,clicks},notice:"Campaign status updated." });
       }
-      const campaignDetailMatch = path.match(/^\\/api\\/campaigns\\/([a-f0-9]+)$/);
+      const campaignDetailMatch = path.match(new RegExp("^/api/campaigns/([a-f0-9]+)$"));
       if (campaignDetailMatch && request.method === "GET") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
