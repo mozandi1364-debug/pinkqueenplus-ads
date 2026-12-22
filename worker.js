@@ -43,7 +43,85 @@ async function jsonBody(request) {
   if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) throw new Error("JSON_REQUIRED");
   return request.json();
 }
+
+const HIVE_BATCH_SIZE = 5;
+const HIVE_LEASE_SECONDS = 120;
+const HIVE_LOGICAL_CAPACITY = 1000000;
+
+async function hiveAgentResult(env, kind) {
+  if (kind === "api_health") {
+    const r = await env.DB.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%'").first();
+    return { check: kind, status: r && r.count >= 10 ? "ok" : "warning", applicationTables: r?.count || 0 };
+  }
+  if (kind === "publisher_supply") {
+    const r = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active, COUNT(DISTINCT country) AS countries FROM pp_listings").first();
+    return { check: kind, status: (r?.active || 0) > 0 ? "ok" : "needs_attention", totalListings: r?.total || 0, activeListings: r?.active || 0, countries: r?.countries || 0, recommendation: (r?.active || 0) === 0 ? "Recruit and approve the first genuine publishers; do not fabricate listings." : "Review supply by country and category." };
+  }
+  if (kind === "member_growth") {
+    const r = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN role IN ('publisher','both') THEN 1 ELSE 0 END) AS publishers, SUM(CASE WHEN role IN ('advertiser','both') THEN 1 ELSE 0 END) AS advertisers FROM pp_users WHERE status='active'").first();
+    return { check: kind, status: "ok", activeMembers: r?.total || 0, publisherAccounts: r?.publishers || 0, advertiserAccounts: r?.advertisers || 0 };
+  }
+  if (kind === "campaign_activity") {
+    const r = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('proposed','accepted','active') THEN 1 ELSE 0 END) AS open, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS completed FROM pp_campaigns").first();
+    return { check: kind, status: "ok", campaigns: r?.total || 0, openCampaigns: r?.open || 0, completedCampaigns: r?.completed || 0 };
+  }
+  if (kind === "trust_queue") {
+    const listings = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_listings WHERE status='pending'").first();
+    const reports = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_reports WHERE status='open'").first();
+    return { check: kind, status: "ok", pendingListings: listings?.count || 0, openReports: reports?.count || 0, recommendation: "Human moderation remains required; agents must not approve or reject listings." };
+  }
+  throw new Error("UNKNOWN_HIVE_AGENT");
+}
+
+async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
+  const limit = Math.max(1, Math.min(HIVE_BATCH_SIZE, Number(requestedLimit) || HIVE_BATCH_SIZE));
+  const now = Math.floor(Date.now() / 1000);
+  const due = await env.DB.prepare("SELECT task_id,goal_id,agent_kind,attempts,max_attempts FROM pp_hive_tasks WHERE status='queued' AND available_at<=? ORDER BY priority DESC,created_at ASC LIMIT ?").bind(now, limit).all();
+  let completed = 0, failed = 0;
+  for (const task of due.results || []) {
+    const lease = now + HIVE_LEASE_SECONDS;
+    const claim = await env.DB.prepare("UPDATE pp_hive_tasks SET status='running',attempts=attempts+1,locked_until=?,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='queued'").bind(lease, task.task_id).run();
+    if (!claim.meta.changes) continue;
+    try {
+      const result = await hiveAgentResult(env, task.agent_kind);
+      await env.DB.prepare("UPDATE pp_hive_tasks SET status='done',result_json=?,locked_until=NULL,completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='running'").bind(JSON.stringify(result), task.task_id).run();
+      await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.completed",JSON.stringify(result)).run();
+      completed++;
+    } catch (error) {
+      const terminal = task.attempts + 1 >= task.max_attempts;
+      await env.DB.prepare("UPDATE pp_hive_tasks SET status=?,error_code=?,locked_until=NULL,available_at=?,updated_at=CURRENT_TIMESTAMP WHERE task_id=?").bind(terminal ? "failed" : "queued", "AGENT_CHECK_FAILED", now + Math.min(3600, 30 * Math.pow(2, task.attempts)), task.task_id).run();
+      await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.retry",JSON.stringify({ terminal, message: "Agent check failed; details withheld from public response." })).run();
+      failed++;
+    }
+  }
+  await env.DB.prepare("UPDATE pp_hive_goals SET updated_at=CURRENT_TIMESTAMP WHERE goal_id='hive-site-health-v1'").run();
+  return { processed: completed + failed, completed, failed, batchLimit: limit };
+}
+
+
+async function enqueueHiveCycle(env) {
+  const bucket = Math.floor(Date.now() / 60000);
+  const agents = ["api_health","publisher_supply","member_growth","campaign_activity","trust_queue"];
+  for (let i = 0; i < agents.length; i++) {
+    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,priority,available_at) VALUES(?,?,?,?,?)")
+      .bind("hive-" + agents[i] + "-" + bucket,"hive-site-health-v1",agents[i],100-i,bucket*60).run();
+  }
+  if (bucket % 1440 === 0) {
+    await env.DB.prepare("DELETE FROM pp_hive_events WHERE created_at < datetime('now','-30 days')").run();
+    await env.DB.prepare("DELETE FROM pp_hive_tasks WHERE status IN ('done','failed') AND completed_at < datetime('now','-30 days')").run();
+  }
+}
+
+async function hiveAdminAuthorized(request, env) {
+  const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+  const supplied = request.headers.get("X-Admin-Key") || "";
+  return !!config && !!supplied && await H(supplied) === config.key_hash;
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    try { await enqueueHiveCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
+  },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
     if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed", { status: 403, headers: { "Vary": "Origin", "X-Content-Type-Options": "nosniff" } });
@@ -347,6 +425,18 @@ export default {
           if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status, rejectionReason: reason }); }
           return response(request, { error: "Pending listing not found." }, 404);
         }
+      }
+
+      if (path === "/api/admin/hive/status" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const counts = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_tasks GROUP BY status").all();
+        const recent = await env.DB.prepare("SELECT task_id,agent_kind,status,attempts,created_at,completed_at FROM pp_hive_tasks ORDER BY created_at DESC LIMIT 12").all();
+        const goal = await env.DB.prepare("SELECT goal_id,title,status,created_at,updated_at FROM pp_hive_goals WHERE goal_id='hive-site-health-v1'").first();
+        return response(request, { system: "PinkQueenPlus Hive Intelligence", logicalAgentCapacity: HIVE_LOGICAL_CAPACITY, executionModel: "bounded event-driven microtasks", concurrentBatchLimit: HIVE_BATCH_SIZE, goal, counts: counts.results, recentTasks: recent.results, note: "Logical capacity is not a count of deployed or simultaneously running AI models." });
+      }
+      if (path === "/api/admin/hive/tick" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        return response(request, { success: true, run: await runHiveBatch(env, HIVE_BATCH_SIZE) });
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
