@@ -1,0 +1,5 @@
+Contact: https://t.me/mozandi64
+Preferred-Languages: en
+Canonical: https://mozandi1364-debug.github.io/pinkqueenplus-ads/.well-known/security.txt
+Policy: https://mozandi1364-debug.github.io/pinkqueenplus-ads/trust/
+Expires: 2027-12-22T00:00:00Z
