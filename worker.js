@@ -129,7 +129,7 @@ export default {
       if (path === "/api/listings" && request.method === "GET") {
         const url = new URL(request.url);
         const category = url.searchParams.get("category"), country = url.searchParams.get("country");
-        let sql = "SELECT id,title,description,category,country,city,website,price_text,created_at FROM pp_listings WHERE status='active'";
+        let sql = "SELECT id,title,description,category,country,city,website,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,created_at FROM pp_listings WHERE status='active'";
         const values = [];
         if (category) { sql += " AND category=?"; values.push(category.slice(0, 80)); }
         if (country) { sql += " AND country=?"; values.push(country.slice(0, 80)); }
@@ -142,16 +142,23 @@ export default {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Sign in required." }, 401);
         const body = await jsonBody(request);
-        if (!validText(body.title, 120) || !validText(body.description, 3000) || !validText(body.category, 80) || !validText(body.country, 80) || !validText(body.contact, 190)) return response(request, { error: "Title, description, category, country and contact required." }, 400);
-        if (body.website && (!validText(body.website, 300) || !/^https?:\/\//i.test(body.website))) return response(request, { error: "Website URL must use http or https." }, 400);
+        if (!validText(body.title, 120) || !validText(body.description, 3000) || !validText(body.category, 80) || !validText(body.country, 80) || !validText(body.contact, 190) || !validText(body.mediaFormat, 80) || !validText(body.language, 80) || !validText(body.audienceDescription, 1000)) return response(request, { error: "Title, description, category, country, media format, audience language, audience description and contact are required." }, 400);
+        if (body.website && (!validText(body.website, 300) || !(body.website.startsWith("https://") || body.website.startsWith("http://")))) return response(request, { error: "Website URL must use http or https." }, 400);
+        if (body.metricsEvidenceUrl && (!validText(body.metricsEvidenceUrl, 500) || !(body.metricsEvidenceUrl.startsWith("https://") || body.metricsEvidenceUrl.startsWith("http://")))) return response(request, { error: "Metrics evidence URL must use http or https." }, 400);
+        const monthlyReach = body.monthlyReach === "" || body.monthlyReach === null || body.monthlyReach === undefined ? null : Number(body.monthlyReach);
+        if (monthlyReach !== null && (!Number.isSafeInteger(monthlyReach) || monthlyReach < 0 || monthlyReach > 1000000000)) return response(request, { error: "Monthly reach must be a whole number between 0 and 1,000,000,000." }, 400);
+        const pricingModel = validText(body.pricingModel, 20) ? body.pricingModel : "negotiable";
+        if (!["fixed","cpm","package","barter","negotiable"].includes(pricingModel)) return response(request, { error: "Choose a valid pricing model." }, 400);
+        if (["fixed","cpm","package"].includes(pricingModel) && !validText(body.price, 120)) return response(request, { error: "Add the price or rate for the selected pricing model." }, 400);
+        const metricsStatus = body.metricsEvidenceUrl ? "evidence_submitted" : monthlyReach !== null ? "self_reported" : "not_provided";
         const id = R(16);
-        await env.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,status) VALUES(?,?,?,?,?,?,?,?,?,?,'pending')").bind(id, user.id, body.title.trim(), body.description.trim(), body.category.trim(), body.country.trim(), validText(body.city, 100) ? body.city.trim() : null, body.website || null, body.contact.trim(), validText(body.price, 120) ? body.price.trim() : null).run();
-        return response(request, { listing: { id, title: body.title.trim(), status: "pending" }, notice: "Sent for moderation; not public until approved." }, 201);
+        await env.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')").bind(id, user.id, body.title.trim(), body.description.trim(), body.category.trim(), body.country.trim(), validText(body.city, 100) ? body.city.trim() : null, body.website || null, body.contact.trim(), validText(body.price, 120) ? body.price.trim() : null, body.mediaFormat.trim(), body.language.trim(), body.audienceDescription.trim(), monthlyReach, body.metricsEvidenceUrl || null, pricingModel, metricsStatus).run();
+        return response(request, { listing: { id, title: body.title.trim(), status: "pending", metricsStatus }, notice: "Sent for moderation; not public until approved." }, 201);
       }
       if (path === "/api/my/listings" && request.method === "GET") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
-        const result = await env.DB.prepare("SELECT id,title,category,country,status,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+        const result = await env.DB.prepare("SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,rejection_reason,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
         return response(request, { listings: result.results });
       }
       if (path.startsWith("/api/admin/")) {
@@ -164,11 +171,21 @@ export default {
           const result = await env.DB.prepare("SELECT l.*,u.email owner_email,u.display_name owner_name FROM pp_listings l JOIN pp_users u ON u.id=l.owner_id WHERE l.status='pending' ORDER BY l.created_at LIMIT 100").all();
           return response(request, { listings: result.results });
         }
+        const verifyPath = path.split("/");
+        if (path.endsWith("/verify-metrics") && request.method === "POST" && verifyPath[4]) {
+          const result = await env.DB.prepare("UPDATE pp_listings SET metrics_status='verified',updated_at=CURRENT_TIMESTAMP WHERE id=? AND metrics_evidence_url IS NOT NULL").bind(verifyPath[4]).run();
+          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing.metrics_evidence_verified", "listing", verifyPath[4]).run(); return response(request, { id: verifyPath[4], metricsStatus: "verified" }); }
+          return response(request, { error: "Listing not found or no evidence URL was supplied." }, 404);
+        }
         const match = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/(approve|reject)$/);
         if (match && request.method === "POST") {
+          const body = await jsonBody(request);
           const status = match[2] === "approve" ? "active" : "rejected";
-          const result = await env.DB.prepare("UPDATE pp_listings SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status, match[1]).run();
-          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,action,target_type,target_id) VALUES(?,?,?,?)").bind(R(16), "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status }); } return response(request, { error: "Pending listing not found." }, 404);
+          const reason = match[2] === "reject" && validText(body.reason, 1000) ? body.reason.trim() : null;
+          if (status === "rejected" && !reason) return response(request, { error: "A clear rejection reason is required." }, 400);
+          const result = await env.DB.prepare("UPDATE pp_listings SET status=?,rejection_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status, reason, match[1]).run();
+          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status, rejectionReason: reason }); }
+          return response(request, { error: "Pending listing not found." }, 404);
         }
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
