@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a reproducible problem in PinkQueenPlus Ads
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include passwords, API tokens, personal data or confidential customer information."
+  - type: input
+    id: page
+    attributes:
+      label: Page or feature
+      description: Where did the problem occur?
+      placeholder: "e.g. Publisher listing form"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open ... 2. Select ... 3. ..."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: "e.g. Chrome on Android"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Safe screenshots or additional context
+      description: Remove personal and confidential information before sharing.
