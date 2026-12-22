@@ -66,8 +66,9 @@ async function hiveAgentResult(env, kind) {
     return { check: kind, status: "ok", campaigns: r?.total || 0, openCampaigns: r?.open || 0, completedCampaigns: r?.completed || 0 };
   }
   if (kind === "trust_queue") {
-    const r = await env.DB.prepare("SELECT SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) AS reports FROM pp_listings LEFT JOIN pp_reports ON pp_reports.listing_id=pp_listings.id").first();
-    return { check: kind, status: "ok", pendingListings: r?.pending || 0, openReportsJoined: r?.reports || 0, recommendation: "Human moderation remains required; agents must not approve or reject listings." };
+    const listings = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_listings WHERE status='pending'").first();
+    const reports = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_reports WHERE status='open'").first();
+    return { check: kind, status: "ok", pendingListings: listings?.count || 0, openReports: reports?.count || 0, recommendation: "Human moderation remains required; agents must not approve or reject listings." };
   }
   throw new Error("UNKNOWN_HIVE_AGENT");
 }
@@ -97,6 +98,20 @@ async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
   return { processed: completed + failed, completed, failed, batchLimit: limit };
 }
 
+
+async function enqueueHiveCycle(env) {
+  const bucket = Math.floor(Date.now() / 60000);
+  const agents = ["api_health","publisher_supply","member_growth","campaign_activity","trust_queue"];
+  for (let i = 0; i < agents.length; i++) {
+    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,priority,available_at) VALUES(?,?,?,?,?)")
+      .bind("hive-" + agents[i] + "-" + bucket,"hive-site-health-v1",agents[i],100-i,bucket*60).run();
+  }
+  if (bucket % 1440 === 0) {
+    await env.DB.prepare("DELETE FROM pp_hive_events WHERE created_at < datetime('now','-30 days')").run();
+    await env.DB.prepare("DELETE FROM pp_hive_tasks WHERE status IN ('done','failed') AND completed_at < datetime('now','-30 days')").run();
+  }
+}
+
 async function hiveAdminAuthorized(request, env) {
   const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
   const supplied = request.headers.get("X-Admin-Key") || "";
@@ -104,6 +119,9 @@ async function hiveAdminAuthorized(request, env) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    try { await enqueueHiveCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
+  },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
     if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed", { status: 403, headers: { "Vary": "Origin", "X-Content-Type-Options": "nosniff" } });
