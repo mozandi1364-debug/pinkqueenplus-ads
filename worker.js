@@ -196,10 +196,33 @@ export default {
         const listings = await env.DB.prepare("SELECT id,title,category,country,media_format,language,price_text,monthly_reach,metrics_status FROM pp_listings WHERE owner_id=? AND status='active' ORDER BY created_at DESC LIMIT 50").bind(profile.id).all();
         return response(request, { publisher: profile, listings: listings.results });
       }
+      const trackedRedirectMatch = path.match(new RegExp("^/r/([a-f0-9]+)$"));
+      if (trackedRedirectMatch && request.method === "GET") {
+        const link = await env.DB.prepare("SELECT t.destination_url FROM pp_tracking_links t JOIN pp_campaigns c ON c.id=t.campaign_id WHERE t.id=? AND c.status IN ('active','delivered')").bind(trackedRedirectMatch[1]).first();
+        if (!link) return new Response("This campaign link is no longer active.", { status: 410, headers: { "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff" } });
+        await env.DB.prepare("UPDATE pp_tracking_links SET click_count=click_count+1,last_click_at=CURRENT_TIMESTAMP WHERE id=?").bind(trackedRedirectMatch[1]).run();
+        return new Response(null,{status:302,headers:{Location:link.destination_url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"}});
+      }
+      const trackingCreateMatch = path.match(new RegExp("^/api/campaigns/([a-f0-9]+)/tracking-links$"));
+      if (trackingCreateMatch && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        if (!await limited(request, env, "tracking_link_create", 15)) return response(request, { error: "Too many tracking links. Try again later." }, 429);
+        const campaign = await env.DB.prepare("SELECT id,advertiser_id,status FROM pp_campaigns WHERE id=? AND advertiser_id=?").bind(trackingCreateMatch[1],user.id).first();
+        if (!campaign) return response(request, { error: "Campaign not found for this advertiser." }, 404);
+        if (campaign.status !== "active") return response(request, { error: "Tracking links can be created after the campaign is active." }, 409);
+        const body = await jsonBody(request);
+        if (!validText(body.destinationUrl,1000)) return response(request, { error: "A destination URL is required." }, 400);
+        let destination;try{destination=new URL(body.destinationUrl.trim())}catch{return response(request,{error:"Enter a valid HTTPS destination URL."},400)}
+        if(destination.protocol!=="https:" || destination.username || destination.password) return response(request,{error:"Only public HTTPS destination URLs are allowed."},400);
+        const id=R(16);
+        await env.DB.prepare("INSERT INTO pp_tracking_links(id,campaign_id,destination_url) VALUES(?,?,?)").bind(id,campaign.id,destination.toString()).run();
+        return response(request,{trackingLink:{id,url:new URL("/r/"+id,request.url).toString(),destinationUrl:destination.toString(),clickCount:0},notice:"Tracking link created. Redirect requests are counted; this is not a unique-human click metric."},201);
+      }
       if (path === "/api/campaigns" && request.method === "GET") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
-        const result = await env.DB.prepare("SELECT id,conversation_id,listing_id,advertiser_id,publisher_id,title,deliverables,budget_text,start_date,end_date,status,impressions,clicks,publisher_report,advertiser_feedback,created_at,updated_at FROM pp_campaigns WHERE advertiser_id=? OR publisher_id=? ORDER BY updated_at DESC LIMIT 100").bind(user.id,user.id).all();
+        const result = await env.DB.prepare("SELECT c.id,c.conversation_id,c.listing_id,c.advertiser_id,c.publisher_id,c.title,c.deliverables,c.budget_text,c.start_date,c.end_date,c.status,c.impressions,c.clicks,c.publisher_report,c.advertiser_feedback,c.created_at,c.updated_at,(SELECT COALESCE(SUM(t.click_count),0) FROM pp_tracking_links t WHERE t.campaign_id=c.id) AS tracked_clicks FROM pp_campaigns c WHERE c.advertiser_id=? OR c.publisher_id=? ORDER BY c.updated_at DESC LIMIT 100").bind(user.id,user.id).all();
         return response(request, { campaigns: result.results });
       }
       if (path === "/api/campaigns" && request.method === "POST") {
@@ -251,7 +274,8 @@ export default {
         const campaign = await env.DB.prepare("SELECT c.*,a.display_name advertiser_name,p.display_name publisher_name,l.title listing_title FROM pp_campaigns c JOIN pp_users a ON a.id=c.advertiser_id JOIN pp_users p ON p.id=c.publisher_id JOIN pp_listings l ON l.id=c.listing_id WHERE c.id=? AND (c.advertiser_id=? OR c.publisher_id=?)").bind(campaignDetailMatch[1],user.id,user.id).first();
         if (!campaign) return response(request, { error: "Campaign not found." }, 404);
         const events = await env.DB.prepare("SELECT e.from_status,e.to_status,e.note,e.created_at,u.display_name actor_name FROM pp_campaign_events e JOIN pp_users u ON u.id=e.actor_id WHERE e.campaign_id=? ORDER BY e.created_at ASC").bind(campaign.id).all();
-        return response(request, { campaign,events:events.results });
+        const trackingLinks=await env.DB.prepare("SELECT id,destination_url,click_count,created_at,last_click_at FROM pp_tracking_links WHERE campaign_id=? ORDER BY created_at ASC").bind(campaign.id).all();
+        return response(request, { campaign,events:events.results,trackingLinks:trackingLinks.results });
       }
       if (path.startsWith("/api/admin/")) {
         if (!await limited(request, env, "admin", 20)) return response(request, { error: "Too many moderation requests. Try again in 15 minutes." }, 429);
