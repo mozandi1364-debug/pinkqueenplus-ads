@@ -25,6 +25,8 @@ The platform is intentionally separate from any retail storefront experience. It
 - '/advertisers/' — advertiser onboarding
 - '/publishers/' — publisher onboarding
 - '/trust/' — operating standards and capability disclosures
+- '/about/' — platform purpose and operating model
+- '/campaign-kit/' — campaign planning checklist, agreement starter and UTM link builder
 - '/pricing/' — current platform fees and publisher pricing terms
 - '/cookies/' — cookies and browser storage policy
 - '/privacy.html' — privacy policy
@@ -34,6 +36,14 @@ The platform is intentionally separate from any retail storefront experience. It
 
 - '/messages/' — authenticated conversation inbox (noindex,nofollow)
 - '/admin/' — moderator console (noindex,nofollow)
+
+## Marketplace capabilities
+
+- Listing discovery with category, country, media-format and language matching preferences.
+- Relevance ordering based on listing completeness, submitted evidence and recency; this is a platform heuristic, not a guarantee of campaign performance.
+- An illustrative impression estimator based only on a user-entered budget and CPM; it does not measure or guarantee delivery.
+- Direct advertiser-to-publisher inquiry and private messaging for approved listings.
+- Moderator review queue, user reports, account suspension/restoration and audit events.
 
 ## Current limitations
 
