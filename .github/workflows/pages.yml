@@ -4,14 +4,12 @@ on:
     branches: [pinky-intelligence-foundation]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
   group: github-pages
   cancel-in-progress: true
 jobs:
-  test-and-build:
+  test-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -22,19 +20,11 @@ jobs:
           node-version: 22
       - name: Run product and marketplace tests
         run: node --test pinky-intelligence/core/engine.test.mjs pinky-intelligence/planner.test.mjs pinky-intelligence/marketplace-page.test.mjs
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Package static site
-        uses: actions/upload-pages-artifact@v3
+      - name: Publish static site to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          path: .
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: test-and-build
-    steps:
-      - name: Publish to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./
+          exclude_assets: '.github'
+          force_orphan: true
