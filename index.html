@@ -467,7 +467,8 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  $("logout-btn").addEventListener("click",()=>{token="";localStorage.removeItem(tokenKey);account()});
  $("listing-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/listings",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("listing-state",d.notice);e.currentTarget.reset();await loadMyListings()}catch(err){message("listing-state",err.message)}});
 
- const role=new URLSearchParams(location.search).get("role");if(role&&["advertiser","publisher","both"].includes(role))$("register-form").querySelector("[name=role]").value=role;\n account();loadListings();
+ const role=new URLSearchParams(location.search).get("role");if(role&&["advertiser","publisher","both"].includes(role))$("register-form").querySelector("[name=role]").value=role;
+ account();loadListings();
 })();
 </script>
 </body>
