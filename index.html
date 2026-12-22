@@ -350,6 +350,7 @@ h1{letter-spacing:-1.6px}
 <section id="account" class="section live-marketplace">
  <h2>Start your advertising partnership</h2>
  <p class="intro">Create an advertiser or publisher account to submit opportunities, manage your listings and contact potential partners. New listings are reviewed before publication.</p>
+  <div class="market-message" role="note" style="margin:14px 0 18px;border:1px solid #e3b66b;background:#2a2115;color:#f8e6c6"><strong>Account email notice:</strong> Email ownership is not verified yet, and email-based password recovery is not available. Use an email address you can access, keep your password safe, and contact the site team through the official Telegram channel if you lose access. New listings remain subject to moderation.</div>
  <div class="market-grid">
   <article class="market-panel">
    <h3>Your account</h3>
@@ -466,7 +467,7 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  };
  $("show-register").addEventListener("click",()=>{$("register-form").hidden=false;$("login-form").hidden=true;$("show-register").classList.add("active");$("show-login").classList.remove("active")});
  $("show-login").addEventListener("click",()=>{$("register-form").hidden=true;$("login-form").hidden=false;$("show-login").classList.add("active");$("show-register").classList.remove("active")});
- $("register-form").addEventListener("submit",async e=>{e.preventDefault();const b=formData(e.currentTarget);try{const d=await request("/api/register",{method:"POST",body:JSON.stringify(b)});token=d.token;localStorage.setItem(tokenKey,token);message("account-state","Account created. You can now submit and manage your listings.");e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
+ $("register-form").addEventListener("submit",async e=>{e.preventDefault();const b=formData(e.currentTarget);try{const d=await request("/api/register",{method:"POST",body:JSON.stringify(b)});token=d.token;localStorage.setItem(tokenKey,token);message("account-state","Account created, but your email address has not been verified. Email-based password recovery is not available. Keep your password safe. You can now submit listings for moderation.");e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
  $("login-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/login",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});token=d.token;localStorage.setItem(tokenKey,token);e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
  $("logout-btn").addEventListener("click",()=>{token="";localStorage.removeItem(tokenKey);account()});
  $("listing-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/listings",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("listing-state",d.notice);e.currentTarget.reset();await loadMyListings()}catch(err){message("listing-state",err.message)}});
