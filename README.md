@@ -4,6 +4,27 @@
 
 The platform is intentionally separate from any retail storefront experience. Its purpose is to support direct advertising partnerships between advertisers and media owners.
 
+
+## Explore the live platform
+
+- **Live marketplace:** https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+- **Publisher opportunities:** https://mozandi1364-debug.github.io/pinkqueenplus-ads/publisher-opportunities/
+- **API health:** https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/health
+
+## Why this project may be useful
+
+PinkQueenPlus Ads explores a lightweight, direct marketplace model for discovering independent advertising inventory across websites, social channels, newsletters, podcasts and creator media. It is built with a static web frontend, a Cloudflare Worker API and a D1 database rather than a large hosted marketplace framework.
+
+If you are interested in open web marketplaces, creator monetisation, independent publishing, or lightweight serverless applications, please take a look. **If you find the project useful, consider giving this repository a star** — stars help other developers discover projects, but they are not endorsements or proof of product quality.
+
+## Project status and transparency
+
+This is an early-stage project. The public listing feed may be empty while the first real publishers join. There are no guaranteed campaign outcomes, and the platform does not currently process payments or independently measure live impressions and unique-human clicks. See [Current limitations](#current-limitations) before evaluating or contributing.
+
+## Feedback and contributions
+
+Issues and constructive feedback are welcome. Useful contributions include accessibility improvements, security reviews, documentation fixes, internationalisation, testing, and ideas for responsible publisher discovery. Please do not submit private credentials, personal data, or unsolicited advertising lists in issues.
+
 ## Product journeys
 
 - **Advertisers:** browse approved publisher opportunities, filter listings and start a private conversation with a publisher.
