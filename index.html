@@ -605,15 +605,61 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 }
 </style>
 
+
+<style id="final-usability-and-honesty">
+.platform-status{display:flex;gap:14px;align-items:flex-start;margin:8px auto 22px;padding:17px 20px;border:1px solid #d58bfa66;border-radius:18px;background:linear-gradient(110deg,#24103fdd,#160d32dd);box-shadow:0 10px 30px #05020c55}
+.platform-status .status-mark{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ed48b6;color:white;font-weight:900}
+.platform-status strong{display:block;color:#fff;font-size:.95rem}
+.platform-status p{margin:4px 0 0;color:#cbbce0;font-size:.86rem;line-height:1.6}
+.site-header a:focus-visible,.feature-holo:focus-visible,.btn-glow:focus-visible,.join-btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#showcase,#real-campaigns,#how-it-works,#about,#contact{scroll-margin-top:24px}
+@media(max-width:760px){
+ .site-header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:9px;width:calc(100% - 20px);padding:10px 12px}
+ .brand{grid-column:1;grid-row:1;min-width:0;white-space:normal;font-size:.95rem}
+ .join-btn{grid-column:2;grid-row:1;padding:9px 12px;font-size:.78rem}
+ .main-nav{grid-column:1/-1;grid-row:2;order:initial;display:flex;justify-content:flex-start;gap:4px;width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+ .main-nav::-webkit-scrollbar{display:none}
+ .main-nav a{flex:0 0 auto;white-space:nowrap;padding:8px 11px;font-size:.77rem}
+ .reference-stage{display:flex;flex-direction:column;gap:15px;min-height:0;padding:28px 14px 30px}
+ .hero-copy{order:1;width:100%;padding:0 2px;text-align:center}
+ .hero-copy .eyebrow{justify-content:center}
+ .hero-copy h1{font-size:clamp(2.45rem,10vw,3.7rem);white-space:normal;letter-spacing:-1.5px;line-height:1.04}
+ .hero-copy .hero-subtitle{font-size:1.04rem}
+ .hero-copy .hero-description{max-width:520px;margin:0 auto}
+ .hero-copy .globe-column{width:100%;max-width:520px;margin:12px auto 0}
+ .hero-copy .globe-frame{width:100%;height:clamp(270px,82vw,390px);max-width:100%}
+ .hero-copy .hero-actions{justify-content:center;margin:12px 0}
+ .hero-copy .hero-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px;margin-top:12px}
+ .hero-copy .hero-benefits>div{justify-content:center;white-space:normal;border:0;padding:5px;margin:0}
+ .hero-copy .hero-benefits b{font-size:.68rem}.hero-copy .hero-benefits small{font-size:.61rem}
+ .stage-pinky{order:2;width:100%;height:clamp(330px,100vw,430px);min-height:0;max-height:none;justify-content:center}
+ .pinky-character{height:100%;width:auto;max-width:min(82vw,330px);max-height:100%;object-fit:contain}
+ .pinky-speech{top:1%;right:max(2%,calc(50% - 175px));max-width:175px;font-size:.78rem}
+ .stage-features{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .feature-holo{min-width:0;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:9px 5px}
+ .feature-symbol{font-size:1.7rem}.feature-holo b{font-size:.7rem}.feature-holo small{display:none}.feature-holo i{display:none}
+ .platform-status{margin:0 auto 12px;padding:14px}
+}
+@media(max-width:420px){
+ .main-nav a{padding:8px 9px;font-size:.73rem}
+ .stage-pinky{height:370px}
+ .pinky-speech{max-width:150px;font-size:.72rem}
+ .feature-holo{min-height:92px}
+ .feature-holo b{font-size:.65rem}
+ .hero-copy .globe-frame{height:300px}
+}
+@media(prefers-reduced-motion:reduce){.pinky-character{animation:none}}
+</style>
+
 </head>
 <body>
 
 <header class="site-header">
   <a class="brand" href="#top" aria-label="PinkQueenPlus Ads home"><span class="brand-crown">♛</span><span>PinkQueenPlus <b>Ads</b></span></a>
   <nav class="main-nav" aria-label="Main navigation">
-    <a class="active" href="#top">Home</a><a href="#showcase">Ads</a><a href="#real-campaigns">Campaigns</a><a href="#how-it-works">Publishers</a><a href="#about">About</a><a href="#contact">Contact</a>
+    <a class="active" href="#top">Home</a><a href="#showcase">Industries</a><a href="#real-campaigns">Inspiration</a><a href="#how-it-works">How It Works</a><a href="#about">About</a><a href="#contact">Contact</a>
   </nav>
-  <a class="join-btn" href="https://tally.so/r/D4rgdp" target="_blank" rel="noopener">♙ <span>Join Free</span></a>
+  <a class="join-btn" href="#about">♙ <span>Submit Proposal</span></a>
 </header>
 
 <main id="top" class="wrap">
@@ -729,19 +775,24 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
       </div>
     </div>
     <div class="hero-actions">
-      <a class="btn-glow" href="https://tally.so/r/D4rgdp" target="_blank" rel="noopener">Get Started Free <span>→</span></a>
+      <a class="btn-glow" href="#about">Prepare a Proposal <span>→</span></a>
     </div>
     <div class="hero-benefits">
       <div><span class="benefit-icon">♔</span><span><b>Free Listings</b><small>No Cost</small></span></div>
-      <div><span class="benefit-icon">✦</span><span><b>Trusted Platform</b><small>Safe &amp; Clear</small></span></div>
-      <div><span class="benefit-icon">ϟ</span><span><b>Easy to Use</b><small>In Minutes</small></span></div>
-      <div><span class="benefit-icon">◎</span><span><b>Global Reach</b><small>Worldwide</small></span></div>
+      <div><span class="benefit-icon">✦</span><span><b>Transparent Process</b><small>Terms agreed first</small></span></div>
+      <div><span class="benefit-icon">ϟ</span><span><b>Simple Inquiry</b><small>Prepare a request</small></span></div>
+      <div><span class="benefit-icon">◎</span><span><b>Global Inquiries</b><small>Worldwide welcome</small></span></div>
     </div>
     <p class="hero-disclaimer">No success, ranking, traffic or revenue is guaranteed. Partnerships are agreed directly.</p>
   </div>
 </section>
+
+<section class="platform-status wrap" aria-label="Marketplace availability">
+  <div class="status-mark" aria-hidden="true">i</div>
+  <div><strong>Marketplace launch status</strong><p>Public advertiser and publisher listings, member accounts and in-platform messaging are not active yet. This site currently supports discovery of industry inspiration and preparation of partnership inquiries. No listing is represented as available inventory.</p></div>
+</section>
 <section id="showcase" class="section">
-<h2>Explore by industry</h2>
+<h2>Industry inspiration</h2>
 <p class="intro">Browse creative directions for products, services and organizations of all sizes. These cards are illustrative concepts, not claims of work commissioned by the brands in external references.</p>
 <div class="filters" role="group" aria-label="Filter industries">
 <button class="filter active" data-filter="all" aria-pressed="true">All industries</button>
@@ -771,7 +822,7 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 </section>
 
 <section class="section" id="real-campaigns">
-<h2>Real Advertising Campaigns</h2>
+<h2>Campaign inspiration</h2>
 <p class="intro">Watch advertising films in the players below. The videos are hosted by their original platforms; availability and playback may vary by region or device.</p>
 
 <div class="video-grid">
@@ -798,12 +849,12 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 </section>
 
 <section class="section" id="how-it-works">
-<h2>How to submit a campaign</h2>
+<h2>How partnership inquiries work</h2>
 <p class="intro">A simple first step for brands and organizations interested in advertising opportunities.</p>
 <div class="steps">
 <article class="step"><div class="num">STEP 01</div><h3>Introduce your brand</h3><p>Share your company name, contact details, website and social links.</p></article>
 <article class="step"><div class="num">STEP 02</div><h3>Describe your campaign</h3><p>Tell us what you want to promote and share links to your creative materials.</p></article>
-<article class="step"><div class="num">STEP 03</div><h3>Wait for review</h3><p>We review the submission and contact you if there is a suitable next step.</p></article>
+<article class="step"><div class="num">STEP 03</div><h3>Review and agree</h3><p>We review the inquiry and discuss scope, availability and terms before any collaboration.</p></article>
 </div>
 </section>
 
