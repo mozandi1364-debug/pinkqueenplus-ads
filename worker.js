@@ -29,7 +29,7 @@ async function passwordHash(password, salt) {
 async function userFor(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token || token.length > 200) return null;
-  return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now')").bind(await H(token)).first();
+  return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active'").bind(await H(token)).first();
 }
 const validText = (value, max) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= max;
 async function limited(request, env, route, maximum = 10) {
@@ -80,7 +80,7 @@ export default {
         const body = await jsonBody(request);
         if (!validText(body.email, 190) || !validText(body.password, 128)) return response(request, { error: "Email and password are required." }, 400);
         const user = await env.DB.prepare("SELECT * FROM pp_users WHERE email=?").bind(body.email.trim().toLowerCase()).first();
-        if (!user || await passwordHash(body.password, user.password_salt) !== user.password_hash) return response(request, { error: "Invalid email or password." }, 401);
+        if (!user || user.status !== "active" || await passwordHash(body.password, user.password_salt) !== user.password_hash) return response(request, { error: "Invalid email or password." }, 401);
         const token = R(32), expires = new Date(Date.now() + 604800000).toISOString();
         await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token), user.id, expires).run();
         return response(request, { token, expiresAt: expires, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role } });
@@ -195,6 +195,19 @@ export default {
         if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
         const supplied = request.headers.get("X-Admin-Key") || "";
         if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+        if (path === "/api/admin/users" && request.method === "GET") {
+          const result = await env.DB.prepare("SELECT id,email,display_name,role,status,created_at FROM pp_users ORDER BY created_at DESC LIMIT 200").all();
+          return response(request, { users: result.results });
+        }
+        const userMatch = path.match(/^\/api\/admin\/users\/([a-f0-9]+)\/(suspend|restore)$/);
+        if (userMatch && request.method === "POST") {
+          const status = userMatch[2] === "suspend" ? "suspended" : "active";
+          const result = await env.DB.prepare("UPDATE pp_users SET status=? WHERE id=?").bind(status,userMatch[1]).run();
+          if (!result.meta.changes) return response(request, { error: "User not found." }, 404);
+          await env.DB.prepare("DELETE FROM pp_sessions WHERE user_id=?").bind(userMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","user."+status,"user",userMatch[1]).run();
+          return response(request, { id: userMatch[1], status, sessionsRevoked: true });
+        }
         if (path === "/api/admin/reports" && request.method === "GET") {
           const result = await env.DB.prepare("SELECT r.id,r.listing_id,l.title listing_title,r.reason,r.details,r.status,r.created_at,u.email reporter_email,u.display_name reporter_name FROM pp_reports r JOIN pp_listings l ON l.id=r.listing_id JOIN pp_users u ON u.id=r.reporter_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").all();
           return response(request, { reports: result.results });
