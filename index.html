@@ -674,6 +674,41 @@ body{background:radial-gradient(ellipse at 48% 48%,#38105e 0,transparent 42%),ra
 .admin-panel summary{cursor:pointer;color:#fff;font-weight:700}
 @media(max-width:700px){.market-grid{grid-template-columns:1fr}.market-panel{padding:16px}.live-marketplace{padding:28px 12px}}
 </style>
+<style id="professional-hero-refresh">
+/* Professional marketplace direction: remove mascot theatre and decorative globe. */
+.room-scene,.stage-pinky,.stage-features,.globe-column{display:none!important}
+.hero3d.reference-stage{
+ display:block!important;min-height:0!important;padding:clamp(54px,8vw,104px) clamp(22px,6vw,84px)!important;
+ margin:22px auto 34px!important;border:1px solid rgba(226,177,216,.18)!important;
+ border-radius:30px!important;background:
+ radial-gradient(ellipse at 82% 18%,rgba(190,119,164,.16),transparent 36%),
+ linear-gradient(125deg,#17131d 0%,#211725 52%,#17131d 100%)!important;
+ box-shadow:0 24px 70px rgba(0,0,0,.24)!important;overflow:hidden!important
+}
+.hero-copy{max-width:980px!important;margin:0 auto!important;text-align:left!important}
+.hero-copy .eyebrow{justify-content:flex-start!important;color:#e8c9dd!important;letter-spacing:2px!important}
+.hero-copy h1{font-size:clamp(2.8rem,7vw,5.6rem)!important;line-height:1.02!important;letter-spacing:-.045em!important;color:#fff!important}
+.hero-copy h1 span{color:#e9a9ce!important}
+.hero-copy .hero-subtitle{font-size:clamp(1.15rem,2.4vw,1.65rem)!important;color:#e9dce6!important;font-weight:500!important}
+.hero-copy .hero-description{max-width:690px!important;color:#d1c5cf!important;font-size:clamp(1rem,1.5vw,1.15rem)!important;line-height:1.85!important}
+.hero-copy .hero-actions{justify-content:flex-start!important;margin:28px 0 22px!important}
+.hero-copy .btn-glow{background:linear-gradient(110deg,#d58ab6,#b96e9c)!important;box-shadow:0 10px 28px rgba(190,112,157,.2)!important;border:1px solid rgba(255,255,255,.18)!important}
+.hero-copy .hero-benefits{display:flex!important;flex-wrap:wrap!important;gap:12px!important;padding:0!important;margin:26px 0 0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.hero-copy .hero-benefits>div{justify-content:flex-start!important;min-width:155px!important;padding:12px 15px!important;border:1px solid rgba(230,194,218,.15)!important;border-radius:13px!important;background:rgba(255,255,255,.035)!important}
+.hero-copy .benefit-icon{color:#e5a9ca!important}
+.hero-copy .hero-benefits b{color:#f5eaf1!important}
+.hero-copy .hero-benefits small{color:#bcaeb9!important}
+.hero-copy .hero-disclaimer{margin-top:22px!important;color:#a99ba6!important;font-size:.82rem!important}
+@media(max-width:760px){
+ .hero3d.reference-stage{padding:42px 22px!important;margin:12px auto 24px!important;border-radius:22px!important}
+ .hero-copy{text-align:left!important}
+ .hero-copy .hero-actions{justify-content:flex-start!important}
+ .hero-copy .hero-benefits{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .hero-copy .hero-benefits>div{min-width:0!important;padding:10px!important}
+ .hero-copy .hero-benefits b{font-size:.76rem!important}
+ .hero-copy .hero-benefits small{font-size:.68rem!important}
+}
+</style>
 </head>
 <body>
 
