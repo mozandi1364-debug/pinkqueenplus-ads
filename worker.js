@@ -135,7 +135,7 @@ export default {
       if (path === "/api/listings" && request.method === "GET") {
         const url = new URL(request.url);
         const category = url.searchParams.get("category"), country = url.searchParams.get("country");
-        let sql = "SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,l.price_text,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,l.pricing_model,l.metrics_status,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.status='active'";
+        let sql = "SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,l.price_text,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,l.pricing_model,l.metrics_status,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.status='active'";
         const values = [];
         if (category) { sql += " AND category=?"; values.push(category.slice(0, 80)); }
         if (country) { sql += " AND country=?"; values.push(country.slice(0, 80)); }
@@ -162,7 +162,7 @@ export default {
       }
       const publicListingMatch = path.match(/^\/api\/listings\/([a-f0-9]+)$/);
       if (publicListingMatch && request.method === "GET") {
-        const listing = await env.DB.prepare("SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,l.price_text,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,l.pricing_model,l.metrics_status,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.id=? AND l.status='active'").bind(publicListingMatch[1]).first();
+        const listing = await env.DB.prepare("SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,l.price_text,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,l.pricing_model,l.metrics_status,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.id=? AND l.status='active'").bind(publicListingMatch[1]).first();
         return listing ? response(request, { listing, notice: "Publisher-provided information; review details directly before making a decision." }) : response(request, { error: "Approved listing not found." }, 404);
       }
       if (path === "/api/listings" && request.method === "POST") {
@@ -191,7 +191,7 @@ export default {
       }
       const publisherProfileMatch = path.match(new RegExp("^/api/publishers/([a-f0-9]+)$"));
       if (publisherProfileMatch && request.method === "GET") {
-        const profile = await env.DB.prepare("SELECT u.id,u.display_name,u.created_at,(SELECT COUNT(*) FROM pp_listings l WHERE l.owner_id=u.id AND l.status='active') AS active_listings,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id) AS total_campaigns,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id) AS total_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=u.id)) AS responded_conversations FROM pp_users u WHERE u.id=? AND u.status='active'").bind(publisherProfileMatch[1]).first();
+        const profile = await env.DB.prepare("SELECT u.id,u.display_name,u.created_at,(SELECT COUNT(*) FROM pp_listings l WHERE l.owner_id=u.id AND l.status='active') AS active_listings,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=u.id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=u.id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id) AS total_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=u.id)) AS responded_conversations FROM pp_users u WHERE u.id=? AND u.status='active'").bind(publisherProfileMatch[1]).first();
         if (!profile) return response(request, { error: "Publisher profile not found." }, 404);
         const listings = await env.DB.prepare("SELECT id,title,category,country,media_format,language,price_text,monthly_reach,metrics_status FROM pp_listings WHERE owner_id=? AND status='active' ORDER BY created_at DESC LIMIT 50").bind(profile.id).all();
         return response(request, { publisher: profile, listings: listings.results });
@@ -239,6 +239,24 @@ export default {
         await env.DB.prepare("INSERT INTO pp_campaign_events(id,campaign_id,actor_id,from_status,to_status,note) VALUES(?,?,?,NULL,'proposed','Campaign proposal created')").bind(R(16),id,user.id).run();
         return response(request, { campaign: { id,status:"proposed",title:body.title.trim() }, notice:"Proposal sent to the publisher. Agree on all terms directly before proceeding." }, 201);
       }
+      const campaignReviewMatch = path.match(new RegExp("^/api/campaigns/([a-f0-9]+)/reviews$"));
+      if (campaignReviewMatch && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Authentication required." }, 401);
+        if (!await limited(request, env, "campaign_review", 5)) return response(request, { error: "Too many review submissions. Try again later." }, 429);
+        const campaign = await env.DB.prepare("SELECT id,advertiser_id,publisher_id,status FROM pp_campaigns WHERE id=? AND (advertiser_id=? OR publisher_id=?)").bind(campaignReviewMatch[1],user.id,user.id).first();
+        if (!campaign) return response(request, { error: "Campaign not found." }, 404);
+        if (campaign.status !== "completed") return response(request, { error: "Reviews are available after a campaign is completed." }, 409);
+        const body = await jsonBody(request), rating = Number(body.rating);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) return response(request, { error: "Choose a rating from 1 to 5." }, 400);
+        const reviewee = user.id === campaign.advertiser_id ? campaign.publisher_id : campaign.advertiser_id;
+        try {
+          await env.DB.prepare("INSERT INTO pp_campaign_reviews(id,campaign_id,reviewer_id,reviewee_id,rating,review_text) VALUES(?,?,?,?,?,?)").bind(R(16),campaign.id,user.id,reviewee,rating,validText(body.review,1000)?body.review.trim():null).run();
+        } catch {
+          return response(request, { error: "You have already reviewed this completed campaign." }, 409);
+        }
+        return response(request, { success:true,notice:"Your campaign review has been recorded." }, 201);
+      }
       const campaignStatusMatch = path.match(new RegExp("^/api/campaigns/([a-f0-9]+)/status$"));
       if (campaignStatusMatch && request.method === "POST") {
         const user = await userFor(request, env);
@@ -275,7 +293,8 @@ export default {
         if (!campaign) return response(request, { error: "Campaign not found." }, 404);
         const events = await env.DB.prepare("SELECT e.from_status,e.to_status,e.note,e.created_at,u.display_name actor_name FROM pp_campaign_events e JOIN pp_users u ON u.id=e.actor_id WHERE e.campaign_id=? ORDER BY e.created_at ASC").bind(campaign.id).all();
         const trackingLinks=await env.DB.prepare("SELECT id,destination_url,click_count,created_at,last_click_at FROM pp_tracking_links WHERE campaign_id=? ORDER BY created_at ASC").bind(campaign.id).all();
-        return response(request, { campaign,events:events.results,trackingLinks:trackingLinks.results });
+        const reviews=await env.DB.prepare("SELECT r.reviewer_id,r.reviewee_id,r.rating,r.review_text,r.created_at,u.display_name reviewer_name FROM pp_campaign_reviews r JOIN pp_users u ON u.id=r.reviewer_id WHERE r.campaign_id=? ORDER BY r.created_at ASC").bind(campaign.id).all();
+        return response(request, { campaign,events:events.results,trackingLinks:trackingLinks.results,reviews:reviews.results });
       }
       if (path.startsWith("/api/admin/")) {
         if (!await limited(request, env, "admin", 20)) return response(request, { error: "Too many moderation requests. Try again in 15 minutes." }, 429);
