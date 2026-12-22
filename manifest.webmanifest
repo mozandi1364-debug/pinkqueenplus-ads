@@ -1,0 +1,14 @@
+{
+  "id": "/pinkqueenplus-ads/",
+  "name": "PinkQueenPlus Ads",
+  "short_name": "PQ+ Ads",
+  "description": "A direct global marketplace for advertising partnerships.",
+  "start_url": "/pinkqueenplus-ads/",
+  "scope": "/pinkqueenplus-ads/",
+  "display": "standalone",
+  "background_color": "#fffafd",
+  "theme_color": "#211923",
+  "icons": [
+    {"src": "/pinkqueenplus-ads/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
