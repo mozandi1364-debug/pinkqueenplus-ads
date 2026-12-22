@@ -21,9 +21,11 @@ If you are interested in open web marketplaces, creator monetisation, independen
 
 This is an early-stage project. The public listing feed may be empty while the first real publishers join. There are no guaranteed campaign outcomes, and the platform does not currently process payments or independently measure live impressions and unique-human clicks. See [Current limitations](#current-limitations) before evaluating or contributing.
 
-## Feedback and contributions
+## Feedback, contributions and launch materials
 
 Issues and constructive feedback are welcome. Useful contributions include accessibility improvements, security reviews, documentation fixes, internationalisation, testing, and ideas for responsible publisher discovery. Please do not submit private credentials, personal data, or unsolicited advertising lists in issues.
+
+See the [Community Launch Kit](docs/COMMUNITY_LAUNCH_KIT.md) for accurate project introductions for developers, publishers and advertisers, plus a responsible outreach sequence. It is a reusable guide only; it does not mean external promotion has been sent.
 
 ## Product journeys
 
@@ -49,7 +51,6 @@ Issues and constructive feedback are welcome. Useful contributions include acces
 - '/about/' — platform purpose and operating model
 - '/campaign-kit/' — campaign planning checklist, agreement starter and UTM link builder
 - '/publisher/' — public publisher profile view, reached from a listing (noindex,follow)
-- '/publisher/' — public publisher profile view, reached from a listing
 - '/pricing/' — current platform fees and publisher pricing terms
 - '/cookies/' — cookies and browser storage policy
 - '/privacy/' — canonical privacy policy (legacy .html URL redirects)
