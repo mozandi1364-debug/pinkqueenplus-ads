@@ -695,7 +695,7 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  let prepared="";
  function val(id){return $(id).value.trim();}
  function show(title,lines){
-   prepared=lines.join("\\n");
+   prepared=lines.join("\n");
    heading.textContent=title; copy.textContent=prepared;
    send.href="https://t.me/mozandi64?text="+encodeURIComponent(prepared);
    result.hidden=false; status.textContent="Prepared locally. No data has been uploaded or sent.";
