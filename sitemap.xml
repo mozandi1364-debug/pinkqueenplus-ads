@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/</loc></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/listings/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/advertisers/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/publishers/</loc></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/trust/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/privacy.html</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/terms.html</loc></url>
 </urlset>
