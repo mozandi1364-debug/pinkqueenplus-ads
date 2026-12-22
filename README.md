@@ -25,6 +25,7 @@ The platform is intentionally separate from any retail storefront experience. It
 - '/advertisers/' — advertiser onboarding
 - '/publishers/' — publisher onboarding
 - '/trust/' — operating standards and capability disclosures
+- '/pricing/' — current platform fees and publisher pricing terms
 - '/privacy.html' — privacy policy
 - '/terms.html' — terms of service
 
