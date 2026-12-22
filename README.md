@@ -7,7 +7,7 @@ The platform is intentionally separate from any retail storefront experience. It
 ## Product journeys
 
 - **Advertisers:** browse approved publisher opportunities, filter listings and start a private conversation with a publisher.
-- **Publishers:** create an account, submit a media listing for review and describe their audience, location and proposed terms.
+- **Publishers:** create an account, submit a media listing for review and describe their media format, language, audience, publisher-reported reach, evidence links and proposed pricing.
 - **Moderators:** review pending submissions through a separate, non-indexed moderation console.
 
 ## Architecture
@@ -36,7 +36,7 @@ The platform is intentionally separate from any retail storefront experience. It
 
 ## Current limitations
 
-This is an early-stage marketplace. It does not currently provide independent audience-metric verification, impression/click tracking, automated campaign delivery, email verification, password recovery, multi-factor authentication or payment processing. Publisher metrics must not be presented as independently verified unless a future review process confirms them. Availability depends on real approved listings; no sample inventory or performance claims are fabricated.
+This is an early-stage marketplace. It does not currently provide live impression/click tracking, automated campaign delivery, email verification, password recovery, multi-factor authentication or payment processing. Publishers can submit audience evidence, and moderators can manually mark that evidence as reviewed; this is not automated or continuous metric verification. Publisher metrics must not be presented as independently verified unless a future review process confirms them. Availability depends on real approved listings; no sample inventory or performance claims are fabricated.
 
 The current database contains the platform schema but does not yet contain real user accounts or approved publisher listings. The marketplace therefore needs genuine publisher participation before it can demonstrate live inventory or social proof.
 
