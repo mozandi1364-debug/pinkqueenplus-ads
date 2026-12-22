@@ -140,6 +140,11 @@ export default {
         const result = values.length ? await query.bind(...values).all() : await query.all();
         return response(request, { listings: result.results, notice: "Only approved listings are public." });
       }
+      const publicListingMatch = path.match(/^\/api\/listings\/([a-f0-9]+)$/);
+      if (publicListingMatch && request.method === "GET") {
+        const listing = await env.DB.prepare("SELECT id,title,description,category,country,city,website,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,created_at FROM pp_listings WHERE id=? AND status='active'").bind(publicListingMatch[1]).first();
+        return listing ? response(request, { listing, notice: "Publisher-provided information; review details directly before making a decision." }) : response(request, { error: "Approved listing not found." }, 404);
+      }
       if (path === "/api/listings" && request.method === "POST") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Sign in required." }, 401);
