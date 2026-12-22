@@ -93,6 +93,7 @@ export default {
       if (path === "/api/conversations" && request.method === "POST") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
+        if (!await limited(request, env, "conversation_create", 15)) return response(request, { error: "Too many new conversations. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
         if (!validText(body.listingId, 64)) return response(request, { error: "A listing ID is required." }, 400);
         const listing = await env.DB.prepare("SELECT id,owner_id FROM pp_listings WHERE id=? AND status='active'").bind(body.listingId).first();
@@ -113,6 +114,7 @@ export default {
       if (conversationMatch && (request.method === "GET" || request.method === "POST")) {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
+        if (request.method === "POST" && !await limited(request, env, "message_send", 40)) return response(request, { error: "Too many messages. Try again in 15 minutes." }, 429);
         const conversation = await env.DB.prepare("SELECT id FROM pp_conversations WHERE id=? AND (advertiser_id=? OR publisher_id=?)").bind(conversationMatch[1],user.id,user.id).first();
         if (!conversation) return response(request, { error: "Conversation not found." }, 404);
         if (request.method === "GET") {
@@ -141,6 +143,7 @@ export default {
       if (path === "/api/listings" && request.method === "POST") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Sign in required." }, 401);
+        if (!await limited(request, env, "listing_submit", 10)) return response(request, { error: "Too many listing submissions. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
         if (!validText(body.title, 120) || !validText(body.description, 3000) || !validText(body.category, 80) || !validText(body.country, 80) || !validText(body.contact, 190) || !validText(body.mediaFormat, 80) || !validText(body.language, 80) || !validText(body.audienceDescription, 1000)) return response(request, { error: "Title, description, category, country, media format, audience language, audience description and contact are required." }, 400);
         if (body.website && (!validText(body.website, 300) || !(body.website.startsWith("https://") || body.website.startsWith("http://")))) return response(request, { error: "Website URL must use http or https." }, 400);
