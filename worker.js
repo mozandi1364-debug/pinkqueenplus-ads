@@ -235,7 +235,9 @@ async function enqueueHiveSiteCycle(env) {
 
 async function enqueueHiveQualityCycle(env) {
   const now = Math.floor(Date.now()/1000);
-  const due = await env.DB.prepare("SELECT agent_id FROM pp_hive_ai_quality_agents WHERE status='active' AND next_run<=? ORDER BY priority DESC,next_run ASC,agent_id ASC LIMIT 5").bind(now).all();
+  const remaining = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_hive_ai_quality_agents WHERE status='active' AND last_run IS NULL").first();
+  const batchLimit = (remaining?.count || 0) > 0 ? 15 : 5;
+  const due = await env.DB.prepare("SELECT agent_id FROM pp_hive_ai_quality_agents WHERE status='active' AND next_run<=? ORDER BY priority DESC,next_run ASC,agent_id ASC LIMIT ?").bind(now,batchLimit).all();
   for (const agent of due.results || []) {
     const taskId = "quality-" + agent.agent_id + "-" + Math.floor(now/60);
     await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind(taskId,"hive-site-health-v1","ai_quality_factor_scan",agent.agent_id,150,now).run();
@@ -621,7 +623,7 @@ export default {
         const statuses = await env.DB.prepare("SELECT last_status,COUNT(*) AS count FROM pp_hive_ai_quality_agents GROUP BY last_status").all();
         const tasks = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_tasks WHERE agent_kind='ai_quality_factor_scan' GROUP BY status").all();
         const recent = await env.DB.prepare("SELECT agent_id,scope_key,factor_key,last_status,last_run,next_run FROM pp_hive_ai_quality_agents ORDER BY last_run DESC LIMIT 20").all();
-        return response(request,{system:"PinkQueenPlus AI Quality Micro-Agent Registry",registeredAgents:totals?.total||0,activeAgents:totals?.active||0,agentStatuses:statuses.results||[],taskStatuses:tasks.results||[],recentChecks:recent.results||[],executionModel:"Five bounded micro-agent checks are queued per minute; each agent is a scoped deterministic evaluator, not a separate LLM instance."});
+        return response(request,{system:"PinkQueenPlus AI Quality Micro-Agent Registry",registeredAgents:totals?.total||0,activeAgents:totals?.active||0,agentStatuses:statuses.results||[],taskStatuses:tasks.results||[],recentChecks:recent.results||[],executionModel:"Up to 15 quality micro-agent checks are queued per minute during the initial scan, then five per minute; each agent is a scoped deterministic evaluator, not a separate LLM instance."});
       }
       if (path === "/api/admin/hive/sites/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
