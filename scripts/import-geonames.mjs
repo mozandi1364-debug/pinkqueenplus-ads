@@ -22,7 +22,7 @@ const lines = fs.readFileSync(dataFile,"utf8").split(/\r?\n/).filter(Boolean);
 const records = [];
 if (DATASET === "admin1") {
   for (const line of lines) {
-    const [code,name] = line.split("\\t");
+    const [code,name] = line.split("\t");
     const parts = (code || "").split(".");
     if (parts.length !== 2 || !/^[A-Z]{2}$/.test(parts[0]) || !name) continue;
     const countryCode = parts[0];
