@@ -36,7 +36,13 @@ async function limited(request, env, route, maximum = 10) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = await H(ip + ":" + route);
   const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare("INSERT INTO pp_rate_limits(key,count,window_start) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window_start<=? THEN 1 ELSE count+1 END,window_start=CASE WHEN window_start<=? THEN ? ELSE window_start END RETURNING count").bind(key, now, now - 900, now - 900, now).first();
+  let row;
+  try {
+    row = await env.DB.prepare("INSERT INTO pp_rate_limits(key,count,window_start) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window_start<=? THEN 1 ELSE count+1 END,window_start=CASE WHEN window_start<=? THEN ? ELSE window_start END RETURNING count").bind(key, now, now - 900, now - 900, now).first();
+  } catch (error) {
+    console.error("RATE_LIMIT_STORE_UNAVAILABLE", JSON.stringify({ route, detail: String(error?.message || error || "unknown").slice(0,160) }));
+    throw new Error("RATE_LIMIT_UNAVAILABLE");
+  }
   return !!row && row.count <= maximum;
 }
 async function jsonBody(request) {
@@ -130,7 +136,6 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
         form_friction: ["Submit every form with valid, invalid, missing, duplicate and boundary values on mobile and desktop.", "Measure completion and error recovery with real test accounts; ensure field errors are associated accessibly."],
         search_quality: ["Create a labelled test set of publisher listings and verify search relevance, empty states, typo handling and result stability.", "Compare search results against human-rated expected matches."],
         filter_quality: ["Test every filter independently and in combinations; verify result counts, reset behavior and URL/state consistency.", "Check that filtering never exposes pending, rejected or expired listings."],
-        localization_accuracy: ["Have native speakers review critical advertiser/publisher journeys, dates, currencies, pluralization and legal copy in each claimed language.", "Verify locale negotiation and fallback behavior with browser language settings."],
         content_accuracy: ["Fact-check every public product claim, pricing statement, limitation and help article against the live implementation.", "Remove unverified performance promises, fabricated metrics and stale instructions."],
         trust_signals: ["Verify every trust badge, metric, verification label and testimonial against source evidence and an accountable owner.", "Test report, appeal and moderation transparency with real cases."],
         fraud_detection: ["Run a controlled abuse test set for duplicate listings, impersonation, link abuse and manipulated self-reported metrics.", "Review false-positive/false-negative rates with human moderators; do not auto-ban on unverified signals."],
@@ -865,9 +870,10 @@ export default {
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
-      const status = error && error.message === "JSON_REQUIRED" ? 415 : 500;
+      const rateLimitUnavailable = error && error.message === "RATE_LIMIT_UNAVAILABLE";
+      const status = error && error.message === "JSON_REQUIRED" ? 415 : rateLimitUnavailable ? 503 : 500;
       console.error("API_REQUEST_FAILED", JSON.stringify({ path, error: String(error?.message || error || "unknown").slice(0,240) }));
-      return response(request, { error: status === 415 ? "Content-Type must be application/json." : "Request failed." }, status);
+      return response(request, { error: status === 415 ? "Content-Type must be application/json." : rateLimitUnavailable ? "Service temporarily unavailable. Please retry shortly." : "Request failed." }, status);
     }
   }
 };
