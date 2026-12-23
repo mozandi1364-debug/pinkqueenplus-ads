@@ -53,23 +53,32 @@ if (DATASET === "admin2") {
 if (!records.length) throw new Error("No geographic records parsed from "+dataFile+"; check the downloaded source and tab/newline parsing.");
 const selected = records.slice(START, START + MAX);
 let unitsInserted=0, agentsRegistered=0, skipped=0, skippedParent=0, skippedInvalid=0, batches=0;
-for (let i=0;i<selected.length;i+=100) {
-  const units = selected.slice(i,i+100);
-  const response = await fetch(API+"/api/admin/hive/geography/units", {
-    method:"POST",
-    headers:{"Content-Type":"application/json","X-Admin-Key":KEY},
-    body:JSON.stringify({units})
-  });
-  const body = await response.json();
-  if (!response.ok || !body.success) throw new Error("Import failed at row "+(START+i)+": HTTP "+response.status+" "+JSON.stringify(body));
+for (let i=0;i<selected.length;i+=10) {
+  const units = selected.slice(i,i+10);
+  let response, body, lastError;
+  for (let attempt=1;attempt<=4;attempt++) {
+    try {
+      response = await fetch(API+"/api/admin/hive/geography/units", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","X-Admin-Key":KEY},
+        body:JSON.stringify({units}),
+        signal:AbortSignal.timeout(25000)
+      });
+      body = await response.json();
+      if (response.ok && body.success) break;
+      lastError = new Error("HTTP "+response.status+" "+JSON.stringify(body));
+    } catch (error) { lastError = error; }
+    if (attempt<4) await new Promise(resolve=>setTimeout(resolve,1000*attempt));
+  }
+  if (!response?.ok || !body?.success) throw new Error("Import failed at row "+(START+i)+" after retries: "+String(lastError));
   unitsInserted += body.unitsInserted || 0;
   agentsRegistered += body.agentsRegistered || 0;
   skipped += body.skipped || 0;
   skippedParent += body.skippedParent || 0;
   skippedInvalid += body.skippedInvalid || 0;
   batches++;
-  if (batches % 20 === 0) console.log(JSON.stringify({dataset:DATASET,batches,processed:Math.min(i+100,selected.length),selected:selected.length,unitsInserted,agentsRegistered,skipped,skippedParent,skippedInvalid}));
-  await new Promise(resolve=>setTimeout(resolve,250));
+  if (batches % 50 === 0) console.log(JSON.stringify({dataset:DATASET,batches,processed:Math.min(i+100,selected.length),selected:selected.length,unitsInserted,agentsRegistered,skipped,skippedParent,skippedInvalid}));
+  await new Promise(resolve=>setTimeout(resolve,150));
 }
 console.log(JSON.stringify({
   dataset:DATASET,totalSourceRecords:records.length,startRow:START,selectedRows:selected.length,
