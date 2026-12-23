@@ -603,11 +603,17 @@ export default {
         const isDomainImport = path === "/api/admin/hive/domains/import" && request.method === "POST";
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
         const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
-        if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
-        const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
-        if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
-        const supplied = request.headers.get("X-Admin-Key") || "";
-        if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+        try {
+          if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
+          const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+          if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
+          const supplied = request.headers.get("X-Admin-Key") || "";
+          if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+        } catch (error) {
+          const detail = String(error?.message || error || "unknown admin guard error").slice(0,240);
+          console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
+          return response(request, { error: "ADMIN_GUARD_FAILED", detail }, 503);
+        }
         if (path === "/api/admin/users" && request.method === "GET") {
           const result = await env.DB.prepare("SELECT id,email,display_name,role,status,created_at FROM pp_users ORDER BY created_at DESC LIMIT 200").all();
           return response(request, { users: result.results });
@@ -695,8 +701,8 @@ export default {
         return response(request, { system: "PinkQueenPlus Global Domain Discovery", totals, byStatus: byStatus.results, topCandidates: latest.results, note: "Candidate domains are not verified reachable websites and do not receive active agents until separately reviewed and opted in." });
       }
       if (path === "/api/admin/hive/quality/evidence" && request.method === "POST") {
-        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         try {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
         if (!Array.isArray(body.results) || body.results.length < 1 || body.results.length > 50) return response(request, { error: "Provide 1 to 50 factor evidence results." }, 400);
         const allowedStatuses = new Set(["pass","needs_attention","observed","needs_external_probe"]);
@@ -762,8 +768,8 @@ export default {
         return response(request,{system:"PinkQueenPlus Geographic Hive",units:units.results,agents:agents.results,recent:recent.results,logicalAgentCount:total?.count||0,note:"Country and ISO first-level subdivisions are seeded. Finer units are created only from verifiable geographic datasets."});
       }
       if (path === "/api/admin/hive/geography/units" && request.method === "POST") {
-        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         try {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
         if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
         const allowed = new Set(["admin1","admin2","region","district","city","neighborhood"]);
