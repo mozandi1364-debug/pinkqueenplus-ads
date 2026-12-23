@@ -238,7 +238,7 @@ async function enqueueHiveQualityCycle(env) {
   const due = await env.DB.prepare("SELECT agent_id FROM pp_hive_ai_quality_agents WHERE status='active' AND next_run<=? ORDER BY priority DESC,next_run ASC,agent_id ASC LIMIT 5").bind(now).all();
   for (const agent of due.results || []) {
     const taskId = "quality-" + agent.agent_id + "-" + Math.floor(now/60);
-    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind(taskId,"hive-ai-quality-v1","ai_quality_factor_scan",agent.agent_id,90,now).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind(taskId,"hive-ai-quality-v1","ai_quality_factor_scan",agent.agent_id,150,now).run();
     await env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET next_run=? WHERE agent_id=? AND status='active'").bind(now+86400,agent.agent_id).run();
   }
 }
@@ -261,7 +261,13 @@ async function hiveAdminAuthorized(request, env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    try { await enqueueHiveCycle(env); await enqueueHiveGeoCycle(env); await enqueueHiveSiteCycle(env); await enqueueHiveQualityCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
+    const stages = [enqueueHiveQualityCycle, enqueueHiveCycle, enqueueHiveGeoCycle, enqueueHiveSiteCycle];
+    for (const stage of stages) {
+      try { await stage(env); }
+      catch (error) { console.error("hive scheduler stage failed:", stage.name); }
+    }
+    try { await runHiveBatch(env, HIVE_BATCH_SIZE); }
+    catch (error) { console.error("hive batch failed"); }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
