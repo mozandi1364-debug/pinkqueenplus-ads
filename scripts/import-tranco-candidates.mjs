@@ -10,13 +10,13 @@ const source = await fetch(sourceUrl, { signal: AbortSignal.timeout(60000) });
 if (!source.ok) throw new Error(`Tranco download failed: HTTP ${source.status}`);
 const csv = await source.text();
 const records = [];
-for (const line of csv.split(/\\r?\\n/)) {
+for (const line of csv.split(/\r?\n/)) {
   if (!line.trim()) continue;
   const [rankText, domainText] = line.split(",");
   const rank = Number(rankText);
-  const domain = String(domainText || "").trim().toLowerCase().replace(/\\.$/, "");
+  const domain = String(domainText || "").trim().toLowerCase().replace(/\.$/, "");
   if (!Number.isInteger(rank) || rank < 1 || rank > 1000000) continue;
-  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain)) continue;
+  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) continue;
   records.push({ rank, domain });
   if (records.length >= MAX) break;
 }
