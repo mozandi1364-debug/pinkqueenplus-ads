@@ -15,6 +15,8 @@ for (const line of admin1Lines) {
   const [code,name] = line.split("\t");
   if (code && name) admin1Names.set(code,name);
 }
+console.log(JSON.stringify({ diagnostic:"GeoNames admin1 parent map", lines:admin1Lines.length, mappedCodes:admin1Names.size, firstLine:admin1Lines[0], firstTabFields:(admin1Lines[0]||"").split("\t"), sampleParents:["AE.01","AF.01","BF.01","US.AL"].map(code=>({code,name:admin1Names.get(code)||null})) }));
+if (admin1Names.size < 1000) throw new Error("GeoNames admin1 parent map is unexpectedly small; refusing to import unparented administrative units.");
 const dataFile = DATASET === "admin2" ? "data/admin2Codes.txt" : "data/cities5000.txt";
 const lines = fs.readFileSync(dataFile,"utf8").split(/\r?\n/).filter(Boolean);
 const records = [];
