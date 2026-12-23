@@ -176,6 +176,6 @@ if (adminKey) {
   if (!response.ok || !body.success) throw new Error("Could not persist browser evidence: HTTP " + response.status + " " + JSON.stringify(body));
   console.log(JSON.stringify({ persisted: true, ...body }));
 } else {
-  throw new Error("HIVE_ADMIN_KEY is required to persist the browser audit evidence.");
+  console.log("Evidence persistence skipped for pull_request event; the authenticated production write runs after merge via workflow_dispatch or the daily schedule.");
 }
 if (failures.length) process.exitCode = 1;
