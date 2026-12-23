@@ -603,11 +603,17 @@ export default {
         const isDomainImport = path === "/api/admin/hive/domains/import" && request.method === "POST";
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
         const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
-        if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
-        const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
-        if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
-        const supplied = request.headers.get("X-Admin-Key") || "";
-        if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+        try {
+          if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
+          const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+          if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
+          const supplied = request.headers.get("X-Admin-Key") || "";
+          if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+        } catch (error) {
+          const detail = String(error?.message || error || "unknown admin guard error").slice(0,240);
+          console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
+          return response(request, { error: "ADMIN_GUARD_FAILED", detail }, 503);
+        }
         if (path === "/api/admin/users" && request.method === "GET") {
           const result = await env.DB.prepare("SELECT id,email,display_name,role,status,created_at FROM pp_users ORDER BY created_at DESC LIMIT 200").all();
           return response(request, { users: result.results });
