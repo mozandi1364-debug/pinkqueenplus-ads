@@ -325,9 +325,14 @@ async function enqueueHiveGeoCycle(env) {
 }
 
 async function hiveAdminAuthorized(request, env) {
-  const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
-  const supplied = request.headers.get("X-Admin-Key") || "";
-  return !!config && !!supplied && await H(supplied) === config.key_hash;
+  try {
+    const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+    const supplied = request.headers.get("X-Admin-Key") || "";
+    return !!config && !!supplied && await H(supplied) === config.key_hash;
+  } catch (error) {
+    console.error("ADMIN_AUTH_CHECK_FAILED", JSON.stringify({ error: String(error?.message || error || "unknown").slice(0,200) }));
+    throw error;
+  }
 }
 
 export default {
