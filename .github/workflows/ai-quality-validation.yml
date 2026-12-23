@@ -33,6 +33,6 @@ jobs:
           grep -q "CROSS JOIN factors" migrations/20261223_hive_ai_quality_agents.sql
           grep -q "ai_quality_factor_scan" worker.js
           grep -q "/api/admin/hive/quality/status" worker.js
-          grep -q "Five bounded micro-agent checks are queued per minute" worker.js
+          grep -q "Up to 15 quality micro-agent checks are queued per minute during the initial scan" worker.js
           grep -q "Code changes require tests and a reviewed pull request" worker.js
           ! grep -q "3d-hero-reference" worker.js
