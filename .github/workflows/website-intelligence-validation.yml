@@ -27,7 +27,7 @@ jobs:
           for (const token of ['pp_hive_site_agents','site_key','site_needs_scan']) {
             if (!sql.includes(token) && !worker.includes(token)) throw new Error('Missing component: ' + token);
           }
-          for (const token of ['Do not infer','No arbitrary']) {
+          for (const token of ['Do not infer','not silently crawled']) {
             const docs = fs.readFileSync('docs/WEBSITE_INTELLIGENCE_AGENTS.md','utf8');
             if (!docs.toLowerCase().includes(token.toLowerCase())) throw new Error('Missing safeguard documentation: ' + token);
           }
