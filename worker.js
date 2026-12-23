@@ -44,11 +44,11 @@ async function jsonBody(request) {
   return request.json();
 }
 
-const HIVE_BATCH_SIZE = 5;
+const HIVE_BATCH_SIZE = 10;
 const HIVE_LEASE_SECONDS = 120;
 const HIVE_LOGICAL_CAPACITY = 1000000;
 
-async function hiveAgentResult(env, kind) {
+async function hiveAgentResult(env, kind, geoId = null) {
   if (kind === "api_health") {
     const r = await env.DB.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%'").first();
     return { check: kind, status: r && r.count >= 10 ? "ok" : "warning", applicationTables: r?.count || 0 };
@@ -70,20 +70,41 @@ async function hiveAgentResult(env, kind) {
     const reports = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_reports WHERE status='open'").first();
     return { check: kind, status: "ok", pendingListings: listings?.count || 0, openReports: reports?.count || 0, recommendation: "Human moderation remains required; agents must not approve or reject listings." };
   }
+
+  if (kind === "geo_market_scan") {
+    if (!geoId) throw new Error("GEO_ID_REQUIRED");
+    const unit = await env.DB.prepare("SELECT geo_id,level,name,country_code,source,source_ref FROM pp_hive_geo_units WHERE geo_id=? AND active=1").bind(geoId).first();
+    if (!unit) throw new Error("GEO_UNIT_NOT_FOUND");
+    let supply = null;
+    let precision = "not_available";
+    if (unit.level === "country") {
+      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?) OR lower(country)=lower(?)").bind(unit.name,unit.country_code).first();
+      precision = "country";
+    } else if (unit.level === "city") {
+      const country = await env.DB.prepare("SELECT name FROM pp_hive_geo_units WHERE geo_id=?").bind("country:"+unit.country_code).first();
+      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(city)=lower(?) AND lower(country)=lower(?)").bind(unit.name,country?.name || unit.country_code).first();
+      precision = "city_and_country";
+    } else {
+      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?)").bind(unit.country_code).first();
+      precision = "country_context_only";
+    }
+    return {check:kind,geoId:unit.geo_id,level:unit.level,name:unit.name,countryCode:unit.country_code,source:unit.source,sourceRef:unit.source_ref,listingSupply:{total:supply?.total||0,active:supply?.active||0},locationPrecision:precision,status:precision==="not_available"?"needs_location_data":((supply?.active||0)>0?"ok":"needs_attention"),recommendation:precision==="country_context_only"?"Collect verified administrative-area fields before reporting province/district/neighborhood-level supply.":((supply?.active||0)===0?"Recruit genuine publishers for this area; never fabricate listings.":"Review genuine publisher coverage and listing quality.")};
+  }
+
   throw new Error("UNKNOWN_HIVE_AGENT");
 }
 
 async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
   const limit = Math.max(1, Math.min(HIVE_BATCH_SIZE, Number(requestedLimit) || HIVE_BATCH_SIZE));
   const now = Math.floor(Date.now() / 1000);
-  const due = await env.DB.prepare("SELECT task_id,goal_id,agent_kind,attempts,max_attempts FROM pp_hive_tasks WHERE status='queued' AND available_at<=? ORDER BY priority DESC,created_at ASC LIMIT ?").bind(now, limit).all();
+  const due = await env.DB.prepare("SELECT task_id,goal_id,agent_kind,geo_id,attempts,max_attempts FROM pp_hive_tasks WHERE status='queued' AND available_at<=? ORDER BY priority DESC,created_at ASC LIMIT ?").bind(now, limit).all();
   let completed = 0, failed = 0;
   for (const task of due.results || []) {
     const lease = now + HIVE_LEASE_SECONDS;
     const claim = await env.DB.prepare("UPDATE pp_hive_tasks SET status='running',attempts=attempts+1,locked_until=?,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='queued'").bind(lease, task.task_id).run();
     if (!claim.meta.changes) continue;
     try {
-      const result = await hiveAgentResult(env, task.agent_kind);
+      const result = await hiveAgentResult(env, task.agent_kind, task.geo_id);
       await env.DB.prepare("UPDATE pp_hive_tasks SET status='done',result_json=?,locked_until=NULL,completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='running'").bind(JSON.stringify(result), task.task_id).run();
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.completed",JSON.stringify(result)).run();
       completed++;
@@ -112,6 +133,17 @@ async function enqueueHiveCycle(env) {
   }
 }
 
+
+async function enqueueHiveGeoCycle(env) {
+  const now = Math.floor(Date.now()/1000);
+  const due = await env.DB.prepare("SELECT agent_id,geo_id FROM pp_hive_geo_agents WHERE status='active' AND next_run<=? ORDER BY next_run ASC,agent_id ASC LIMIT 5").bind(now).all();
+  for (const agent of due.results || []) {
+    const taskId = "geo-" + agent.geo_id.replace(/[^a-zA-Z0-9_-]/g,"-") + "-" + Math.floor(now/60);
+    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,geo_id,priority,available_at) VALUES(?,?,?,?,?,?)").bind(taskId,"hive-site-health-v1","geo_market_scan",agent.geo_id,120,now).run();
+    await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='queued',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=? AND status='active'").bind(now+86400,agent.geo_id).run();
+  }
+}
+
 async function hiveAdminAuthorized(request, env) {
   const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
   const supplied = request.headers.get("X-Admin-Key") || "";
@@ -120,7 +152,7 @@ async function hiveAdminAuthorized(request, env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    try { await enqueueHiveCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
+    try { await enqueueHiveCycle(env); await enqueueHiveGeoCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -436,7 +468,33 @@ export default {
       }
       if (path === "/api/admin/hive/tick" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        await enqueueHiveGeoCycle(env);
         return response(request, { success: true, run: await runHiveBatch(env, HIVE_BATCH_SIZE) });
+      }
+      if (path === "/api/admin/hive/geography/status" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const units = await env.DB.prepare("SELECT level,COUNT(*) AS units FROM pp_hive_geo_units WHERE active=1 GROUP BY level ORDER BY level").all();
+        const agents = await env.DB.prepare("SELECT status,COUNT(*) AS agents FROM pp_hive_geo_agents GROUP BY status").all();
+        const recent = await env.DB.prepare("SELECT t.geo_id,t.status,t.completed_at,g.level,g.name,g.country_code FROM pp_hive_tasks t JOIN pp_hive_geo_units g ON g.geo_id=t.geo_id WHERE t.geo_id IS NOT NULL ORDER BY t.created_at DESC LIMIT 20").all();
+        const total = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_hive_geo_agents").first();
+        return response(request,{system:"PinkQueenPlus Geographic Hive",units:units.results,agents:agents.results,recent:recent.results,logicalAgentCount:total?.count||0,note:"Country and ISO first-level subdivisions are seeded. Finer units are created only from verifiable geographic datasets."});
+      }
+      if (path === "/api/admin/hive/geography/units" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
+        const allowed = new Set(["admin2","region","district","city","neighborhood"]);
+        let inserted=0,skipped=0;
+        for (const item of body.units) {
+          if (!item || !allowed.has(item.level) || !validText(item.name,160) || !/^[A-Z]{2}$/.test(item.countryCode||"") || !validText(item.source,80) || !validText(item.sourceRef,160) || !validText(item.parentGeoId,180)) { skipped++; continue; }
+          const parent = await env.DB.prepare("SELECT geo_id,country_code FROM pp_hive_geo_units WHERE geo_id=? AND active=1").bind(item.parentGeoId).first();
+          if (!parent || parent.country_code!==item.countryCode) { skipped++; continue; }
+          const geoId = item.geoId && validText(item.geoId,180) ? item.geoId.trim() : item.level+":"+item.sourceRef.trim();
+          await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_units(geo_id,level,name,country_code,parent_geo_id,source,source_ref,metadata_json) VALUES(?,?,?,?,?,?,?,?)").bind(geoId,item.level,item.name.trim(),item.countryCode,item.parentGeoId,item.source.trim(),item.sourceRef.trim(),JSON.stringify(item.metadata||{})).run();
+          await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_agents(agent_id,geo_id,status,next_run) VALUES(?,?,'active',?)").bind("geo-agent:"+geoId,geoId,Math.floor(Date.now()/1000)).run();
+          inserted++;
+        }
+        return response(request,{success:true,agentsRegistered:inserted,skipped,maximumBatch:100});
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
