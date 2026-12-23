@@ -6,8 +6,9 @@ import fs from "node:fs";
 const API = process.env.HIVE_API_URL || "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const KEY = process.env.HIVE_ADMIN_KEY;
 const DATASET = process.env.GEO_DATASET || "admin2";
-const START = Number(process.env.GEO_START_ROW || 0);
-const MAX = Number(process.env.GEO_MAX_ROWS || 30000);
+let START = Number(process.env.GEO_START_ROW || 0);
+const MAX = Number(process.env.GEO_MAX_ROWS || 1000);
+const AUTO_BATCH = process.env.GEO_AUTO_BATCH === "1";
 if (!KEY) throw new Error("Missing HIVE_ADMIN_KEY repository secret");
 if (!["admin1","admin2","cities5000"].includes(DATASET)) throw new Error("GEO_DATASET must be admin1, admin2 or cities5000");
 if (!Number.isInteger(START) || START < 0 || !Number.isInteger(MAX) || MAX < 1) throw new Error("GEO_START_ROW and GEO_MAX_ROWS must be non-negative/positive integers");
@@ -64,6 +65,12 @@ if (DATASET === "admin1") {
   }
 }
 if (!records.length) throw new Error("No geographic records parsed from "+dataFile+"; check the downloaded source and tab/newline parsing.");
+if (AUTO_BATCH) {
+  const dailyChunks = Math.ceil(records.length / MAX);
+  const utcDay = Math.floor(Date.now() / 86400000);
+  START = (utcDay % dailyChunks) * MAX;
+}
+if (START >= records.length) throw new Error("GEO_START_ROW is beyond the available source records.");
 const selected = records.slice(START, START + MAX);
 let unitsInserted=0, agentsRegistered=0, skipped=0, skippedParent=0, skippedInvalid=0, batches=0;
 const batchSize = DATASET === "admin1" ? 25 : 100;
