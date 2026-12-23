@@ -35,7 +35,8 @@ jobs:
           }
           if (!worker.includes('new URL(listing.website)')) throw new Error('Website host normalization is missing');
           if (!worker.includes('enqueueHiveSiteCycle(env)')) throw new Error('Website scheduler is not connected');
-          if (!worker.includes('const HIVE_BATCH_SIZE = 15;')) throw new Error('Scheduler batch capacity does not cover core, geo and website queues');
+          if (!worker.includes('const HIVE_BATCH_SIZE = 20;')) throw new Error('Scheduler batch capacity must remain capped at 20 tasks per minute.');
+          if (!worker.includes('const batchLimit = (remaining?.count || 0) > 0 ? 15 : 5;')) throw new Error('Initial quality scan must accelerate to 15 checks per minute, then return to five.');
           if (!worker.includes('/api/admin/hive/sites/status')) throw new Error('Admin status endpoint is missing');
           if (!worker.includes('/api/admin/hive/domains/import') || !worker.includes('/api/admin/hive/domains/status')) throw new Error('Global domain candidate registry endpoints are missing');
           if (!worker.includes('Domains are discovery candidates only')) throw new Error('Candidate-only safety boundary is missing');
