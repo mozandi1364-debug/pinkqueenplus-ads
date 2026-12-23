@@ -1,0 +1,32 @@
+name: AI Quality Micro-Agent Validation
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "migrations/20261223_hive_ai_quality_agents.sql"
+      - ".github/workflows/ai-quality-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "worker.js"
+      - "migrations/20261223_hive_ai_quality_agents.sql"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Worker syntax
+        run: node --check worker.js
+      - name: Validate micro-agent registry and safeguards
+        shell: bash
+        run: |
+          grep -q "CREATE TABLE IF NOT EXISTS pp_hive_ai_quality_agents" migrations/20261223_hive_ai_quality_agents.sql
+          grep -q "CROSS JOIN factors" migrations/20261223_hive_ai_quality_agents.sql
+          grep -q "ai_quality_factor_scan" worker.js
+          grep -q "/api/admin/hive/quality/status" worker.js
+          grep -q "Five bounded micro-agent checks are queued per minute" worker.js
+          grep -q "Code changes require tests and a reviewed pull request" worker.js
+          ! grep -q "3d-hero-reference" worker.js
