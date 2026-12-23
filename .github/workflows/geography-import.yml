@@ -1,5 +1,11 @@
 name: Import verified geographic units
 on:
+  push:
+    branches: [main]
+    paths:
+      - "worker.js"
+      - "scripts/import-geonames.mjs"
+      - ".github/workflows/geography-import.yml"
   workflow_dispatch:
     inputs:
       dataset:
@@ -19,6 +25,9 @@ on:
         default: "30000"
 permissions:
   contents: read
+concurrency:
+  group: geonames-import
+  cancel-in-progress: true
 jobs:
   import:
     runs-on: ubuntu-latest
@@ -32,7 +41,8 @@ jobs:
         run: |
           mkdir -p data
           curl -fsSL https://download.geonames.org/export/dump/admin1CodesASCII.txt -o data/admin1CodesASCII.txt
-          if [ "${{ inputs.dataset }}" = "admin2" ]; then
+          DATASET="${{ inputs.dataset || 'admin2' }}"
+          if [ "$DATASET" = "admin2" ]; then
             curl -fsSL https://download.geonames.org/export/dump/admin2Codes.txt -o data/admin2Codes.txt
           else
             curl -fsSL https://download.geonames.org/export/dump/cities5000.zip -o /tmp/cities5000.zip
@@ -43,7 +53,7 @@ jobs:
         env:
           HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
-          GEO_DATASET: ${{ inputs.dataset }}
-          GEO_START_ROW: ${{ inputs.start_row }}
-          GEO_MAX_ROWS: ${{ inputs.max_rows }}
+          GEO_DATASET: ${{ inputs.dataset || 'admin2' }}
+          GEO_START_ROW: ${{ inputs.start_row || '0' }}
+          GEO_MAX_ROWS: ${{ inputs.max_rows || '30000' }}
         run: node scripts/import-geonames.mjs
