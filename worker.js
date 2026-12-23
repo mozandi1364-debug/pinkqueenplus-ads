@@ -854,6 +854,7 @@ export default {
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
       const status = error && error.message === "JSON_REQUIRED" ? 415 : 500;
+      console.error("API_REQUEST_FAILED", JSON.stringify({ path, error: String(error?.message || error || "unknown").slice(0,240) }));
       return response(request, { error: status === 415 ? "Content-Type must be application/json." : "Request failed." }, status);
     }
   }
