@@ -31,4 +31,8 @@ jobs:
           grep -q 'writeMode:"batched"' worker.js
           grep -q 'hive_geo_import' worker.js
           grep -q 'GeoNames' scripts/import-geonames.mjs
+          grep -q 'level:"admin1"' scripts/import-geonames.mjs
+          grep -q 'geonames-admin1:' scripts/import-geonames.mjs
+          grep -q 'startsWith("admin2:")' worker.js
+          grep -q '"admin1","admin2","region"' worker.js
           ! grep -qiE 'crawl|scrape|outreach|send email' scripts/import-geonames.mjs
