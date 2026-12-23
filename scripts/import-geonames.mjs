@@ -11,7 +11,7 @@ const MAX = Number(process.env.GEO_MAX_ROWS || 1000);
 const AUTO_BATCH = process.env.GEO_AUTO_BATCH === "1";
 if (!KEY) throw new Error("Missing HIVE_ADMIN_KEY repository secret");
 if (!["admin1","admin2","cities5000"].includes(DATASET)) throw new Error("GEO_DATASET must be admin1, admin2 or cities5000");
-if (!Number.isInteger(START) || START < 0 || !Number.isInteger(MAX) || MAX < 1) throw new Error("GEO_START_ROW and GEO_MAX_ROWS must be non-negative/positive integers");
+if (!Number.isInteger(START) || START < 0 || !Number.isInteger(MAX) || MAX < 1 || MAX > 3000) throw new Error("GEO_START_ROW must be non-negative and GEO_MAX_ROWS must be an integer from 1 to 3000.");
 
 const admin1Lines = fs.readFileSync("data/admin1CodesASCII.txt","utf8").split(/\r?\n/).filter(Boolean);
 const admin1Names = new Map();
