@@ -666,6 +666,7 @@ export default {
       }
       if (path === "/api/admin/hive/domains/import" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        try {
         const body = await jsonBody(request);
         if (!Array.isArray(body.domains) || body.domains.length < 1 || body.domains.length > 250) return response(request, { error: "Provide between 1 and 250 domain records per batch." }, 400);
         const listId = typeof body.listId === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(body.listId) ? body.listId : null;
@@ -838,6 +839,11 @@ export default {
           }
         }
         return response(request,{success:true,unitsInserted:inserted,agentsRegistered,skipped,skippedParent,skippedInvalid,skippedExisting,maximumBatch:100,parentCacheEntries:parentCache.size,writeMode:"batched"});
+        } catch (error) {
+          const detail = String(error?.message || error || "unknown geography handler error").slice(0,240);
+          console.error("GEO_IMPORT_HANDLER_FAILED", JSON.stringify({ detail }));
+          return response(request,{error:"GEO_IMPORT_HANDLER_FAILED",detail},500);
+        }
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
