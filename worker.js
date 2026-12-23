@@ -684,20 +684,17 @@ export default {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
         if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
-        const allowed = new Set(["admin2","region","district","city","neighborhood"]);
+        const allowed = new Set(["admin1","admin2","region","district","city","neighborhood"]);
         const normalizeGeoName = value => String(value||"").toLowerCase()
           .replace(/[äæ]/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
           .replace(/ø/g,"o").replace(/å/g,"a").replace(/ł/g,"l").replace(/ı/g,"i")
           .normalize("NFKD").replace(/\p{M}/gu,"").replace(/&/g," and ")
           .replace(/[^a-z0-9]+/g," ").trim();
         const parentCache = new Map();
-        const statements = [];
-        const statementKinds = [];
-        let inserted=0,agentsRegistered=0,skipped=0,skippedParent=0,skippedInvalid=0;
-        for (const item of body.units) {
-          if (!item || !allowed.has(item.level) || !validText(item.name,160) || !/^[A-Z]{2}$/.test(item.countryCode||"") || !validText(item.source,80) || !validText(item.sourceRef,160)) { skipped++; skippedInvalid++; continue; }
-          if (!parentCache.has(item.countryCode)) {
-            const rows = await env.DB.prepare("SELECT geo_id,name,country_code,metadata_json FROM pp_hive_geo_units WHERE level='admin1' AND country_code=? AND active=1").bind(item.countryCode).all();
+        const loadParents = async (countryCode, level) => {
+          const key = countryCode + ":" + level;
+          if (!parentCache.has(key)) {
+            const rows = await env.DB.prepare("SELECT geo_id,name,country_code,metadata_json FROM pp_hive_geo_units WHERE level=? AND country_code=? AND active=1").bind(level,countryCode).all();
             const byId = new Map(), byName = new Map();
             for (const row of rows.results || []) {
               byId.set(row.geo_id,row);
@@ -710,19 +707,46 @@ export default {
                 byName.get(normalized).push(row);
               }
             }
-            parentCache.set(item.countryCode,{byId,byName});
+            parentCache.set(key,{byId,byName});
           }
-          const parents = parentCache.get(item.countryCode);
+          return parentCache.get(key);
+        };
+        const uniqueNameMatch = (parents, name) => {
+          const matches = parents.byName.get(normalizeGeoName(name)) || [];
+          const unique = [...new Map(matches.map(row=>[row.geo_id,row])).values()];
+          return unique.length===1 ? unique[0] : null;
+        };
+        const statements = [];
+        const statementKinds = [];
+        const pendingAdmin1Names = new Set();
+        let inserted=0,agentsRegistered=0,skipped=0,skippedParent=0,skippedInvalid=0,skippedExisting=0;
+        for (const item of body.units) {
+          if (!item || !allowed.has(item.level) || !validText(item.name,160) || !/^[A-Z]{2}$/.test(item.countryCode||"") || !validText(item.source,80) || !validText(item.sourceRef,160)) { skipped++; skippedInvalid++; continue; }
+          const countryCode = item.countryCode;
           const parentGeoIdCandidate = validText(item.parentGeoId,180) ? item.parentGeoId.trim() : "";
-          let parent = parentGeoIdCandidate ? parents.byId.get(parentGeoIdCandidate) : null;
-          if (!parent && validText(item.parentName,160)) {
-            const matches = parents.byName.get(normalizeGeoName(item.parentName)) || [];
-            const unique = [...new Map(matches.map(row=>[row.geo_id,row])).values()];
-            if (unique.length===1) parent=unique[0];
+          let parent = null;
+          if (item.level === "admin1") {
+            const existing = await loadParents(countryCode,"admin1");
+            const normalizedName = normalizeGeoName(item.name);
+            if ((existing.byName.get(normalizedName)||[]).length || pendingAdmin1Names.has(countryCode+":"+normalizedName)) { skippedExisting++; continue; }
+            const countries = await loadParents(countryCode,"country");
+            parent = countries.byId.get(parentGeoIdCandidate) || countries.byId.get("country:"+countryCode);
+            pendingAdmin1Names.add(countryCode+":"+normalizedName);
+          } else if (item.level === "city" && parentGeoIdCandidate.startsWith("admin2:")) {
+            const admin2Parents = await loadParents(countryCode,"admin2");
+            parent = admin2Parents.byId.get(parentGeoIdCandidate) || null;
+            if (!parent && validText(item.parentName,160)) {
+              const admin1Parents = await loadParents(countryCode,"admin1");
+              parent = uniqueNameMatch(admin1Parents,item.parentName);
+            }
+          } else {
+            const admin1Parents = await loadParents(countryCode,"admin1");
+            parent = admin1Parents.byId.get(parentGeoIdCandidate) || null;
+            if (!parent && validText(item.parentName,160)) parent = uniqueNameMatch(admin1Parents,item.parentName);
           }
-          if (!parent || parent.country_code!==item.countryCode) { skipped++; skippedParent++; continue; }
+          if (!parent || parent.country_code!==countryCode) { skipped++; skippedParent++; continue; }
           const geoId = item.geoId && validText(item.geoId,180) ? item.geoId.trim() : item.level+":"+item.sourceRef.trim();
-          statements.push(env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_units(geo_id,level,name,country_code,parent_geo_id,source,source_ref,metadata_json) VALUES(?,?,?,?,?,?,?,?)").bind(geoId,item.level,item.name.trim(),item.countryCode,parent.geo_id,item.source.trim(),item.sourceRef.trim(),JSON.stringify(item.metadata||{})));
+          statements.push(env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_units(geo_id,level,name,country_code,parent_geo_id,source,source_ref,metadata_json) VALUES(?,?,?,?,?,?,?,?)").bind(geoId,item.level,item.name.trim(),countryCode,parent.geo_id,item.source.trim(),item.sourceRef.trim(),JSON.stringify(item.metadata||{})));
           statementKinds.push("unit");
           statements.push(env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_agents(agent_id,geo_id,status,next_run) VALUES(?,?,'active',?)").bind("geo-agent:"+geoId,geoId,Math.floor(Date.now()/1000)));
           statementKinds.push("agent");
@@ -736,7 +760,7 @@ export default {
             }
           }
         }
-        return response(request,{success:true,unitsInserted:inserted,agentsRegistered,skipped,skippedParent,skippedInvalid,maximumBatch:100,parentCacheCountries:parentCache.size,writeMode:"batched"});
+        return response(request,{success:true,unitsInserted:inserted,agentsRegistered,skipped,skippedParent,skippedInvalid,skippedExisting,maximumBatch:100,parentCacheEntries:parentCache.size,writeMode:"batched"});
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
