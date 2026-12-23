@@ -23,3 +23,8 @@ jobs:
           grep -q 'normalizeGeoName' worker.js
           grep -q 'skippedParent' worker.js
           grep -q 'admin1CodesASCII.txt' .github/workflows/geography-import.yml
+          grep -q 'GEO_AUTO_BATCH' scripts/import-geonames.mjs
+          grep -q 'GEO_MAX_ROWS: "3000"' .github/workflows/geography-import.yml
+          grep -q 'GEO_MAX_ROWS: "1000"' .github/workflows/geography-import.yml
+          grep -q 'cancel-in-progress: false' .github/workflows/geography-import.yml
+          ! grep -q 'Import first 30,000' .github/workflows/geography-import.yml
