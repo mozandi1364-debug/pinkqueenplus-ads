@@ -37,4 +37,6 @@ jobs:
           grep -q "Code changes require tests and a reviewed pull request" worker.js
           grep -Fq 'replace(/\.$/, "")' worker.js
           grep -Fq ')?\.)+[a-z]{2,63}' worker.js
+          grep -Fq 'isDomainImport ? 100 : 20' worker.js
+          grep -Fq '"hive_domain_import"' worker.js
           ! grep -q "3d-hero-reference" worker.js
