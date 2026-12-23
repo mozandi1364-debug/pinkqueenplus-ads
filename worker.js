@@ -695,8 +695,8 @@ export default {
         return response(request, { system: "PinkQueenPlus Global Domain Discovery", totals, byStatus: byStatus.results, topCandidates: latest.results, note: "Candidate domains are not verified reachable websites and do not receive active agents until separately reviewed and opted in." });
       }
       if (path === "/api/admin/hive/quality/evidence" && request.method === "POST") {
-        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         try {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
         if (!Array.isArray(body.results) || body.results.length < 1 || body.results.length > 50) return response(request, { error: "Provide 1 to 50 factor evidence results." }, 400);
         const allowedStatuses = new Set(["pass","needs_attention","observed","needs_external_probe"]);
@@ -762,8 +762,8 @@ export default {
         return response(request,{system:"PinkQueenPlus Geographic Hive",units:units.results,agents:agents.results,recent:recent.results,logicalAgentCount:total?.count||0,note:"Country and ISO first-level subdivisions are seeded. Finer units are created only from verifiable geographic datasets."});
       }
       if (path === "/api/admin/hive/geography/units" && request.method === "POST") {
-        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         try {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
         if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
         const allowed = new Set(["admin1","admin2","region","district","city","neighborhood"]);
