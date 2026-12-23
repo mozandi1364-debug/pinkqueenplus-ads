@@ -166,7 +166,7 @@ const factors = [
 ];
 
 console.log(JSON.stringify({ url, results, failures, factors }, null, 2));
-if (adminKey) {
+if (adminKey && adminKey !== "skip") {
   const response = await fetch(api + "/api/admin/hive/quality/evidence", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
