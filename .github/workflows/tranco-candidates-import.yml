@@ -1,0 +1,48 @@
+name: Import Tranco Global Domain Candidates
+on:
+  pull_request:
+    paths:
+      - "scripts/import-tranco-candidates.mjs"
+      - ".github/workflows/tranco-candidates-import.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/import-tranco-candidates.mjs"
+      - ".github/workflows/tranco-candidates-import.yml"
+  workflow_dispatch:
+    inputs:
+      max_domains:
+        description: "Number of top-ranked domains to register as candidates (1–1000000)"
+        required: true
+        default: "10000"
+permissions:
+  contents: read
+concurrency:
+  group: tranco-candidate-import
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check importer syntax
+        run: node --check scripts/import-tranco-candidates.mjs
+  import:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Import top Tranco domains as candidates only
+        env:
+          HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
+          HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
+          HIVE_MAX_DOMAINS: ${{ inputs.max_domains || '10000' }}
+        run: node scripts/import-tranco-candidates.mjs
