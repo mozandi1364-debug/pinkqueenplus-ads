@@ -113,9 +113,44 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
     } else if (agent.factor_key === "feedback_loop") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS reviews FROM pp_campaign_reviews").first(); const y = await env.DB.prepare("SELECT COUNT(*) AS campaignsWithFeedback FROM pp_campaigns WHERE advertiser_feedback IS NOT NULL OR publisher_report IS NOT NULL").first(); evidence = { reviews: x?.reviews || 0, campaignsWithFeedback: y?.campaignsWithFeedback || 0 }; status = (x?.reviews || 0) + (y?.campaignsWithFeedback || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Collect feedback only after genuine campaign interactions; never manufacture ratings or testimonials.";
     } else {
+      const externalChecks = {
+        authorization_boundaries: ["Attempt cross-account and unauthenticated access against every admin and user endpoint; verify 401/403 responses and no data leakage.", "Run an API authorization matrix for guest, advertiser, publisher, both-role and admin accounts."],
+        input_validation: ["Fuzz every public and admin input with oversized, malformed, Unicode, HTML and SQL-like payloads; verify schema rejection and safe errors.", "Run property-based tests for all JSON request validators and upload limits."],
+        output_validation: ["Inspect all API and UI outputs for unsafe HTML, unescaped user content and sensitive-field leakage; run XSS regression tests.", "Verify response schemas and redact secrets from every public error path."],
+        alerting: ["Trigger controlled API, queue and Worker failures and verify an alert reaches an owner with a traceable incident identifier.", "Verify alert routing, deduplication, escalation and recovery notifications."],
+        latency: ["Run repeated production-like p50/p95/p99 latency measurements from multiple regions under documented load.", "Measure browser Core Web Vitals with repeated mobile and desktop runs; do not infer SLA from one smoke test."],
+        throughput: ["Run a bounded load test with documented concurrency and request mix; record saturation, error rate and D1 consumption.", "Verify rate limiting and graceful degradation under expected peak load."],
+        caching: ["Inspect Cache-Control, CDN cache keys, invalidation and authenticated-response isolation for every cacheable route.", "Test stale content behavior after listing updates and confirm private responses are never shared."],
+        keyboard_access: ["Complete all advertiser and publisher journeys using keyboard only; verify visible focus, logical order, skip links, dialogs and escape behavior.", "Record a manual WCAG 2.2 AA keyboard review."],
+        screen_reader: ["Test full registration, listing, search and reporting journeys with NVDA and VoiceOver; verify names, roles, states and announcements.", "Have a human accessibility reviewer inspect dynamic loading and error messages."],
+        color_contrast: ["Measure text, controls, focus rings, hover states, gradients and image overlays against WCAG AA ratios.", "Manually review contrast in all themes and responsive breakpoints."],
+        navigation_clarity: ["Run task-based usability tests with first-time advertisers and publishers; measure whether each can find the correct first action.", "Verify all navigation links, breadcrumbs, current-page state and meaningful link names."],
+        onboarding_completion: ["Complete advertiser and publisher onboarding with fresh non-admin accounts and measure drop-off at each step.", "Verify both-role users can switch tasks without losing progress."],
+        form_friction: ["Submit every form with valid, invalid, missing, duplicate and boundary values on mobile and desktop.", "Measure completion and error recovery with real test accounts; ensure field errors are associated accessibly."],
+        search_quality: ["Create a labelled test set of publisher listings and verify search relevance, empty states, typo handling and result stability.", "Compare search results against human-rated expected matches."],
+        filter_quality: ["Test every filter independently and in combinations; verify result counts, reset behavior and URL/state consistency.", "Check that filtering never exposes pending, rejected or expired listings."],
+        localization_accuracy: ["Have native speakers review critical advertiser/publisher journeys, dates, currencies, pluralization and legal copy in each claimed language.", "Verify locale negotiation and fallback behavior with browser language settings."],
+        content_accuracy: ["Fact-check every public product claim, pricing statement, limitation and help article against the live implementation.", "Remove unverified performance promises, fabricated metrics and stale instructions."],
+        trust_signals: ["Verify every trust badge, metric, verification label and testimonial against source evidence and an accountable owner.", "Test report, appeal and moderation transparency with real cases."],
+        fraud_detection: ["Run a controlled abuse test set for duplicate listings, impersonation, link abuse and manipulated self-reported metrics.", "Review false-positive/false-negative rates with human moderators; do not auto-ban on unverified signals."],
+        privacy_controls: ["Test account data export, deletion, session revocation and access boundaries with dedicated test accounts.", "Complete a privacy threat model and verify that precise location and sensitive attributes are not collected unnecessarily."],
+        data_minimization: ["Trace personal data from forms through Worker, D1, logs and analytics; remove fields without a documented purpose.", "Verify public API responses never expose private account or moderation data."],
+        consent_management: ["Test consent capture, withdrawal and downstream preference enforcement for each optional analytics or marketing integration.", "Verify no non-essential tracking occurs before valid consent where legally required."],
+        retention_policy: ["Verify documented retention periods against actual D1 rows, logs, backups and deletion jobs.", "Test deletion and expiry with seeded records and retain only legally required audit evidence."],
+        backup_recovery: ["Perform a documented restore drill from a recent backup into an isolated environment and compare row counts and integrity.", "Record recovery time and recovery point against a defined objective."],
+        deployment_rollback: ["Deploy a known test release, verify health checks, then roll back to the prior version and confirm data compatibility.", "Document rollback owner, trigger and recovery verification."],
+        cost_controls: ["Measure Worker requests, D1 reads/writes, scheduled executions and third-party usage against free-plan quotas.", "Test hard limits and safe degradation before any paid resource can incur charges."],
+        localization_accuracy: ["Have native speakers review critical advertiser/publisher journeys, dates, currencies, pluralization and legal copy in each claimed language.", "Verify locale negotiation and fallback behavior with browser language settings."],
+        seo_metadata: ["Validate title, description, canonical, robots, sitemap and social metadata for all public routes, not only the homepage.", "Check duplicate URL variants and rendered metadata after client-side navigation."],
+        structured_data: ["Validate JSON-LD with Google's Rich Results Test and Schema.org validator; ensure every claim matches visible page content.", "Do not add ratings, reviews, offers or inventory counts without real supporting data."],
+        canonical_sitemap: ["Fetch robots.txt and sitemap.xml; verify every canonical URL is indexable, returns 200 and is present exactly once.", "Check redirects, trailing-slash variants and noindex/disallow conflicts."],
+        asset_optimization: ["Measure image/font/script transfer sizes, responsive sources, compression, caching and Core Web Vitals across representative devices.", "Verify lazy loading does not hide above-the-fold content or delay primary interactions."],
+        regression_testing: ["Run the full automated suite after every production change and add a regression test for each verified defect.", "Include API, browser, migration and role-based acceptance coverage."]
+      };
+      const contract = externalChecks[agent.factor_key];
       status = "needs_external_probe";
-      evidence = { sourceChecked: "D1 production evidence", limitation: "This factor cannot be reliably established from database rows alone.", requiredValidation: "Run the named browser, API, security, accessibility, localization or human-review test for this factor." };
-      recommendation = "This check is not complete. Gather the factor-specific external evidence and a reproducible test before marking it pass.";
+      evidence = { sourceChecked: "D1 production evidence", limitation: "Database evidence alone cannot establish this factor.", requiredValidation: contract?.[0] || "Perform a factor-specific test against the live site and document reproducible evidence.", followUpValidation: contract?.[1] || null };
+      recommendation = contract?.[0] || "This factor remains blocked pending external evidence; do not mark it pass from database metadata alone.";
     }
     const result = { check: "ai_quality_factor_scan", agentId: agent.agent_id, scope: agent.scope_key, factor: agent.factor_key, title: agent.title, status, evidence, recommendation, automationBoundary: "This micro-agent audits and recommends. Code changes require tests and a reviewed pull request; no production mutation is performed by this check." };
     await env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET last_run=?,next_run=?,last_result_json=?,last_status=?,updated_at=CURRENT_TIMESTAMP WHERE agent_id=?").bind(Math.floor(Date.now()/1000),Math.floor(Date.now()/1000)+86400,JSON.stringify(result),status,agent.agent_id).run();
@@ -653,6 +688,31 @@ export default {
         const byStatus = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_domain_candidates GROUP BY status ORDER BY status").all();
         const latest = await env.DB.prepare("SELECT domain,rank,list_id,status,last_seen FROM pp_hive_domain_candidates ORDER BY rank ASC LIMIT 20").all();
         return response(request, { system: "PinkQueenPlus Global Domain Discovery", totals, byStatus: byStatus.results, topCandidates: latest.results, note: "Candidate domains are not verified reachable websites and do not receive active agents until separately reviewed and opted in." });
+      }
+      if (path === "/api/admin/hive/quality/evidence" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!Array.isArray(body.results) || body.results.length < 1 || body.results.length > 50) return response(request, { error: "Provide 1 to 50 factor evidence results." }, 400);
+        const allowedStatuses = new Set(["pass","needs_attention","observed","needs_external_probe"]);
+        const factors = await env.DB.prepare("SELECT DISTINCT factor_key FROM pp_hive_ai_quality_agents").all();
+        const allowedFactors = new Set((factors.results || []).map(x => x.factor_key));
+        const statements = [];
+        const now = Math.floor(Date.now()/1000);
+        const seen = new Set();
+        for (const item of body.results) {
+          const factor = String(item?.factor || "");
+          const status = String(item?.status || "");
+          const recommendation = String(item?.recommendation || "");
+          if (!allowedFactors.has(factor) || !allowedStatuses.has(status) || !recommendation || seen.has(factor)) return response(request, { error: "Invalid or duplicate factor evidence item.", factor }, 400);
+          seen.add(factor);
+          const evidence = JSON.stringify({ ...(item.evidence && typeof item.evidence === "object" ? item.evidence : {}), source: "production-browser-audit", checkedAt: new Date().toISOString(), limitations: item.limitations || [] });
+          statements.push(env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET last_run=?,next_run=?,last_result_json=?,last_status=?,updated_at=CURRENT_TIMESTAMP WHERE factor_key=? AND status='active'").bind(now,now+86400,JSON.stringify({check:"browser_quality_evidence",factor,status,evidence:JSON.parse(evidence),recommendation}),status,factor));
+          if (status === "needs_attention") {
+            statements.push(env.DB.prepare("INSERT INTO pp_hive_ai_quality_findings(finding_id,agent_id,severity,status,evidence_json,recommendation) SELECT ?,agent_id,CASE WHEN priority>=95 THEN 'high' WHEN priority>=80 THEN 'medium' ELSE 'low' END,'open',?,? FROM pp_hive_ai_quality_agents a WHERE factor_key=? AND status='active' AND NOT EXISTS (SELECT 1 FROM pp_hive_ai_quality_findings f WHERE f.agent_id=a.agent_id AND f.status='open' AND f.recommendation=?)").bind(R(16),evidence,recommendation,factor,recommendation));
+          }
+        }
+        if (statements.length) await env.DB.batch(statements);
+        return response(request,{success:true,updatedFactors:[...seen],scopedAgentsUpdated:seen.size*20,source:"production-browser-audit"});
       }
       if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);

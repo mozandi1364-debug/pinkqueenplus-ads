@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: browser-quality-smoke
+  group: browser-quality-smoke-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   browser-smoke:
@@ -33,9 +33,11 @@ jobs:
       - name: Install Playwright
         run: |
           npm init -y
-          npm install --no-save playwright
+          npm install --no-save playwright axe-core
           npx playwright install --with-deps chromium
       - name: Test production homepage on mobile and desktop
         env:
           SMOKE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+          HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
+          HIVE_ADMIN_KEY: ${{ github.event_name == 'pull_request' && 'skip' || secrets.HIVE_ADMIN_KEY }}
         run: node scripts/browser-quality-smoke.mjs
