@@ -24,6 +24,7 @@ jobs:
           import fs from 'node:fs';
           const worker = fs.readFileSync('worker.js', 'utf8');
           const sql = fs.readFileSync('migrations/20261223_hive_website_agents.sql', 'utf8');
+          const domainSql = fs.readFileSync('migrations/20261223_hive_global_domain_candidates.sql', 'utf8');
           for (const token of ['pp_hive_site_agents','site_key','site_needs_scan']) {
             if (!sql.includes(token) && !worker.includes(token)) throw new Error('Missing component: ' + token);
           }
@@ -35,5 +36,8 @@ jobs:
           if (!worker.includes('enqueueHiveSiteCycle(env)')) throw new Error('Website scheduler is not connected');
           if (!worker.includes('const HIVE_BATCH_SIZE = 15;')) throw new Error('Scheduler batch capacity does not cover core, geo and website queues');
           if (!worker.includes('/api/admin/hive/sites/status')) throw new Error('Admin status endpoint is missing');\n          if (!worker.includes('/api/admin/hive/domains/import') || !worker.includes('/api/admin/hive/domains/status')) throw new Error('Global domain candidate registry endpoints are missing');\n          if (!worker.includes('Domains are discovery candidates only')) throw new Error('Candidate-only safety boundary is missing');
-          console.log('Website intelligence schema, safeguards and scheduler checks passed.');
+          for (const token of ['pp_hive_domain_candidates','status','list_id']) if (!domainSql.includes(token)) throw new Error('Missing global candidate schema token: ' + token);
+          if (!worker.includes('body.domains.length > 250')) throw new Error('Domain import batch limit is missing');
+          if (!worker.includes('candidate domains are not verified reachable websites') && !worker.includes('Candidate domains are not verified reachable websites')) throw new Error('Candidate-only status explanation is missing');
+          console.log('Website intelligence and global domain candidate checks passed.');
           NODE
