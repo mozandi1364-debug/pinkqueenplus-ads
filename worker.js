@@ -666,7 +666,6 @@ export default {
       }
       if (path === "/api/admin/hive/domains/import" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
-        try {
         const body = await jsonBody(request);
         if (!Array.isArray(body.domains) || body.domains.length < 1 || body.domains.length > 250) return response(request, { error: "Provide between 1 and 250 domain records per batch." }, 400);
         const listId = typeof body.listId === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(body.listId) ? body.listId : null;
@@ -692,6 +691,7 @@ export default {
       }
       if (path === "/api/admin/hive/quality/evidence" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        try {
         const body = await jsonBody(request);
         if (!Array.isArray(body.results) || body.results.length < 1 || body.results.length > 50) return response(request, { error: "Provide 1 to 50 factor evidence results." }, 400);
         const allowedStatuses = new Set(["pass","needs_attention","observed","needs_external_probe"]);
@@ -724,6 +724,11 @@ export default {
           }
         }
         return response(request,{success:true,updatedFactors:[...seen],scopedAgentsUpdated:seen.size*20,statements:statements.length,source:"production-browser-audit"});
+        } catch (error) {
+          const detail = String(error?.message || error || "unknown quality evidence handler error").slice(0,240);
+          console.error("QUALITY_EVIDENCE_HANDLER_FAILED", JSON.stringify({ detail }));
+          return response(request,{error:"QUALITY_EVIDENCE_HANDLER_FAILED",detail},500);
+        }
       }
       if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
@@ -753,6 +758,7 @@ export default {
       }
       if (path === "/api/admin/hive/geography/units" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        try {
         const body = await jsonBody(request);
         if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
         const allowed = new Set(["admin1","admin2","region","district","city","neighborhood"]);
