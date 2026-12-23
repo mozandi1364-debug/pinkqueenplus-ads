@@ -44,7 +44,7 @@ async function jsonBody(request) {
   return request.json();
 }
 
-const HIVE_BATCH_SIZE = 15;
+const HIVE_BATCH_SIZE = 20;
 const HIVE_LEASE_SECONDS = 120;
 const HIVE_LOGICAL_CAPACITY = 1000000;
 
@@ -71,6 +71,26 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
     return { check: kind, status: "ok", pendingListings: listings?.count || 0, openReports: reports?.count || 0, recommendation: "Human moderation remains required; agents must not approve or reject listings." };
   }
 
+
+  if (kind === "ai_quality_factor_scan") {
+    const agent = await env.DB.prepare("SELECT agent_id,scope_key,factor_key,title,check_mode,priority FROM pp_hive_ai_quality_agents WHERE agent_id=? AND status='active'").bind(siteKey).first();
+    if (!agent) throw new Error("AI_QUALITY_AGENT_NOT_FOUND");
+    let evidence = null, status = "needs_code_review", recommendation = "Collect direct evidence from the production site and add a regression test before changing code.";
+    if (agent.factor_key === "api_health") {
+      const x = await env.DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%'").first(); evidence = { applicationTables: x?.n || 0 }; status = (x?.n || 0) >= 10 ? "pass" : "needs_attention"; recommendation = status === "pass" ? "Core application tables are present." : "Inspect missing application tables and migrations.";
+    } else if (agent.factor_key === "publisher_supply") {
+      const x = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings").first(); evidence = { total: x?.total || 0, active: x?.active || 0 }; status = (x?.active || 0) > 0 ? "pass" : "needs_attention"; recommendation = status === "pass" ? "Review listing quality and geographic coverage." : "Acquire genuine publisher listings; never fabricate inventory.";
+    } else if (agent.factor_key === "authentication_sessions") {
+      const x = await env.DB.prepare("SELECT COUNT(*) AS active FROM pp_sessions WHERE expires_at>datetime('now')").first(); evidence = { activeSessions: x?.active || 0 }; status = "observed"; recommendation = "Verify expiry, revocation, secure token storage and account recovery with automated tests.";
+    } else if (agent.factor_key === "moderation_queue") {
+      const x = await env.DB.prepare("SELECT COUNT(*) AS pending FROM pp_listings WHERE status='pending'").first(); evidence = { pendingListings: x?.pending || 0 }; status = "observed"; recommendation = "Keep human approval for listing publication and measure moderation response time.";
+    } else if (agent.factor_key === "task_queue_health") {
+      const x = await env.DB.prepare("SELECT status,COUNT(*) AS n FROM pp_hive_tasks GROUP BY status").all(); evidence = { taskStatuses: x.results || [] }; status = "observed"; recommendation = "Alert on stale running tasks, retry storms and growing queued-task age.";
+    }
+    const result = { check: "ai_quality_factor_scan", agentId: agent.agent_id, scope: agent.scope_key, factor: agent.factor_key, title: agent.title, status, evidence, recommendation, automationBoundary: "This micro-agent audits and recommends. Code changes require tests and a reviewed pull request; no production mutation is performed by this check." };
+    await env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET last_run=?,next_run=?,last_result_json=?,last_status=?,updated_at=CURRENT_TIMESTAMP WHERE agent_id=?").bind(Math.floor(Date.now()/1000),Math.floor(Date.now()/1000)+86400,JSON.stringify(result),status,agent.agent_id).run();
+    return result;
+  }
 
   if (kind === "site_needs_scan") {
     if (!siteKey) throw new Error("SITE_KEY_REQUIRED");
@@ -148,6 +168,7 @@ async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
       await env.DB.prepare("UPDATE pp_hive_tasks SET status='done',result_json=?,locked_until=NULL,completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='running'").bind(JSON.stringify(result), task.task_id).run();
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.completed",JSON.stringify(result)).run();
       if (task.geo_id) await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='active',last_run=?,next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=?").bind(now,now+86400,task.geo_id).run();
+      if (task.agent_kind === "ai_quality_factor_scan" && task.site_key) await env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET status='active' WHERE agent_id=?").bind(task.site_key).run();
       completed++;
     } catch (error) {
       const terminal = task.attempts + 1 >= task.max_attempts;
@@ -155,6 +176,7 @@ async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.retry",JSON.stringify({ terminal, message: "Agent check failed; details withheld from public response." })).run();
       if (task.geo_id) await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=?").bind(now+3600,task.geo_id).run();
       if (task.site_key) await env.DB.prepare("UPDATE pp_hive_site_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE site_key=?").bind(now+3600,task.site_key).run();
+      if (task.agent_kind === "ai_quality_factor_scan" && task.site_key) await env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE agent_id=?").bind(now+3600,task.site_key).run();
       failed++;
     }
   }
@@ -211,6 +233,16 @@ async function enqueueHiveSiteCycle(env) {
   }
 }
 
+async function enqueueHiveQualityCycle(env) {
+  const now = Math.floor(Date.now()/1000);
+  const due = await env.DB.prepare("SELECT agent_id FROM pp_hive_ai_quality_agents WHERE status='active' AND next_run<=? ORDER BY priority DESC,next_run ASC,agent_id ASC LIMIT 5").bind(now).all();
+  for (const agent of due.results || []) {
+    const taskId = "quality-" + agent.agent_id + "-" + Math.floor(now/60);
+    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind(taskId,"hive-ai-quality-v1","ai_quality_factor_scan",agent.agent_id,90,now).run();
+    await env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET next_run=? WHERE agent_id=? AND status='active'").bind(now+86400,agent.agent_id).run();
+  }
+}
+
 async function enqueueHiveGeoCycle(env) {
   const now = Math.floor(Date.now()/1000);
   const due = await env.DB.prepare("SELECT agent_id,geo_id FROM pp_hive_geo_agents WHERE status='active' AND next_run<=? ORDER BY next_run ASC,agent_id ASC LIMIT 5").bind(now).all();
@@ -229,7 +261,7 @@ async function hiveAdminAuthorized(request, env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    try { await enqueueHiveCycle(env); await enqueueHiveGeoCycle(env); await enqueueHiveSiteCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
+    try { await enqueueHiveCycle(env); await enqueueHiveGeoCycle(env); await enqueueHiveSiteCycle(env); await enqueueHiveQualityCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -549,6 +581,7 @@ export default {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         await enqueueHiveGeoCycle(env);
         await enqueueHiveSiteCycle(env);
+        await enqueueHiveQualityCycle(env);
         return response(request, { success: true, run: await runHiveBatch(env, HIVE_BATCH_SIZE) });
       }
       if (path === "/api/admin/hive/domains/import" && request.method === "POST") {
@@ -575,6 +608,14 @@ export default {
         const byStatus = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_domain_candidates GROUP BY status ORDER BY status").all();
         const latest = await env.DB.prepare("SELECT domain,rank,list_id,status,last_seen FROM pp_hive_domain_candidates ORDER BY rank ASC LIMIT 20").all();
         return response(request, { system: "PinkQueenPlus Global Domain Discovery", totals, byStatus: byStatus.results, topCandidates: latest.results, note: "Candidate domains are not verified reachable websites and do not receive active agents until separately reviewed and opted in." });
+      }
+      if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const totals = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_hive_ai_quality_agents").first();
+        const statuses = await env.DB.prepare("SELECT last_status,COUNT(*) AS count FROM pp_hive_ai_quality_agents GROUP BY last_status").all();
+        const tasks = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_tasks WHERE agent_kind='ai_quality_factor_scan' GROUP BY status").all();
+        const recent = await env.DB.prepare("SELECT agent_id,scope_key,factor_key,last_status,last_run,next_run FROM pp_hive_ai_quality_agents ORDER BY last_run DESC LIMIT 20").all();
+        return response(request,{system:"PinkQueenPlus AI Quality Micro-Agent Registry",registeredAgents:totals?.total||0,activeAgents:totals?.active||0,agentStatuses:statuses.results||[],taskStatuses:tasks.results||[],recentChecks:recent.results||[],executionModel:"Five bounded micro-agent checks are queued per minute; each agent is a scoped deterministic evaluator, not a separate LLM instance."});
       }
       if (path === "/api/admin/hive/sites/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
