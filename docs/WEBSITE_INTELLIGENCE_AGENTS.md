@@ -18,3 +18,7 @@ PinkQueenPlus Hive creates one logical agent per unique website hostname submitt
 - One agent is created for each unique hostname represented by a publisher listing. A site with multiple listings shares one domain agent.
 - This is not a census of every website on the public internet. Sites not submitted to the marketplace are not silently crawled or profiled.
 - Initial analysis is based on publisher-submitted listing data; automated external website crawling is deliberately not enabled.
+
+## Scheduler capacity
+
+The scheduled dispatcher runs every minute. Its batch ceiling is 15 tasks per minute to cover the five core health/growth checks, up to five geographic checks and up to five website checks in the same cycle. This is a bounded queue worker, not one million concurrently running model instances. A million logical agent identities is a future registry target; each task is processed in a small shared worker pool.
