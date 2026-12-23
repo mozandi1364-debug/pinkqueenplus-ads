@@ -28,7 +28,7 @@ if (DATASET === "admin2") {
     const parentName = admin1Names.get(parentCode);
     records.push({
       level:"admin2", name, countryCode,
-      parentGeoId:"", parentName:parentName || "",
+      parentGeoId:"subdivision:"+countryCode+"-"+parts[1], parentName:parentName || "",
       source:"GeoNames", sourceRef:code, geoId:"admin2:"+code
     });
   }
@@ -53,8 +53,8 @@ if (DATASET === "admin2") {
 if (!records.length) throw new Error("No geographic records parsed from "+dataFile+"; check the downloaded source and tab/newline parsing.");
 const selected = records.slice(START, START + MAX);
 let unitsInserted=0, agentsRegistered=0, skipped=0, skippedParent=0, skippedInvalid=0, batches=0;
-for (let i=0;i<selected.length;i+=10) {
-  const units = selected.slice(i,i+10);
+for (let i=0;i<selected.length;i+=100) {
+  const units = selected.slice(i,i+100);
   let response, body, lastError;
   for (let attempt=1;attempt<=4;attempt++) {
     try {
@@ -77,7 +77,7 @@ for (let i=0;i<selected.length;i+=10) {
   skippedParent += body.skippedParent || 0;
   skippedInvalid += body.skippedInvalid || 0;
   batches++;
-  if (batches % 50 === 0) console.log(JSON.stringify({dataset:DATASET,batches,processed:Math.min(i+100,selected.length),selected:selected.length,unitsInserted,agentsRegistered,skipped,skippedParent,skippedInvalid}));
+  if (batches % 10 === 0 || i + units.length === selected.length) console.log(JSON.stringify({dataset:DATASET,batches,processed:Math.min(i+units.length,selected.length),selected:selected.length,unitsInserted,agentsRegistered,skipped,skippedParent,skippedInvalid}));
   await new Promise(resolve=>setTimeout(resolve,150));
 }
 console.log(JSON.stringify({
