@@ -1,0 +1,24 @@
+name: Diagnose GeoNames parent map
+on:
+  pull_request:
+    paths:
+      - "scripts/diagnose-geonames-parent-map.mjs"
+      - ".github/workflows/geonames-parent-diagnostic.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Download GeoNames references
+        run: |
+          mkdir -p data
+          curl -fsSL https://download.geonames.org/export/dump/admin1CodesASCII.txt -o data/admin1CodesASCII.txt
+          curl -fsSL https://download.geonames.org/export/dump/admin2Codes.txt -o data/admin2Codes.txt
+      - name: Inspect parent code parsing
+        run: node scripts/diagnose-geonames-parent-map.mjs
