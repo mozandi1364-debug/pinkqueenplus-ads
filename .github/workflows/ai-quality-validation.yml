@@ -26,6 +26,8 @@ jobs:
         run: node --check worker.js
       - name: Validate homepage inline JavaScript and listing recovery
         run: node scripts/check-inline-js.mjs
+      - name: Validate quality factor coverage
+        run: node scripts/check-quality-factor-coverage.mjs
       - name: Validate micro-agent registry and safeguards
         shell: bash
         run: |
