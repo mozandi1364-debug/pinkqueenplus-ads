@@ -170,7 +170,7 @@ if (adminKey) {
   const response = await fetch(api + "/api/admin/hive/quality/evidence", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
-    body: JSON.stringify({ results: factors })
+    body: JSON.stringify({ results: factors.map(item => ({ ...item, recommendation: item.recommendation || "Review this evidence and run the documented follow-up test before making a production change." })) })
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok || !body.success) throw new Error("Could not persist browser evidence: HTTP " + response.status + " " + JSON.stringify(body));
