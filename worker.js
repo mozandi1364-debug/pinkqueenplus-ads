@@ -523,8 +523,11 @@ export default {
         return response(request, { campaign,events:events.results,trackingLinks:trackingLinks.results,reviews:reviews.results });
       }
       if (path.startsWith("/api/admin/")) {
-        const adminLimit = path === "/api/admin/hive/geography/units" && request.method === "POST" ? 500 : 20;
-        if (!await limited(request, env, path === "/api/admin/hive/geography/units" ? "hive_geo_import" : "admin", adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
+        const isGeoImport = path === "/api/admin/hive/geography/units" && request.method === "POST";
+        const isDomainImport = path === "/api/admin/hive/domains/import" && request.method === "POST";
+        const adminLimit = isGeoImport ? 500 : isDomainImport ? 100 : 20;
+        const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
+        if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
         const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
         if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
         const supplied = request.headers.get("X-Admin-Key") || "";
