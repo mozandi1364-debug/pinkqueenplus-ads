@@ -1,0 +1,48 @@
+name: Import verified geographic units
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Import admin2 divisions first, then cities5000"
+        required: true
+        type: choice
+        options:
+          - admin2
+          - cities5000
+      start_row:
+        description: "Resume row offset (0 for first run)"
+        required: true
+        default: "0"
+      max_rows:
+        description: "Maximum records this run (keep within daily D1 write limits)"
+        required: true
+        default: "30000"
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Download GeoNames source data
+        run: |
+          mkdir -p data
+          if [ "${{ inputs.dataset }}" = "admin2" ]; then
+            curl -fsSL https://download.geonames.org/export/dump/admin2Codes.txt -o data/admin2Codes.txt
+          else
+            curl -fsSL https://download.geonames.org/export/dump/cities5000.zip -o /tmp/cities5000.zip
+            unzip -oq /tmp/cities5000.zip -d data
+            test -s data/cities5000.txt
+          fi
+      - name: Import geographic units and register agents
+        env:
+          HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
+          HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
+          GEO_DATASET: ${{ inputs.dataset }}
+          GEO_START_ROW: ${{ inputs.start_row }}
+          GEO_MAX_ROWS: ${{ inputs.max_rows }}
+        run: node scripts/import-geonames.mjs
