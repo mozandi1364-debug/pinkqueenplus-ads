@@ -9,18 +9,18 @@ if (!KEY) throw new Error("Missing HIVE_ADMIN_KEY repository secret");
 if (!["admin2","cities5000"].includes(DATASET)) throw new Error("GEO_DATASET must be admin2 or cities5000");
 if (!Number.isInteger(START) || START < 0 || !Number.isInteger(MAX) || MAX < 1) throw new Error("GEO_START_ROW and GEO_MAX_ROWS must be non-negative/positive integers");
 
-const admin1Lines = fs.readFileSync("data/admin1CodesASCII.txt","utf8").split(/\\r?\\n/).filter(Boolean);
+const admin1Lines = fs.readFileSync("data/admin1CodesASCII.txt","utf8").split(/\r?\n/).filter(Boolean);
 const admin1Names = new Map();
 for (const line of admin1Lines) {
-  const [code,name] = line.split("\\t");
+  const [code,name] = line.split("\t");
   if (code && name) admin1Names.set(code,name);
 }
 const dataFile = DATASET === "admin2" ? "data/admin2Codes.txt" : "data/cities5000.txt";
-const lines = fs.readFileSync(dataFile,"utf8").split(/\\r?\\n/).filter(Boolean);
+const lines = fs.readFileSync(dataFile,"utf8").split(/\r?\n/).filter(Boolean);
 const records = [];
 if (DATASET === "admin2") {
   for (const line of lines) {
-    const [code,name] = line.split("\\t");
+    const [code,name] = line.split("\t");
     const parts = (code || "").split(".");
     if (parts.length < 3 || !/^[A-Z]{2}$/.test(parts[0]) || !name) continue;
     const countryCode = parts[0];
@@ -34,7 +34,7 @@ if (DATASET === "admin2") {
   }
 } else {
   for (const line of lines) {
-    const c = line.split("\\t");
+    const c = line.split("\t");
     if (c.length < 15) continue;
     const [geonameId,name,,,,,featureClass,featureCode,countryCode,,admin1,admin2] = c;
     if (!/^[A-Z]{2}$/.test(countryCode) || !admin1 || !name || !geonameId) continue;
@@ -50,6 +50,7 @@ if (DATASET === "admin2") {
     });
   }
 }
+if (!records.length) throw new Error("No geographic records parsed from "+dataFile+"; check the downloaded source and tab/newline parsing.");
 const selected = records.slice(START, START + MAX);
 let unitsInserted=0, agentsRegistered=0, skipped=0, skippedParent=0, skippedInvalid=0, batches=0;
 for (let i=0;i<selected.length;i+=100) {
