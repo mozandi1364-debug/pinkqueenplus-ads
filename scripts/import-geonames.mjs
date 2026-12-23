@@ -63,8 +63,9 @@ if (DATASET === "admin1") {
 if (!records.length) throw new Error("No geographic records parsed from "+dataFile+"; check the downloaded source and tab/newline parsing.");
 const selected = records.slice(START, START + MAX);
 let unitsInserted=0, agentsRegistered=0, skipped=0, skippedParent=0, skippedInvalid=0, batches=0;
-for (let i=0;i<selected.length;i+=100) {
-  const units = selected.slice(i,i+100);
+const batchSize = DATASET === "admin1" ? 25 : 100;
+for (let i=0;i<selected.length;i+=batchSize) {
+  const units = selected.slice(i,i+batchSize);
   let response, body, lastError;
   for (let attempt=1;attempt<=4;attempt++) {
     try {
