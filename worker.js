@@ -154,6 +154,7 @@ async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
       await env.DB.prepare("UPDATE pp_hive_tasks SET status=?,error_code=?,locked_until=NULL,available_at=?,updated_at=CURRENT_TIMESTAMP WHERE task_id=?").bind(terminal ? "failed" : "queued", "AGENT_CHECK_FAILED", now + Math.min(3600, 30 * Math.pow(2, task.attempts)), task.task_id).run();
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.retry",JSON.stringify({ terminal, message: "Agent check failed; details withheld from public response." })).run();
       if (task.geo_id) await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=?").bind(now+3600,task.geo_id).run();
+      if (task.site_key) await env.DB.prepare("UPDATE pp_hive_site_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE site_key=?").bind(now+3600,task.site_key).run();
       failed++;
     }
   }
