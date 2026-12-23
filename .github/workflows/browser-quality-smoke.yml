@@ -6,13 +6,6 @@ on:
       - "worker.js"
       - "scripts/browser-quality-smoke.mjs"
       - ".github/workflows/browser-quality-smoke.yml"
-  push:
-    branches: [main]
-    paths:
-      - "index.html"
-      - "worker.js"
-      - "scripts/browser-quality-smoke.mjs"
-      - ".github/workflows/browser-quality-smoke.yml"
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
