@@ -33,9 +33,9 @@ jobs:
       - name: Install Playwright
         run: |
           npm init -y
-          npm install --no-save playwright
+          npm install --no-save playwright axe-core
           npx playwright install --with-deps chromium
       - name: Test production homepage on mobile and desktop
         env:
-          SMOKE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+          SMOKE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/\n          HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev\n          HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
         run: node scripts/browser-quality-smoke.mjs
