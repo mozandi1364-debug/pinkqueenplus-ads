@@ -654,6 +654,31 @@ export default {
         const latest = await env.DB.prepare("SELECT domain,rank,list_id,status,last_seen FROM pp_hive_domain_candidates ORDER BY rank ASC LIMIT 20").all();
         return response(request, { system: "PinkQueenPlus Global Domain Discovery", totals, byStatus: byStatus.results, topCandidates: latest.results, note: "Candidate domains are not verified reachable websites and do not receive active agents until separately reviewed and opted in." });
       }
+      if (path === "/api/admin/hive/quality/evidence" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!Array.isArray(body.results) || body.results.length < 1 || body.results.length > 50) return response(request, { error: "Provide 1 to 50 factor evidence results." }, 400);
+        const allowedStatuses = new Set(["pass","needs_attention","observed","needs_external_probe"]);
+        const factors = await env.DB.prepare("SELECT DISTINCT factor_key FROM pp_hive_ai_quality_agents").all();
+        const allowedFactors = new Set((factors.results || []).map(x => x.factor_key));
+        const statements = [];
+        const now = Math.floor(Date.now()/1000);
+        const seen = new Set();
+        for (const item of body.results) {
+          const factor = String(item?.factor || "");
+          const status = String(item?.status || "");
+          const recommendation = String(item?.recommendation || "");
+          if (!allowedFactors.has(factor) || !allowedStatuses.has(status) || !recommendation || seen.has(factor)) return response(request, { error: "Invalid or duplicate factor evidence item.", factor }, 400);
+          seen.add(factor);
+          const evidence = JSON.stringify({ ...(item.evidence && typeof item.evidence === "object" ? item.evidence : {}), source: "production-browser-audit", checkedAt: new Date().toISOString(), limitations: item.limitations || [] });
+          statements.push(env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET last_run=?,next_run=?,last_result_json=?,last_status=?,updated_at=CURRENT_TIMESTAMP WHERE factor_key=? AND status='active'").bind(now,now+86400,JSON.stringify({check:"browser_quality_evidence",factor,status,evidence:JSON.parse(evidence),recommendation}),status,factor));
+          if (status === "needs_attention") {
+            statements.push(env.DB.prepare("INSERT INTO pp_hive_ai_quality_findings(finding_id,agent_id,severity,status,evidence_json,recommendation) SELECT ?,agent_id,CASE WHEN priority>=95 THEN 'high' WHEN priority>=80 THEN 'medium' ELSE 'low' END,'open',?,? FROM pp_hive_ai_quality_agents a WHERE factor_key=? AND status='active' AND NOT EXISTS (SELECT 1 FROM pp_hive_ai_quality_findings f WHERE f.agent_id=a.agent_id AND f.status='open' AND f.recommendation=?)").bind(R(16),evidence,recommendation,factor,recommendation));
+          }
+        }
+        if (statements.length) await env.DB.batch(statements);
+        return response(request,{success:true,updatedFactors:[...seen],scopedAgentsUpdated:seen.size*20,source:"production-browser-audit"});
+      }
       if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const totals = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_hive_ai_quality_agents").first();
