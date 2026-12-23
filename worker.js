@@ -711,8 +711,18 @@ export default {
             statements.push(env.DB.prepare("INSERT INTO pp_hive_ai_quality_findings(finding_id,agent_id,severity,status,evidence_json,recommendation) SELECT ?,agent_id,CASE WHEN priority>=95 THEN 'high' WHEN priority>=80 THEN 'medium' ELSE 'low' END,'open',?,? FROM pp_hive_ai_quality_agents a WHERE factor_key=? AND status='active' AND NOT EXISTS (SELECT 1 FROM pp_hive_ai_quality_findings f WHERE f.agent_id=a.agent_id AND f.status='open' AND f.recommendation=?)").bind(R(16),evidence,recommendation,factor,recommendation));
           }
         }
-        if (statements.length) await env.DB.batch(statements);
-        return response(request,{success:true,updatedFactors:[...seen],scopedAgentsUpdated:seen.size*20,source:"production-browser-audit"});
+        if (statements.length) {
+          for (let i=0;i<statements.length;i+=80) {
+            try {
+              await env.DB.batch(statements.slice(i,i+80));
+            } catch (error) {
+              const detail = String(error?.message || error || "unknown D1 evidence batch error").slice(0,240);
+              console.error("QUALITY_EVIDENCE_BATCH_FAILED", JSON.stringify({ detail, batchStart:i, batchSize:Math.min(80,statements.length-i), factors:[...seen] }));
+              return response(request,{error:"QUALITY_EVIDENCE_BATCH_FAILED",detail,batchStart:i},500);
+            }
+          }
+        }
+        return response(request,{success:true,updatedFactors:[...seen],scopedAgentsUpdated:seen.size*20,statements:statements.length,source:"production-browser-audit"});
       }
       if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
