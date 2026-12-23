@@ -85,7 +85,8 @@ async function hiveAgentResult(env, kind, geoId = null) {
       supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(city)=lower(?) AND lower(country)=lower(?)").bind(unit.name,country?.name || unit.country_code).first();
       precision = "city_and_country";
     } else {
-      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?)").bind(unit.country_code).first();
+      const country = await env.DB.prepare("SELECT name FROM pp_hive_geo_units WHERE geo_id=?").bind("country:"+unit.country_code).first();
+      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?) OR lower(country)=lower(?)").bind(country?.name || unit.country_code,unit.country_code).first();
       precision = "country_context_only";
     }
     return {check:kind,geoId:unit.geo_id,level:unit.level,name:unit.name,countryCode:unit.country_code,source:unit.source,sourceRef:unit.source_ref,listingSupply:{total:supply?.total||0,active:supply?.active||0},locationPrecision:precision,status:precision==="not_available"?"needs_location_data":((supply?.active||0)>0?"ok":"needs_attention"),recommendation:precision==="country_context_only"?"Collect verified administrative-area fields before reporting province/district/neighborhood-level supply.":((supply?.active||0)===0?"Recruit genuine publishers for this area; never fabricate listings.":"Review genuine publisher coverage and listing quality.")};
@@ -107,11 +108,13 @@ async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
       const result = await hiveAgentResult(env, task.agent_kind, task.geo_id);
       await env.DB.prepare("UPDATE pp_hive_tasks SET status='done',result_json=?,locked_until=NULL,completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='running'").bind(JSON.stringify(result), task.task_id).run();
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.completed",JSON.stringify(result)).run();
+      if (task.geo_id) await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='active',last_run=?,next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=?").bind(now,now+86400,task.geo_id).run();
       completed++;
     } catch (error) {
       const terminal = task.attempts + 1 >= task.max_attempts;
       await env.DB.prepare("UPDATE pp_hive_tasks SET status=?,error_code=?,locked_until=NULL,available_at=?,updated_at=CURRENT_TIMESTAMP WHERE task_id=?").bind(terminal ? "failed" : "queued", "AGENT_CHECK_FAILED", now + Math.min(3600, 30 * Math.pow(2, task.attempts)), task.task_id).run();
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.retry",JSON.stringify({ terminal, message: "Agent check failed; details withheld from public response." })).run();
+      if (task.geo_id) await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=?").bind(now+3600,task.geo_id).run();
       failed++;
     }
   }
