@@ -27,6 +27,8 @@ jobs:
         run: |
           grep -q 'HIVE_ADMIN_KEY' scripts/import-geonames.mjs
           grep -q 'units.length>100' worker.js
+          grep -q 'env.DB.batch(statements)' worker.js
+          grep -q 'writeMode:"batched"' worker.js
           grep -q 'hive_geo_import' worker.js
           grep -q 'GeoNames' scripts/import-geonames.mjs
           ! grep -qiE 'crawl|scrape|outreach|send email' scripts/import-geonames.mjs
