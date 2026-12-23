@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "scripts/import-tranco-candidates.mjs"
+      - "worker.js"
       - ".github/workflows/tranco-candidates-import.yml"
   push:
     branches: [main]

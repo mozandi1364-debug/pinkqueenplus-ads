@@ -35,4 +35,8 @@ jobs:
           grep -q "/api/admin/hive/quality/status" worker.js
           grep -q "Up to 15 quality micro-agent checks are queued per minute during the initial scan" worker.js
           grep -q "Code changes require tests and a reviewed pull request" worker.js
+          grep -Fq 'replace(/\.$/, "")' worker.js
+          grep -Fq ')?\.)+[a-z]{2,63}' worker.js
+          grep -Fq 'isDomainImport ? 100 : 20' worker.js
+          grep -Fq '"hive_domain_import"' worker.js
           ! grep -q "3d-hero-reference" worker.js
