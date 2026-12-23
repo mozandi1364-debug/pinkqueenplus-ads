@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "worker.js"
       - "scripts/import-geonames.mjs"
       - ".github/workflows/geography-import.yml"
   workflow_dispatch:
