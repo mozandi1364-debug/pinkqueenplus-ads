@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: browser-quality-smoke
+  group: browser-quality-smoke-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   browser-smoke:
