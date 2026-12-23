@@ -87,7 +87,7 @@ for (let i=0;i<selected.length;i+=100) {
   skippedParent += body.skippedParent || 0;
   skippedInvalid += body.skippedInvalid || 0;
   batches++;
-  if (batches % 10 === 0 || i + units.length === selected.length) console.log(JSON.stringify({dataset:DATASET,batches,processed:Math.min(i+units.length,selected.length),selected:selected.length,unitsInserted,agentsRegistered,skipped,skippedParent,skippedInvalid}));
+  if (batches % 10 === 0 || i + units.length === selected.length) console.log(JSON.stringify({dataset:DATASET,batches,batchSize,processed:Math.min(i+units.length,selected.length),selected:selected.length,unitsInserted,agentsRegistered,skipped,skippedParent,skippedInvalid}));
   await new Promise(resolve=>setTimeout(resolve,150));
 }
 console.log(JSON.stringify({
