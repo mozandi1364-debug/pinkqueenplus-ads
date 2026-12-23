@@ -3,10 +3,10 @@ const migration = readFileSync("migrations/20261223_hive_ai_quality_agents.sql",
 const worker = readFileSync("worker.js", "utf8");
 const block = migration.split("factors(factor_key,factor_title,priority) AS (")[1]?.split("\n)\nINSERT")[0];
 if (!block) throw new Error("Factor registry not found");
-const factors = [...block.matchAll(/\\('([a-z][a-z0-9_]*)','[^']+',\\d+\\)/g)].map(x => x[1]);
-const directKeys = [...worker.matchAll(/agent\\.factor_key === "([a-z][a-z0-9_]*)"/g)].map(x => x[1]);
+const factors = [...block.matchAll(/[(]'([a-z][a-z0-9_]*)','[^']+',[0-9]+[)]/g)].map(x => x[1]);
+const directKeys = [...worker.matchAll(/agent[.]factor_key === "([a-z][a-z0-9_]*)"/g)].map(x => x[1]);
 const externalBlock = worker.split("const externalChecks = {")[1]?.split("\n      };")[0] || "";
-const externalKeys = [...externalBlock.matchAll(/^\\s{8}([a-z][a-z0-9_]*): \\[/gm)].map(x => x[1]);
+const externalKeys = [...externalBlock.matchAll(/^ {8}([a-z][a-z0-9_]*): [[]/gm)].map(x => x[1]);
 const direct = new Set(directKeys);
 const external = new Set(externalKeys);
 const missing = factors.filter(x => !direct.has(x) && !external.has(x));
