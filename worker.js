@@ -685,35 +685,58 @@ export default {
         const body = await jsonBody(request);
         if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
         const allowed = new Set(["admin2","region","district","city","neighborhood"]);
-        const normalizeGeoName = value => String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
+        const normalizeGeoName = value => String(value||"").toLowerCase()
+          .replace(/[äæ]/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+          .replace(/ø/g,"o").replace(/å/g,"a").replace(/ł/g,"l").replace(/ı/g,"i")
+          .normalize("NFKD").replace(/\p{M}/gu,"").replace(/&/g," and ")
+          .replace(/[^a-z0-9]+/g," ").trim();
         const parentCache = new Map();
+        const statements = [];
+        const statementKinds = [];
         let inserted=0,agentsRegistered=0,skipped=0,skippedParent=0,skippedInvalid=0;
         for (const item of body.units) {
           if (!item || !allowed.has(item.level) || !validText(item.name,160) || !/^[A-Z]{2}$/.test(item.countryCode||"") || !validText(item.source,80) || !validText(item.sourceRef,160)) { skipped++; skippedInvalid++; continue; }
-          let parentGeoId = validText(item.parentGeoId,180) ? item.parentGeoId.trim() : "";
-          let parent = parentGeoId ? await env.DB.prepare("SELECT geo_id,country_code FROM pp_hive_geo_units WHERE geo_id=? AND active=1").bind(parentGeoId).first() : null;
-          if ((!parent || parent.country_code!==item.countryCode) && validText(item.parentName,160)) {
-            if (!parentCache.has(item.countryCode)) {
-              const rows = await env.DB.prepare("SELECT geo_id,name,metadata_json FROM pp_hive_geo_units WHERE level='admin1' AND country_code=? AND active=1").bind(item.countryCode).all();
-              parentCache.set(item.countryCode,rows.results||[]);
-            }
-            const wanted = normalizeGeoName(item.parentName);
-            const matches = parentCache.get(item.countryCode).filter(row => {
+          if (!parentCache.has(item.countryCode)) {
+            const rows = await env.DB.prepare("SELECT geo_id,name,country_code,metadata_json FROM pp_hive_geo_units WHERE level='admin1' AND country_code=? AND active=1").bind(item.countryCode).all();
+            const byId = new Map(), byName = new Map();
+            for (const row of rows.results || []) {
+              byId.set(row.geo_id,row);
               let original = "";
               try { original = JSON.parse(row.metadata_json||"{}").original_name||""; } catch {}
-              return [row.name,original].some(name => normalizeGeoName(name)===wanted);
-            });
-            if (matches.length===1) { parent=matches[0]; parentGeoId=parent.geo_id; }
-            else parent=null;
+              for (const name of [row.name,original]) {
+                const normalized = normalizeGeoName(name);
+                if (!normalized) continue;
+                if (!byName.has(normalized)) byName.set(normalized,[]);
+                byName.get(normalized).push(row);
+              }
+            }
+            parentCache.set(item.countryCode,{byId,byName});
+          }
+          const parents = parentCache.get(item.countryCode);
+          const parentGeoIdCandidate = validText(item.parentGeoId,180) ? item.parentGeoId.trim() : "";
+          let parent = parentGeoIdCandidate ? parents.byId.get(parentGeoIdCandidate) : null;
+          if (!parent && validText(item.parentName,160)) {
+            const matches = parents.byName.get(normalizeGeoName(item.parentName)) || [];
+            const unique = [...new Map(matches.map(row=>[row.geo_id,row])).values()];
+            if (unique.length===1) parent=unique[0];
           }
           if (!parent || parent.country_code!==item.countryCode) { skipped++; skippedParent++; continue; }
           const geoId = item.geoId && validText(item.geoId,180) ? item.geoId.trim() : item.level+":"+item.sourceRef.trim();
-          const unitResult = await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_units(geo_id,level,name,country_code,parent_geo_id,source,source_ref,metadata_json) VALUES(?,?,?,?,?,?,?,?)").bind(geoId,item.level,item.name.trim(),item.countryCode,parentGeoId,item.source.trim(),item.sourceRef.trim(),JSON.stringify(item.metadata||{})).run();
-          if (unitResult.meta?.changes) inserted++;
-          const agentResult = await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_agents(agent_id,geo_id,status,next_run) VALUES(?,?,'active',?)").bind("geo-agent:"+geoId,geoId,Math.floor(Date.now()/1000)).run();
-          if (agentResult.meta?.changes) agentsRegistered++;
+          statements.push(env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_units(geo_id,level,name,country_code,parent_geo_id,source,source_ref,metadata_json) VALUES(?,?,?,?,?,?,?,?)").bind(geoId,item.level,item.name.trim(),item.countryCode,parent.geo_id,item.source.trim(),item.sourceRef.trim(),JSON.stringify(item.metadata||{})));
+          statementKinds.push("unit");
+          statements.push(env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_agents(agent_id,geo_id,status,next_run) VALUES(?,?,'active',?)").bind("geo-agent:"+geoId,geoId,Math.floor(Date.now()/1000)));
+          statementKinds.push("agent");
         }
-        return response(request,{success:true,unitsInserted:inserted,agentsRegistered,skipped,skippedParent,skippedInvalid,maximumBatch:100});
+        if (statements.length) {
+          const results = await env.DB.batch(statements);
+          for (let i=0;i<results.length;i++) {
+            if (results[i]?.meta?.changes) {
+              if (statementKinds[i]==="unit") inserted++;
+              else if (statementKinds[i]==="agent") agentsRegistered++;
+            }
+          }
+        }
+        return response(request,{success:true,unitsInserted:inserted,agentsRegistered,skipped,skippedParent,skippedInvalid,maximumBatch:100,parentCacheCountries:parentCache.size,writeMode:"batched"});
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
