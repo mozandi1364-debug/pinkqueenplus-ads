@@ -31,6 +31,7 @@ jobs:
       - name: Download GeoNames source data
         run: |
           mkdir -p data
+          curl -fsSL https://download.geonames.org/export/dump/admin1CodesASCII.txt -o data/admin1CodesASCII.txt
           if [ "${{ inputs.dataset }}" = "admin2" ]; then
             curl -fsSL https://download.geonames.org/export/dump/admin2Codes.txt -o data/admin2Codes.txt
           else
