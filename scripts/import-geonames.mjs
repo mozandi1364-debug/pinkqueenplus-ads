@@ -20,7 +20,15 @@ if (admin1Names.size < 1000) throw new Error("GeoNames admin1 parent map is unex
 const dataFile = DATASET === "admin1" ? "data/admin1CodesASCII.txt" : DATASET === "admin2" ? "data/admin2Codes.txt" : "data/cities5000.txt";
 const lines = fs.readFileSync(dataFile,"utf8").split(/\r?\n/).filter(Boolean);
 const records = [];
-if (DATASET === "admin2") {
+if (DATASET === "admin1") {
+  for (const line of lines) {
+    const [code,name] = line.split("\\t");
+    const parts = (code || "").split(".");
+    if (parts.length !== 2 || !/^[A-Z]{2}$/.test(parts[0]) || !name) continue;
+    const countryCode = parts[0];
+    records.push({ level:"admin1", name, countryCode, parentGeoId:"country:"+countryCode, parentName:"", source:"GeoNames", sourceRef:code, geoId:"geonames-admin1:"+code, metadata:{original_name:name,geonames_code:code} });
+  }
+} else if (DATASET === "admin2") {
   for (const line of lines) {
     const [code,name] = line.split("\t");
     const parts = (code || "").split(".");
