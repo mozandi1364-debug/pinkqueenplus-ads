@@ -597,9 +597,9 @@ export default {
         const listId = typeof body.listId === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(body.listId) ? body.listId : null;
         const statements = [];
         for (const item of body.domains) {
-          const domain = typeof item?.domain === "string" ? item.domain.trim().toLowerCase().replace(/\\.$/, "") : "";
+          const domain = typeof item?.domain === "string" ? item.domain.trim().toLowerCase().replace(/\.$/, "") : "";
           const rank = Number(item?.rank);
-          if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain) || !Number.isInteger(rank) || rank < 1 || rank > 1000000) {
+          if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) || !Number.isInteger(rank) || rank < 1 || rank > 1000000) {
             return response(request, { error: "Invalid domain or rank in batch." }, 400);
           }
           statements.push(env.DB.prepare("INSERT INTO pp_hive_domain_candidates(domain,rank,source,list_id,status,first_seen,last_seen) VALUES(?,?,'tranco',?,'candidate',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT(domain) DO UPDATE SET rank=excluded.rank,list_id=excluded.list_id,last_seen=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP")
