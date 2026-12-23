@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8");
-const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-  .filter(([, attrs, body]) => !/\\bsrc\\s*=/.test(attrs) && !/application\\/(?:ld\\+)?json/i.test(attrs) && body.trim());
+const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter(([, attrs, body]) => !/\bsrc\s*=/.test(attrs) && !/application\/(?:ld\+)?json/i.test(attrs) && body.trim());
 
 if (!blocks.length) throw new Error("No inline JavaScript blocks were found.");
 for (let i = 0; i < blocks.length; i++) {
