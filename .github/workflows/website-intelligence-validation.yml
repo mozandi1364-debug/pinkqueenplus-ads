@@ -1,0 +1,38 @@
+name: Website intelligence validation
+
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "migrations/20261223_hive_website_agents.sql"
+      - "docs/WEBSITE_INTELLIGENCE_AGENTS.md"
+      - ".github/workflows/website-intelligence-validation.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Worker JavaScript syntax
+        run: node --check worker.js
+      - name: Validate website-agent safeguards and schema
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const worker = fs.readFileSync('worker.js', 'utf8');
+          const sql = fs.readFileSync('migrations/20261223_hive_website_agents.sql', 'utf8');
+          for (const token of ['pp_hive_site_agents','site_key','site_needs_scan']) {
+            if (!sql.includes(token) && !worker.includes(token)) throw new Error('Missing component: ' + token);
+          }
+          for (const token of ['Do not infer','not silently crawled']) {
+            const docs = fs.readFileSync('docs/WEBSITE_INTELLIGENCE_AGENTS.md','utf8');
+            if (!docs.toLowerCase().includes(token.toLowerCase())) throw new Error('Missing safeguard documentation: ' + token);
+          }
+          if (!worker.includes('new URL(listing.website)')) throw new Error('Website host normalization is missing');
+          if (!worker.includes('enqueueHiveSiteCycle(env)')) throw new Error('Website scheduler is not connected');
+          if (!worker.includes('/api/admin/hive/sites/status')) throw new Error('Admin status endpoint is missing');
+          console.log('Website intelligence schema, safeguards and scheduler checks passed.');
+          NODE

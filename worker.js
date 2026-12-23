@@ -48,7 +48,7 @@ const HIVE_BATCH_SIZE = 10;
 const HIVE_LEASE_SECONDS = 120;
 const HIVE_LOGICAL_CAPACITY = 1000000;
 
-async function hiveAgentResult(env, kind, geoId = null) {
+async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
   if (kind === "api_health") {
     const r = await env.DB.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%'").first();
     return { check: kind, status: r && r.count >= 10 ? "ok" : "warning", applicationTables: r?.count || 0 };
@@ -69,6 +69,45 @@ async function hiveAgentResult(env, kind, geoId = null) {
     const listings = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_listings WHERE status='pending'").first();
     const reports = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_reports WHERE status='open'").first();
     return { check: kind, status: "ok", pendingListings: listings?.count || 0, openReports: reports?.count || 0, recommendation: "Human moderation remains required; agents must not approve or reject listings." };
+  }
+
+
+  if (kind === "site_needs_scan") {
+    if (!siteKey) throw new Error("SITE_KEY_REQUIRED");
+    const site = await env.DB.prepare("SELECT site_key,domain,country,language,category,media_format,audience_description,listing_count,source_listing_id FROM pp_hive_site_agents WHERE site_key=?").bind(siteKey).first();
+    if (!site) throw new Error("SITE_AGENT_NOT_FOUND");
+    const language = String(site.language || "").trim();
+    const category = String(site.category || "").trim();
+    const format = String(site.media_format || "").trim();
+    const audience = String(site.audience_description || "").trim();
+    const advertiserCategories = category ? [category] : [];
+    const recommendedFormats = format ? [format] : ["Native placement", "Contextual display", "Sponsored content (publisher review required)"];
+    const safeguards = [
+      "Use the publisher-declared language; request a human translation review for other languages.",
+      "Review local advertising law and platform rules before launch.",
+      "Check cultural references and claims with a qualified local reviewer; do not stereotype audiences.",
+      "Do not infer sensitive personal traits or target individuals using sensitive attributes.",
+      "Confirm placement, creative, price and audience fit directly with the publisher."
+    ];
+    const gaps = [];
+    if (!language) gaps.push("declared_language");
+    if (!category) gaps.push("site_category");
+    if (!audience) gaps.push("publisher_audience_context");
+    if (!format) gaps.push("available_ad_formats");
+    const result = {
+      check: kind, siteKey: site.site_key, domain: site.domain,
+      context: { country: site.country || null, language: language || null, category: category || null, mediaFormat: format || null, audienceDescription: audience || null },
+      listingCount: site.listing_count || 1,
+      advertiserCategoryMatches: advertiserCategories,
+      recommendedAdFormats: recommendedFormats,
+      localizationGuidance: language ? "Prepare creative in the publisher-declared language and obtain local review." : "Ask the publisher to declare the primary audience language before recommending localized creative.",
+      culturalSafety: "Use declared context and human review; no demographic or cultural stereotypes.",
+      safeguards, missingInformation: gaps,
+      status: gaps.length ? "needs_more_context" : "ready_for_human_review",
+      automationBoundary: "Recommendations only. No ad is created, sent, approved or published automatically."
+    };
+    await env.DB.prepare("UPDATE pp_hive_site_agents SET last_result_json=?,last_run=?,next_run=?,status='active',updated_at=CURRENT_TIMESTAMP WHERE site_key=?").bind(JSON.stringify(result), Math.floor(Date.now()/1000), Math.floor(Date.now()/1000)+86400, siteKey).run();
+    return result;
   }
 
   if (kind === "geo_market_scan") {
@@ -98,14 +137,14 @@ async function hiveAgentResult(env, kind, geoId = null) {
 async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
   const limit = Math.max(1, Math.min(HIVE_BATCH_SIZE, Number(requestedLimit) || HIVE_BATCH_SIZE));
   const now = Math.floor(Date.now() / 1000);
-  const due = await env.DB.prepare("SELECT task_id,goal_id,agent_kind,geo_id,attempts,max_attempts FROM pp_hive_tasks WHERE status='queued' AND available_at<=? ORDER BY priority DESC,created_at ASC LIMIT ?").bind(now, limit).all();
+  const due = await env.DB.prepare("SELECT task_id,goal_id,agent_kind,geo_id,site_key,attempts,max_attempts FROM pp_hive_tasks WHERE status='queued' AND available_at<=? ORDER BY priority DESC,created_at ASC LIMIT ?").bind(now, limit).all();
   let completed = 0, failed = 0;
   for (const task of due.results || []) {
     const lease = now + HIVE_LEASE_SECONDS;
     const claim = await env.DB.prepare("UPDATE pp_hive_tasks SET status='running',attempts=attempts+1,locked_until=?,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='queued'").bind(lease, task.task_id).run();
     if (!claim.meta.changes) continue;
     try {
-      const result = await hiveAgentResult(env, task.agent_kind, task.geo_id);
+      const result = await hiveAgentResult(env, task.agent_kind, task.geo_id, task.site_key);
       await env.DB.prepare("UPDATE pp_hive_tasks SET status='done',result_json=?,locked_until=NULL,completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE task_id=? AND status='running'").bind(JSON.stringify(result), task.task_id).run();
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.completed",JSON.stringify(result)).run();
       if (task.geo_id) await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='active',last_run=?,next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=?").bind(now,now+86400,task.geo_id).run();
@@ -115,6 +154,7 @@ async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
       await env.DB.prepare("UPDATE pp_hive_tasks SET status=?,error_code=?,locked_until=NULL,available_at=?,updated_at=CURRENT_TIMESTAMP WHERE task_id=?").bind(terminal ? "failed" : "queued", "AGENT_CHECK_FAILED", now + Math.min(3600, 30 * Math.pow(2, task.attempts)), task.task_id).run();
       await env.DB.prepare("INSERT INTO pp_hive_events(event_id,task_id,goal_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.task_id,task.goal_id,"task.retry",JSON.stringify({ terminal, message: "Agent check failed; details withheld from public response." })).run();
       if (task.geo_id) await env.DB.prepare("UPDATE pp_hive_geo_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE geo_id=?").bind(now+3600,task.geo_id).run();
+      if (task.site_key) await env.DB.prepare("UPDATE pp_hive_site_agents SET status='active',next_run=?,updated_at=CURRENT_TIMESTAMP WHERE site_key=?").bind(now+3600,task.site_key).run();
       failed++;
     }
   }
@@ -137,6 +177,40 @@ async function enqueueHiveCycle(env) {
 }
 
 
+
+async function registerHiveSiteAgent(env, listing, enqueueTask = true) {
+  if (!listing.website) return null;
+  let domain;
+  try {
+    const url = new URL(listing.website);
+    if (!["http:","https:"].includes(url.protocol)) return null;
+    domain = url.hostname.toLowerCase().replace(/^www\./,"");
+    if (!domain || domain.length > 253) return null;
+  } catch { return null; }
+  const now = Math.floor(Date.now()/1000);
+  const existed = await env.DB.prepare("SELECT site_key FROM pp_hive_site_agents WHERE site_key=?").bind(domain).first();
+  await env.DB.prepare("INSERT INTO pp_hive_site_agents(site_key,agent_id,domain,source_listing_id,country,language,category,media_format,audience_description,listing_count,status,next_run) VALUES(?,?,?,?,?,?,?,?,?,1,'active',?) ON CONFLICT(site_key) DO UPDATE SET source_listing_id=excluded.source_listing_id,country=COALESCE(pp_hive_site_agents.country,excluded.country),language=COALESCE(pp_hive_site_agents.language,excluded.language),category=COALESCE(pp_hive_site_agents.category,excluded.category),media_format=COALESCE(pp_hive_site_agents.media_format,excluded.media_format),audience_description=COALESCE(pp_hive_site_agents.audience_description,excluded.audience_description),listing_count=MAX(pp_hive_site_agents.listing_count,1),updated_at=CURRENT_TIMESTAMP")
+    .bind(domain,"site-agent:"+domain,domain,listing.id,listing.country || null,listing.language || null,listing.category || null,listing.media_format || listing.mediaFormat || null,listing.audience_description || listing.audienceDescription || null,now).run();
+  if (enqueueTask && !existed) {
+    const taskId = "site-" + R(16);
+    await env.DB.prepare("INSERT INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)")
+      .bind(taskId,"hive-site-health-v1","site_needs_scan",domain,110,now).run();
+  }
+  return domain;
+}
+
+async function enqueueHiveSiteCycle(env) {
+  const rows = await env.DB.prepare("SELECT id,website,country,language,category,media_format,audience_description FROM pp_listings WHERE status='active' AND website IS NOT NULL AND website<>'' ORDER BY created_at DESC LIMIT 50").all();
+  for (const listing of rows.results || []) await registerHiveSiteAgent(env,listing,false);
+  const now = Math.floor(Date.now()/1000);
+  const due = await env.DB.prepare("SELECT site_key FROM pp_hive_site_agents WHERE status='active' AND next_run<=? ORDER BY next_run ASC,site_key ASC LIMIT 5").bind(now).all();
+  for (const site of due.results || []) {
+    await env.DB.prepare("INSERT INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)")
+      .bind("site-cycle-"+R(16),"hive-site-health-v1","site_needs_scan",site.site_key,100,now).run();
+    await env.DB.prepare("UPDATE pp_hive_site_agents SET status='queued',next_run=? WHERE site_key=? AND status='active'").bind(now+86400,site.site_key).run();
+  }
+}
+
 async function enqueueHiveGeoCycle(env) {
   const now = Math.floor(Date.now()/1000);
   const due = await env.DB.prepare("SELECT agent_id,geo_id FROM pp_hive_geo_agents WHERE status='active' AND next_run<=? ORDER BY next_run ASC,agent_id ASC LIMIT 5").bind(now).all();
@@ -155,7 +229,7 @@ async function hiveAdminAuthorized(request, env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    try { await enqueueHiveCycle(env); await enqueueHiveGeoCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
+    try { await enqueueHiveCycle(env); await enqueueHiveGeoCycle(env); await enqueueHiveSiteCycle(env); await runHiveBatch(env, HIVE_BATCH_SIZE); } catch (error) { console.error('hive scheduled run failed'); }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -294,7 +368,8 @@ export default {
         const metricsStatus = body.metricsEvidenceUrl ? "evidence_submitted" : monthlyReach !== null ? "self_reported" : "not_provided";
         const id = R(16);
         await env.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')").bind(id, user.id, body.title.trim(), body.description.trim(), body.category.trim(), body.country.trim(), validText(body.city, 100) ? body.city.trim() : null, body.website || null, body.contact.trim(), validText(body.price, 120) ? body.price.trim() : null, body.mediaFormat.trim(), body.language.trim(), body.audienceDescription.trim(), monthlyReach, body.metricsEvidenceUrl || null, pricingModel, metricsStatus).run();
-        return response(request, { listing: { id, title: body.title.trim(), status: "pending", metricsStatus }, notice: "Sent for moderation; not public until approved." }, 201);
+        if (body.website) await registerHiveSiteAgent(env,{id,website:body.website,country:body.country,language:body.language,category:body.category,mediaFormat:body.mediaFormat,audienceDescription:body.audienceDescription});
+        return response(request, { listing: { id, title: body.title.trim(), status: "pending", metricsStatus }, notice: "Sent for moderation; not public until approved. Website intelligence will assess the publisher-declared context." }, 201);
       }
       if (path === "/api/my/listings" && request.method === "GET") {
         const user = await userFor(request, env);
@@ -472,7 +547,16 @@ export default {
       if (path === "/api/admin/hive/tick" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         await enqueueHiveGeoCycle(env);
+        await enqueueHiveSiteCycle(env);
         return response(request, { success: true, run: await runHiveBatch(env, HIVE_BATCH_SIZE) });
+      }
+      if (path === "/api/admin/hive/sites/status" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const counts = await env.DB.prepare("SELECT status,COUNT(*) AS agents FROM pp_hive_site_agents GROUP BY status").all();
+        const recent = await env.DB.prepare("SELECT site_key,domain,country,language,category,listing_count,status,last_run,last_result_json FROM pp_hive_site_agents ORDER BY updated_at DESC LIMIT 25").all();
+        const tasks = await env.DB.prepare("SELECT status,COUNT(*) AS tasks FROM pp_hive_tasks WHERE agent_kind='site_needs_scan' GROUP BY status").all();
+        const total = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_hive_site_agents").first();
+        return response(request,{system:"PinkQueenPlus Website Intelligence Hive",logicalAgentCount:total?.count||0,agents:counts.results,tasks:tasks.results,recent:recent.results.map(x=>({...x,last_result_json:undefined,last_result:x.last_result_json?JSON.parse(x.last_result_json):null})),scope:"Unique hostnames represented by publisher listings; no arbitrary internet crawling."});
       }
       if (path === "/api/admin/hive/geography/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
