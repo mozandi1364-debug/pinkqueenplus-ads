@@ -56,7 +56,7 @@ try {
       const nav = performance.getEntriesByType("navigation")[0];
       const timing = nav ? { domContentLoadedMs: Math.round(nav.domContentLoadedEventEnd), loadMs: Math.round(nav.loadEventEnd), transferSize: nav.transferSize } : null;
       const axe = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a","wcag2aa","wcag21a","wcag21aa","best-practice"] } });
-      const violations = axe.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help }));
+      const violations = axe.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => ({ target: n.target, html: n.html, failureSummary: n.failureSummary })), help: v.help }));
       return {
         title: document.title,
         lang: document.documentElement.lang || null,
@@ -106,7 +106,7 @@ const mobile = results.find(x => x.viewport === "mobile");
 const desktop = results.find(x => x.viewport === "desktop");
 const allViolations = results.flatMap(x => x.axeViolations);
 const hasContrastIssue = allViolations.some(x => x.id === "color-contrast");
-const hasSeriousAxeIssue = allViolations.some(x => ["serious","critical"].includes(x.impact));
+const hasSeriousAxeIssue = allViolations.some(x => x.id !== "color-contrast" && ["serious","critical"].includes(x.impact));
 const factors = [
   {
     factor: "mobile_layout",
