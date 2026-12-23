@@ -597,7 +597,7 @@ export default {
         const body = await jsonBody(request);
         if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
         const allowed = new Set(["admin2","region","district","city","neighborhood"]);
-        const normalizeGeoName = value => String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
+        const normalizeGeoName = value => String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
         const parentCache = new Map();
         let inserted=0,agentsRegistered=0,skipped=0,skippedParent=0,skippedInvalid=0;
         for (const item of body.units) {
