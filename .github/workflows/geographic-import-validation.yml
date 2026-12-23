@@ -1,0 +1,32 @@
+name: Geographic import validation
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "scripts/import-geonames.mjs"
+      - ".github/workflows/geography-import.yml"
+      - "docs/GEOGRAPHY_EXPANSION.md"
+  push:
+    branches: [main]
+    paths:
+      - "worker.js"
+      - "scripts/import-geonames.mjs"
+      - ".github/workflows/geography-import.yml"
+      - "docs/GEOGRAPHY_EXPANSION.md"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check worker.js
+      - run: node --check scripts/import-geonames.mjs
+      - name: Verify safe import boundaries
+        run: |
+          grep -q 'HIVE_ADMIN_KEY' scripts/import-geonames.mjs
+          grep -q 'units.length>100' worker.js
+          grep -q 'hive_geo_import' worker.js
+          grep -q 'GeoNames' scripts/import-geonames.mjs
+          ! grep -qiE 'crawl|scrape|outreach|send email' scripts/import-geonames.mjs
