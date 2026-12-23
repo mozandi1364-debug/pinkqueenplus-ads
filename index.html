@@ -461,10 +461,35 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
   }catch(e){message("my-listings",e.message)}
  };
  const loadListings=async()=>{
-  try{const d=await request("/api/listings");const root=$("public-listings");root.replaceChildren();
-   if(!d.listings.length){root.closest(".market-public").hidden=true;return}
+  const root=$("public-listings"), panel=root.closest(".market-public");
+  panel.hidden=false;
+  root.replaceChildren();
+  const loading=document.createElement("p");
+  loading.textContent="Loading approved advertising opportunities…";
+  root.append(loading);
+  try{
+   const d=await request("/api/listings");
+   root.replaceChildren();
+   if(!Array.isArray(d.listings))throw new Error("INVALID_LISTINGS_RESPONSE");
+   if(!d.listings.length){
+    const empty=document.createElement("p");
+    empty.className="market-message";
+    empty.textContent="There are no approved advertising opportunities published yet. Publishers can submit a listing; every submission is reviewed before it appears here.";
+    root.append(empty);
+    return;
+   }
    d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const desc=document.createElement("p");desc.textContent=x.description;const meta=document.createElement("small");meta.textContent=[x.category,x.city,x.country,x.media_format,x.language].filter(Boolean).join(" · ");card.append(title,desc,meta);if(x.audience_description){const audience=document.createElement("small");audience.textContent="Audience: "+x.audience_description;card.append(audience)}if(x.monthly_reach!==null&&x.monthly_reach!==undefined){const reach=document.createElement("small");reach.textContent="Monthly reach: "+Number(x.monthly_reach).toLocaleString()+" (publisher-reported"+(x.metrics_status==="verified"?", evidence reviewed by moderator":", not independently verified")+")";card.append(reach)}if(x.website){const a=document.createElement("a");a.href=x.website;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Visit website ↗";card.append(a)}root.append(card)})
-  }catch(e){message("public-listings",e.message)}
+  }catch(e){
+   root.replaceChildren();
+   const notice=document.createElement("p");
+   notice.className="market-message";
+   notice.textContent="Approved opportunities could not be loaded right now. Please try again.";
+   const retry=document.createElement("button");
+   retry.type="button";retry.className="btn-glow";retry.textContent="Retry";
+   retry.addEventListener("click",loadListings);
+   root.append(notice,retry);
+   console.error("Public listing request failed:",e);
+  }
  };
  $("show-register").addEventListener("click",()=>{$("register-form").hidden=false;$("login-form").hidden=true;$("show-register").classList.add("active");$("show-login").classList.remove("active")});
  $("show-login").addEventListener("click",()=>{$("register-form").hidden=true;$("login-form").hidden=false;$("show-login").classList.add("active");$("show-register").classList.remove("active")});
