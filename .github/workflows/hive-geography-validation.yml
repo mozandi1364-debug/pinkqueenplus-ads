@@ -1,0 +1,34 @@
+name: Hive geography validation
+
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "migrations/20261223_hive_global_geography.sql"
+      - "docs/GLOBAL_GEOGRAPHY_AGENTS.md"
+      - ".github/workflows/hive-geography-validation.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Worker JavaScript syntax
+        run: node --check worker.js
+      - name: Validate geographic migration shape
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const sql = fs.readFileSync('migrations/20261223_hive_global_geography.sql', 'utf8');
+          for (const required of ['pp_hive_geo_units','pp_hive_geo_agents','ALTER TABLE pp_hive_tasks ADD COLUMN geo_id TEXT','ISO-3166-1','ISO-3166-2']) {
+            if (!sql.includes(required)) throw new Error('Missing migration component: ' + required);
+          }
+          const countryRows = (sql.match(/\('country:[A-Z]{2}','country'/g) || []).length;
+          const subdivisionRows = (sql.match(/\('subdivision:[A-Z]{2}-[A-Z0-9-]+','admin1'/g) || []).length;
+          if (countryRows !== 249) throw new Error('Expected 249 country units, found ' + countryRows);
+          if (subdivisionRows !== 5046) throw new Error('Expected 5046 first-level units, found ' + subdivisionRows);
+          console.log({countryRows, subdivisionRows, total: countryRows + subdivisionRows});
+          NODE
