@@ -1,5 +1,6 @@
 import fs from "node:fs";
-// Import retries remain idempotent; keep this workflow-triggering file in sync with Worker parent-resolution changes.\n// Re-run after the route-level diagnostic handler is deployed.
+// Import retries remain idempotent; keep this workflow-triggering file in sync with Worker parent-resolution changes.
+// Re-run after the route-level diagnostic handler is deployed.
 
 const API = process.env.HIVE_API_URL || "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const KEY = process.env.HIVE_ADMIN_KEY;
