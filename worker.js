@@ -44,7 +44,7 @@ async function jsonBody(request) {
   return request.json();
 }
 
-const HIVE_BATCH_SIZE = 10;
+const HIVE_BATCH_SIZE = 15;
 const HIVE_LEASE_SECONDS = 120;
 const HIVE_LOGICAL_CAPACITY = 1000000;
 
