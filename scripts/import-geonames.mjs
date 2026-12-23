@@ -6,7 +6,7 @@ const DATASET = process.env.GEO_DATASET || "admin2";
 const START = Number(process.env.GEO_START_ROW || 0);
 const MAX = Number(process.env.GEO_MAX_ROWS || 30000);
 if (!KEY) throw new Error("Missing HIVE_ADMIN_KEY repository secret");
-if (!["admin2","cities5000"].includes(DATASET)) throw new Error("GEO_DATASET must be admin2 or cities5000");
+if (!["admin1","admin2","cities5000"].includes(DATASET)) throw new Error("GEO_DATASET must be admin1, admin2 or cities5000");
 if (!Number.isInteger(START) || START < 0 || !Number.isInteger(MAX) || MAX < 1) throw new Error("GEO_START_ROW and GEO_MAX_ROWS must be non-negative/positive integers");
 
 const admin1Lines = fs.readFileSync("data/admin1CodesASCII.txt","utf8").split(/\r?\n/).filter(Boolean);
@@ -17,7 +17,7 @@ for (const line of admin1Lines) {
 }
 console.log(JSON.stringify({ diagnostic:"GeoNames admin1 parent map", lines:admin1Lines.length, mappedCodes:admin1Names.size, firstLine:admin1Lines[0], firstTabFields:(admin1Lines[0]||"").split("\t"), sampleParents:["AE.01","AF.01","BF.01","US.AL"].map(code=>({code,name:admin1Names.get(code)||null})) }));
 if (admin1Names.size < 1000) throw new Error("GeoNames admin1 parent map is unexpectedly small; refusing to import unparented administrative units.");
-const dataFile = DATASET === "admin2" ? "data/admin2Codes.txt" : "data/cities5000.txt";
+const dataFile = DATASET === "admin1" ? "data/admin1CodesASCII.txt" : DATASET === "admin2" ? "data/admin2Codes.txt" : "data/cities5000.txt";
 const lines = fs.readFileSync(dataFile,"utf8").split(/\r?\n/).filter(Boolean);
 const records = [];
 if (DATASET === "admin2") {
@@ -30,7 +30,7 @@ if (DATASET === "admin2") {
     const parentName = admin1Names.get(parentCode);
     records.push({
       level:"admin2", name, countryCode,
-      parentGeoId:"subdivision:"+countryCode+"-"+parts[1], parentName:parentName || "",
+      parentGeoId:"geonames-admin1:"+parentCode, parentName:parentName || "",
       source:"GeoNames", sourceRef:code, geoId:"admin2:"+code
     });
   }
@@ -46,7 +46,7 @@ if (DATASET === "admin2") {
     const parentGeoId = admin2 ? "admin2:"+admin2Ref : "";
     records.push({
       level:"city", name, countryCode, parentGeoId,
-      parentName:admin2 ? "" : parentName,
+      parentName:parentName || "",
       source:"GeoNames", sourceRef:geonameId, geoId:"city:"+geonameId,
       metadata:{featureClass,featureCode,admin1,admin2}
     });
