@@ -812,7 +812,14 @@ export default {
           statementKinds.push("agent");
         }
         if (statements.length) {
-          const results = await env.DB.batch(statements);
+          let results;
+          try {
+            results = await env.DB.batch(statements);
+          } catch (error) {
+            const detail = String(error?.message || error || "unknown D1 batch error").slice(0,240);
+            console.error("GEO_IMPORT_BATCH_FAILED", JSON.stringify({ detail, statementCount: statements.length, inputUnits: body.units.length, insertedBeforeBatch: inserted, skippedParent, skippedInvalid }));
+            return response(request,{error:"GEO_IMPORT_BATCH_FAILED",detail},500);
+          }
           for (let i=0;i<results.length;i++) {
             if (results[i]?.meta?.changes) {
               if (statementKinds[i]==="unit") inserted++;
