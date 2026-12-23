@@ -177,7 +177,7 @@ async function enqueueHiveCycle(env) {
 
 
 
-async function registerHiveSiteAgent(env, listing) {
+async function registerHiveSiteAgent(env, listing, enqueueTask = true) {
   if (!listing.website) return null;
   let domain;
   try {
@@ -187,17 +187,20 @@ async function registerHiveSiteAgent(env, listing) {
     if (!domain || domain.length > 253) return null;
   } catch { return null; }
   const now = Math.floor(Date.now()/1000);
+  const existed = await env.DB.prepare("SELECT site_key FROM pp_hive_site_agents WHERE site_key=?").bind(domain).first();
   await env.DB.prepare("INSERT INTO pp_hive_site_agents(site_key,agent_id,domain,source_listing_id,country,language,category,media_format,audience_description,listing_count,status,next_run) VALUES(?,?,?,?,?,?,?,?,?,1,'active',?) ON CONFLICT(site_key) DO UPDATE SET source_listing_id=excluded.source_listing_id,country=COALESCE(pp_hive_site_agents.country,excluded.country),language=COALESCE(pp_hive_site_agents.language,excluded.language),category=COALESCE(pp_hive_site_agents.category,excluded.category),media_format=COALESCE(pp_hive_site_agents.media_format,excluded.media_format),audience_description=COALESCE(pp_hive_site_agents.audience_description,excluded.audience_description),listing_count=MAX(pp_hive_site_agents.listing_count,1),updated_at=CURRENT_TIMESTAMP")
     .bind(domain,"site-agent:"+domain,domain,listing.id,listing.country || null,listing.language || null,listing.category || null,listing.media_format || listing.mediaFormat || null,listing.audience_description || listing.audienceDescription || null,now).run();
-  const taskId = "site-" + R(16);
-  await env.DB.prepare("INSERT INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)")
-    .bind(taskId,"hive-site-health-v1","site_needs_scan",domain,110,now).run();
+  if (enqueueTask && !existed) {
+    const taskId = "site-" + R(16);
+    await env.DB.prepare("INSERT INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)")
+      .bind(taskId,"hive-site-health-v1","site_needs_scan",domain,110,now).run();
+  }
   return domain;
 }
 
 async function enqueueHiveSiteCycle(env) {
   const rows = await env.DB.prepare("SELECT id,website,country,language,category,media_format,audience_description FROM pp_listings WHERE status='active' AND website IS NOT NULL AND website<>'' ORDER BY created_at DESC LIMIT 50").all();
-  for (const listing of rows.results || []) await registerHiveSiteAgent(env,listing);
+  for (const listing of rows.results || []) await registerHiveSiteAgent(env,listing,false);
   const now = Math.floor(Date.now()/1000);
   const due = await env.DB.prepare("SELECT site_key FROM pp_hive_site_agents WHERE status='active' AND next_run<=? ORDER BY next_run ASC,site_key ASC LIMIT 5").bind(now).all();
   for (const site of due.results || []) {
