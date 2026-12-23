@@ -325,9 +325,14 @@ async function enqueueHiveGeoCycle(env) {
 }
 
 async function hiveAdminAuthorized(request, env) {
-  const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
-  const supplied = request.headers.get("X-Admin-Key") || "";
-  return !!config && !!supplied && await H(supplied) === config.key_hash;
+  try {
+    const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+    const supplied = request.headers.get("X-Admin-Key") || "";
+    return !!config && !!supplied && await H(supplied) === config.key_hash;
+  } catch (error) {
+    console.error("ADMIN_AUTH_CHECK_FAILED", JSON.stringify({ error: String(error?.message || error || "unknown").slice(0,200) }));
+    throw error;
+  }
 }
 
 export default {
@@ -709,7 +714,7 @@ export default {
           const evidence = JSON.stringify({ ...(item.evidence && typeof item.evidence === "object" ? item.evidence : {}), source: "production-browser-audit", checkedAt: new Date().toISOString(), limitations: item.limitations || [] });
           statements.push(env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET last_run=?,next_run=?,last_result_json=?,last_status=?,updated_at=CURRENT_TIMESTAMP WHERE factor_key=? AND status='active'").bind(now,now+86400,JSON.stringify({check:"browser_quality_evidence",factor,status,evidence:JSON.parse(evidence),recommendation}),status,factor));
           if (status === "needs_attention") {
-            statements.push(env.DB.prepare("INSERT INTO pp_hive_ai_quality_findings(finding_id,agent_id,severity,status,evidence_json,recommendation) SELECT ?,agent_id,CASE WHEN priority>=95 THEN 'high' WHEN priority>=80 THEN 'medium' ELSE 'low' END,'open',?,? FROM pp_hive_ai_quality_agents a WHERE factor_key=? AND status='active' AND NOT EXISTS (SELECT 1 FROM pp_hive_ai_quality_findings f WHERE f.agent_id=a.agent_id AND f.status='open' AND f.recommendation=?)").bind(R(16),evidence,recommendation,factor,recommendation));
+            statements.push(env.DB.prepare("INSERT INTO pp_hive_ai_quality_findings(finding_id,agent_id,severity,status,evidence_json,recommendation) SELECT ? || '-' || agent_id,agent_id,CASE WHEN priority>=95 THEN 'high' WHEN priority>=80 THEN 'medium' ELSE 'low' END,'open',?,? FROM pp_hive_ai_quality_agents a WHERE factor_key=? AND status='active' AND NOT EXISTS (SELECT 1 FROM pp_hive_ai_quality_findings f WHERE f.agent_id=a.agent_id AND f.status='open' AND f.recommendation=?)").bind(R(16),evidence,recommendation,factor,recommendation));
           }
         }
         if (statements.length) {
@@ -854,6 +859,7 @@ export default {
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
       const status = error && error.message === "JSON_REQUIRED" ? 415 : 500;
+      console.error("API_REQUEST_FAILED", JSON.stringify({ path, error: String(error?.message || error || "unknown").slice(0,240) }));
       return response(request, { error: status === 415 ? "Content-Type must be application/json." : "Request failed." }, status);
     }
   }
