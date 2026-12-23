@@ -550,6 +550,31 @@ export default {
         await enqueueHiveSiteCycle(env);
         return response(request, { success: true, run: await runHiveBatch(env, HIVE_BATCH_SIZE) });
       }
+      if (path === "/api/admin/hive/domains/import" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!Array.isArray(body.domains) || body.domains.length < 1 || body.domains.length > 250) return response(request, { error: "Provide between 1 and 250 domain records per batch." }, 400);
+        const listId = typeof body.listId === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(body.listId) ? body.listId : null;
+        const statements = [];
+        for (const item of body.domains) {
+          const domain = typeof item?.domain === "string" ? item.domain.trim().toLowerCase().replace(/\\.$/, "") : "";
+          const rank = Number(item?.rank);
+          if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain) || !Number.isInteger(rank) || rank < 1 || rank > 1000000) {
+            return response(request, { error: "Invalid domain or rank in batch." }, 400);
+          }
+          statements.push(env.DB.prepare("INSERT INTO pp_hive_domain_candidates(domain,rank,source,list_id,status,first_seen,last_seen) VALUES(?,?,'tranco',?,'candidate',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT(domain) DO UPDATE SET rank=excluded.rank,list_id=excluded.list_id,last_seen=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP")
+            .bind(domain, rank, listId));
+        }
+        await env.DB.batch(statements);
+        return response(request, { success: true, imported: statements.length, listId, note: "Domains are discovery candidates only; no website was crawled and no site agent was activated." });
+      }
+      if (path === "/api/admin/hive/domains/status" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const totals = await env.DB.prepare("SELECT COUNT(*) AS candidates,COUNT(DISTINCT list_id) AS source_lists FROM pp_hive_domain_candidates").first();
+        const byStatus = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_domain_candidates GROUP BY status ORDER BY status").all();
+        const latest = await env.DB.prepare("SELECT domain,rank,list_id,status,last_seen FROM pp_hive_domain_candidates ORDER BY rank ASC LIMIT 20").all();
+        return response(request, { system: "PinkQueenPlus Global Domain Discovery", totals, byStatus: byStatus.results, topCandidates: latest.results, note: "Candidate domains are not verified reachable websites and do not receive active agents until separately reviewed and opted in." });
+      }
       if (path === "/api/admin/hive/sites/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const counts = await env.DB.prepare("SELECT status,COUNT(*) AS agents FROM pp_hive_site_agents GROUP BY status").all();
