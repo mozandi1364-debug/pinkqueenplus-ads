@@ -1,10 +1,7 @@
 name: Import verified geographic units
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/import-geonames.mjs"
-      - ".github/workflows/geography-import.yml"
+  schedule:
+    - cron: "15 0 * * *"
   workflow_dispatch:
     inputs:
       dataset:
@@ -42,10 +39,10 @@ jobs:
           mkdir -p data
           curl -fsSL https://download.geonames.org/export/dump/admin1CodesASCII.txt -o data/admin1CodesASCII.txt
           DATASET="${{ inputs.dataset || 'admin1' }}"
-          if [ "$DATASET" = "admin2" ] || [ "$GITHUB_EVENT_NAME" = "push" ]; then
+          if [ "$DATASET" = "admin2" ] || [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             curl -fsSL https://download.geonames.org/export/dump/admin2Codes.txt -o data/admin2Codes.txt
           fi
-          if [ "$DATASET" = "cities5000" ]; then
+          if [ "$DATASET" = "cities5000" ] || [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             curl -fsSL https://download.geonames.org/export/dump/cities5000.zip -o /tmp/cities5000.zip
             unzip -oq /tmp/cities5000.zip -d data
             test -s data/cities5000.txt
@@ -59,7 +56,7 @@ jobs:
           GEO_MAX_ROWS: ${{ inputs.max_rows || '30000' }}
         run: node scripts/import-geonames.mjs
       - name: Import first 30,000 GeoNames admin2 records
-        if: github.event_name == 'push'
+        if: github.event_name == 'schedule'
         env:
           HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
@@ -68,7 +65,7 @@ jobs:
           GEO_MAX_ROWS: "30000"
         run: node scripts/import-geonames.mjs
       - name: Import remaining GeoNames admin2 records
-        if: github.event_name == 'push' || inputs.dataset == 'admin2'
+        if: github.event_name == 'schedule' || inputs.dataset == 'admin2'
         env:
           HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
@@ -77,13 +74,13 @@ jobs:
           GEO_MAX_ROWS: "30000"
         run: node scripts/import-geonames.mjs
       - name: Download first city batch
-        if: github.event_name == 'push'
+        if: github.event_name == 'schedule'
         run: |
           curl -fsSL https://download.geonames.org/export/dump/cities5000.zip -o /tmp/cities5000.zip
           unzip -oq /tmp/cities5000.zip -d data
           test -s data/cities5000.txt
       - name: Import first 10,000 cities
-        if: github.event_name == 'push'
+        if: github.event_name == 'schedule'
         env:
           HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
