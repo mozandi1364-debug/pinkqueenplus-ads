@@ -1,0 +1,25 @@
+name: Validate GeoNames parent resolution
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "scripts/import-geonames.mjs"
+      - ".github/workflows/geography-import.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check worker.js
+          node --check scripts/import-geonames.mjs
+      - name: Check parent resolution safeguards
+        run: |
+          grep -q 'parentName' scripts/import-geonames.mjs
+          grep -q 'normalizeGeoName' worker.js
+          grep -q 'skippedParent' worker.js
+          grep -q 'admin1CodesASCII.txt' .github/workflows/geography-import.yml

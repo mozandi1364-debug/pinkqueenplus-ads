@@ -597,17 +597,35 @@ export default {
         const body = await jsonBody(request);
         if (!Array.isArray(body.units) || body.units.length<1 || body.units.length>100) return response(request,{error:"Submit between 1 and 100 geographic units."},400);
         const allowed = new Set(["admin2","region","district","city","neighborhood"]);
-        let inserted=0,skipped=0;
+        const normalizeGeoName = value => String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
+        const parentCache = new Map();
+        let inserted=0,agentsRegistered=0,skipped=0,skippedParent=0,skippedInvalid=0;
         for (const item of body.units) {
-          if (!item || !allowed.has(item.level) || !validText(item.name,160) || !/^[A-Z]{2}$/.test(item.countryCode||"") || !validText(item.source,80) || !validText(item.sourceRef,160) || !validText(item.parentGeoId,180)) { skipped++; continue; }
-          const parent = await env.DB.prepare("SELECT geo_id,country_code FROM pp_hive_geo_units WHERE geo_id=? AND active=1").bind(item.parentGeoId).first();
-          if (!parent || parent.country_code!==item.countryCode) { skipped++; continue; }
+          if (!item || !allowed.has(item.level) || !validText(item.name,160) || !/^[A-Z]{2}$/.test(item.countryCode||"") || !validText(item.source,80) || !validText(item.sourceRef,160)) { skipped++; skippedInvalid++; continue; }
+          let parentGeoId = validText(item.parentGeoId,180) ? item.parentGeoId.trim() : "";
+          let parent = parentGeoId ? await env.DB.prepare("SELECT geo_id,country_code FROM pp_hive_geo_units WHERE geo_id=? AND active=1").bind(parentGeoId).first() : null;
+          if ((!parent || parent.country_code!==item.countryCode) && validText(item.parentName,160)) {
+            if (!parentCache.has(item.countryCode)) {
+              const rows = await env.DB.prepare("SELECT geo_id,name,metadata_json FROM pp_hive_geo_units WHERE level='admin1' AND country_code=? AND active=1").bind(item.countryCode).all();
+              parentCache.set(item.countryCode,rows.results||[]);
+            }
+            const wanted = normalizeGeoName(item.parentName);
+            const matches = parentCache.get(item.countryCode).filter(row => {
+              let original = "";
+              try { original = JSON.parse(row.metadata_json||"{}").original_name||""; } catch {}
+              return [row.name,original].some(name => normalizeGeoName(name)===wanted);
+            });
+            if (matches.length===1) { parent=matches[0]; parentGeoId=parent.geo_id; }
+            else parent=null;
+          }
+          if (!parent || parent.country_code!==item.countryCode) { skipped++; skippedParent++; continue; }
           const geoId = item.geoId && validText(item.geoId,180) ? item.geoId.trim() : item.level+":"+item.sourceRef.trim();
-          await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_units(geo_id,level,name,country_code,parent_geo_id,source,source_ref,metadata_json) VALUES(?,?,?,?,?,?,?,?)").bind(geoId,item.level,item.name.trim(),item.countryCode,item.parentGeoId,item.source.trim(),item.sourceRef.trim(),JSON.stringify(item.metadata||{})).run();
-          await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_agents(agent_id,geo_id,status,next_run) VALUES(?,?,'active',?)").bind("geo-agent:"+geoId,geoId,Math.floor(Date.now()/1000)).run();
-          inserted++;
+          const unitResult = await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_units(geo_id,level,name,country_code,parent_geo_id,source,source_ref,metadata_json) VALUES(?,?,?,?,?,?,?,?)").bind(geoId,item.level,item.name.trim(),item.countryCode,parentGeoId,item.source.trim(),item.sourceRef.trim(),JSON.stringify(item.metadata||{})).run();
+          if (unitResult.meta?.changes) inserted++;
+          const agentResult = await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_geo_agents(agent_id,geo_id,status,next_run) VALUES(?,?,'active',?)").bind("geo-agent:"+geoId,geoId,Math.floor(Date.now()/1000)).run();
+          if (agentResult.meta?.changes) agentsRegistered++;
         }
-        return response(request,{success:true,agentsRegistered:inserted,skipped,maximumBatch:100});
+        return response(request,{success:true,unitsInserted:inserted,agentsRegistered,skipped,skippedParent,skippedInvalid,maximumBatch:100});
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
     } catch (error) {
