@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+const migration = readFileSync("migrations/20261223_hive_ai_quality_agents.sql", "utf8");
+const worker = readFileSync("worker.js", "utf8");
+const block = migration.match(/factors\\(factor_key,factor_title,priority\\) AS \\(([\\s\\S]*?)\\n\\)/)?.[1];
+if (!block) throw new Error("Factor registry not found");
+const factors = [...block.matchAll(/\\('([a-z][a-z0-9_]*)','[^']+',\\d+\\)/g)].map(x => x[1]);
+const direct = new Set([...worker.matchAll(/agent\\.factor_key === "([a-z][a-z0-9_]*)"/g)].map(x => x[1]));
+const ext = worker.match(/const externalChecks = \\{([\\s\\S]*?)\\n      \\};/)?.[1] || "";
+const external = new Set([...ext.matchAll(/^\\s{8}([a-z][a-z0-9_]*): \\[/gm)].map(x => x[1]));
+const missing = factors.filter(x => !direct.has(x) && !external.has(x));
+const duplicates = factors.filter((x, i) => factors.indexOf(x) !== i);
+console.log(JSON.stringify({ registeredFactors: factors.length, directEvidenceHandlers: factors.filter(x => direct.has(x)).length, externalEvidenceContracts: factors.filter(x => external.has(x)).length, missing, duplicates }, null, 2));
+if (factors.length !== 50 || missing.length || duplicates.length) process.exit(1);
