@@ -9,7 +9,7 @@ This first orchestration slice adds durable workflow/task/event storage and a de
 5. Test design
 6. Independent review
 7. Report
-A stage remains blocked until its direct predecessor completes. Each task has a stable idempotency key, explicit assignee, dependency list, bounded retry fields, evidence references, and structured input/output slots. Ready batches are capped at five.
+A stage remains blocked until its direct predecessor completes. Each task has a stable idempotency key, explicit assignee, dependency list, bounded retry fields, evidence references, and structured input/output slots. The seven stages are assigned to seven distinct existing factor agents within the same scope (audit trail, output validation, error handling, architecture, regression testing, AI governance, and analytics). Ready batches are capped at five.
 ## Pilot boundaries
 - Preserve the existing agent identities and factor registry.
 - Start with one separately identified factor/scope workflow; do not enqueue all 1,000 at once.
