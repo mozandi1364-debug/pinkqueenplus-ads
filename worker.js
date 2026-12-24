@@ -774,6 +774,11 @@ export default {
         }
       }
 
+      if (path === "/api/admin/outreach/contacts" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const rows = await env.DB.prepare("SELECT contact_id,business_name,email,country_code,preferred_language,industry,permission_basis,suppression_status,created_at FROM pp_outreach_contacts ORDER BY created_at DESC LIMIT 50").all();
+        return response(request, { contacts: rows.results || [] });
+      }
       if (path === "/api/admin/outreach/contacts" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
@@ -783,6 +788,7 @@ export default {
         const statements = [];
         const seen = new Set();
         const rejected = [];
+        const acceptedContacts = [];
         for (let i = 0; i < body.contacts.length; i++) {
           const item = body.contacts[i] || {};
           const businessName = typeof item.businessName === "string" ? item.businessName.trim().slice(0,180) : "";
@@ -792,15 +798,29 @@ export default {
           const context = item.context && typeof item.context === "object" && !Array.isArray(item.context) ? item.context : {};
           if (!businessName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || seen.has(email) || JSON.stringify(context).length > 8000) { rejected.push({ index: i, reason: "invalid_or_duplicate_contact_or_context_too_large" }); continue; }
           seen.add(email);
+          const existing = await env.DB.prepare("SELECT contact_id FROM pp_outreach_contacts WHERE email=?").bind(email).first();
+          if (existing) { rejected.push({ index: i, reason: "contact_already_exists", contactId: existing.contact_id }); continue; }
           const website = typeof context.website === "string" ? context.website.trim().slice(0,500) : "";
           let websiteHost = null;
-          try { if (website) websiteHost = new URL(website).hostname.toLowerCase(); } catch {}
+          try { const parsed = new URL(website); if (["https:","http:"].includes(parsed.protocol)) websiteHost = parsed.hostname.toLowerCase(); } catch {}
           const suppression = await env.DB.prepare("SELECT reason FROM pp_outreach_suppressions WHERE email_hash=?").bind(await H(email)).first();
           const suppressionStatus = !suppression ? "clear" : suppression.reason === "opt_out" ? "opted_out" : suppression.reason === "bounce" ? "bounced" : suppression.reason === "complaint" ? "complaint" : "blocked";
-          statements.push(env.DB.prepare("INSERT OR IGNORE INTO pp_outreach_contacts(contact_id,business_name,email,website_host,country_code,region,city,preferred_language,industry,business_context_json,source_type,permission_basis,permission_evidence,suppression_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind("outreach-" + R(16),businessName,email,websiteHost,typeof item.countryCode === "string" ? item.countryCode.toUpperCase().slice(0,2) : null,typeof item.region === "string" ? item.region.slice(0,120) : null,typeof item.city === "string" ? item.city.slice(0,120) : null,typeof item.preferredLanguage === "string" ? item.preferredLanguage.slice(0,20) : null,typeof item.industry === "string" ? item.industry.slice(0,120) : null,JSON.stringify(context),sourceType,permissionBasis,typeof item.permissionEvidence === "string" ? item.permissionEvidence.slice(0,1000) : null,suppressionStatus));
+          const contactId = "outreach-" + R(16);
+          statements.push(env.DB.prepare("INSERT INTO pp_outreach_contacts(contact_id,business_name,email,website_host,country_code,region,city,preferred_language,industry,business_context_json,source_type,permission_basis,permission_evidence,suppression_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(contactId,businessName,email,websiteHost,typeof item.countryCode === "string" ? item.countryCode.toUpperCase().slice(0,2) : null,typeof item.region === "string" ? item.region.slice(0,120) : null,typeof item.city === "string" ? item.city.slice(0,120) : null,typeof item.preferredLanguage === "string" ? item.preferredLanguage.slice(0,20) : null,typeof item.industry === "string" ? item.industry.slice(0,120) : null,JSON.stringify(context),sourceType,permissionBasis,typeof item.permissionEvidence === "string" ? item.permissionEvidence.slice(0,1000) : null,suppressionStatus));
+          acceptedContacts.push({ contactId, businessName, email, suppressionStatus });
         }
         if (statements.length) await env.DB.batch(statements);
-        return response(request, { success: true, submitted: body.contacts.length, processed: statements.length, rejected, note: "Contacts are stored for review only. No emails are sent." });
+        return response(request, { success: true, submitted: body.contacts.length, processed: statements.length, acceptedContacts, rejected, note: "Contacts are stored for review only. No emails are sent." });
+      }
+      if (path === "/api/admin/outreach/suppress" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        const reason = body.reason;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["opt_out","bounce","complaint","manual_block"].includes(reason)) return response(request, { error: "Valid email and suppression reason required." }, 400);
+        await env.DB.prepare("INSERT INTO pp_outreach_suppressions(email_hash,reason) VALUES(?,?) ON CONFLICT(email_hash) DO UPDATE SET reason=excluded.reason,created_at=CURRENT_TIMESTAMP").bind(await H(email),reason).run();
+        await env.DB.prepare("UPDATE pp_outreach_contacts SET suppression_status=?,updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(reason === "opt_out" ? "opted_out" : reason === "bounce" ? "bounced" : reason === "complaint" ? "complaint" : "blocked",email).run();
+        return response(request, { success: true, email, reason, note: "Contact is suppressed. No email was sent." });
       }
       if (path === "/api/admin/outreach/prepare" && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
