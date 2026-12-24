@@ -14,6 +14,8 @@ for (const file of [
 }
 
 const index = await read("index.html");
+assert.ok(index.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Homepage must include the Cloudflare Web Analytics beacon.");
+assert.ok(index.includes("bf0a819036714138aa62b26dd74e0564"), "Homepage must include the configured Web Analytics site token.");
 const worker = await read("sw.js");
 const sitemap = await read("sitemap.xml");
 const jsonLdStart = index.indexOf('<script type="application/ld+json">');
@@ -36,9 +38,12 @@ assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.AS
 const responseHeaders = await read("_headers");
 assert.ok(responseHeaders.includes("Content-Security-Policy:"), "Pages output must include a CSP response header.");
 assert.ok(responseHeaders.includes("frame-ancestors 'none'"), "Pages CSP must block framing.");
-assert.ok(responseHeaders.includes("script-src 'self' 'sha256-"), "Pages CSP must authorize inline scripts with hashes, not unsafe-inline.");
+assert.ok(responseHeaders.includes("https://static.cloudflareinsights.com"), "Pages CSP must allow the Cloudflare Web Analytics beacon.");
+assert.ok(responseHeaders.includes("https://cloudflareinsights.com"), "Pages CSP must allow Web Analytics beacon requests.");
+assert.ok(responseHeaders.includes("'sha256-"), "Pages CSP must authorize inline scripts with hashes.");
 const scriptDirective = responseHeaders.match(/script-src ([^;]+)/)?.[1] || "";
 assert.ok(!scriptDirective.includes("unsafe-inline"), "Pages script-src must not use unsafe-inline.");
+assert.ok(scriptDirective.includes("https://static.cloudflareinsights.com"), "Pages script-src must allow the Web Analytics beacon.");
 assert.ok(responseHeaders.includes("Strict-Transport-Security:"), "Pages output must include HSTS.");
 const manifest = JSON.parse(await read("manifest.webmanifest"));
 assert.ok(index.includes('navigator.serviceWorker.register("/sw.js",{scope:"/"})'), "Pages build must register the root-scope service worker.");
@@ -52,6 +57,10 @@ async function scan(dir) {
     if (entry.isDirectory()) { await scan(file); continue; }
     if (!/\.(html|js|mjs|json|webmanifest|xml|txt|svg|css|md)$/i.test(entry.name)) continue;
     const source = await readFile(file, "utf8");
+    if (file.toLowerCase().endsWith(".html")) {
+      assert.ok(source.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Web Analytics beacon missing from " + path.relative(root, file));
+      assert.ok(source.includes("bf0a819036714138aa62b26dd74e0564"), "Web Analytics token missing from " + path.relative(root, file));
+    }
     assert.ok(!source.includes("/pinkqueenplus-ads/"), "GitHub Pages base path leaked into " + path.relative(root, file));
     assert.ok(!source.includes("mozandi1364-debug.github.io"), "GitHub Pages canonical host leaked into " + path.relative(root, file));
   }
