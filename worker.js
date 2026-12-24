@@ -31,10 +31,54 @@ async function passwordHash(password, salt) {
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: E.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
   return Array.from(new Uint8Array(bits), x => x.toString(16).padStart(2, "0")).join("");
 }
+export async function sendTransactionalEmail(env, { to, subject, text }, fetcher = fetch) {
+  if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) return { ok: false, reason: "bridge_unavailable" };
+  let bridgeUrl;
+  try {
+    bridgeUrl = new URL(env.GMAIL_BRIDGE_URL);
+    if (bridgeUrl.protocol !== "https:" || !bridgeUrl.pathname.endsWith("/exec")) return { ok: false, reason: "invalid_bridge_url" };
+  } catch {
+    return { ok: false, reason: "invalid_bridge_url" };
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const result = await fetcher(bridgeUrl.toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "send", secret: env.GMAIL_BRIDGE_SECRET, to, subject, text }),
+      redirect: "follow",
+      signal: controller.signal
+    });
+    const payload = await result.json().catch(() => null);
+    return result.ok && payload?.ok === true && payload?.accepted === true
+      ? { ok: true }
+      : { ok: false, reason: typeof payload?.error === "string" ? payload.error : "bridge_rejected" };
+  } catch (error) {
+    console.error("AUTH_EMAIL_SEND_FAILED", String(error?.message || error || "unknown").slice(0, 120));
+    return { ok: false, reason: "bridge_unreachable" };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+async function issueAuthEmailToken(env, user, purpose) {
+  const token = R(32);
+  const expiresAt = new Date(Date.now() + (purpose === "verify_email" ? 86400000 : 1800000)).toISOString();
+  await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND purpose=? AND used_at IS NULL").bind(user.id, purpose).run();
+  await env.DB.prepare("INSERT INTO pp_auth_tokens(token_hash,user_id,purpose,expires_at) VALUES(?,?,?,?)").bind(await H(token), user.id, purpose, expiresAt).run();
+  const action = purpose === "verify_email" ? "verify" : "reset";
+  const link = "https://pinkqueenplus-ads-preview.pages.dev/?"+action+"="+encodeURIComponent(token)+"#account";
+  const subject = purpose === "verify_email" ? "Verify your PinkQueenPlus Ads email" : "Reset your PinkQueenPlus Ads password";
+  const text = purpose === "verify_email"
+    ? "Hello "+user.display_name+",\n\nVerify your email address to activate your PinkQueenPlus Ads account:\n"+link+"\n\nThis link expires in 24 hours. If you did not create this account, you can ignore this message.\n\nPinkQueenPlus Ads"
+    : "Hello "+user.display_name+",\n\nUse this link to reset your PinkQueenPlus Ads password:\n"+link+"\n\nThis link expires in 30 minutes. If you did not request a reset, you can ignore this message.\n\nPinkQueenPlus Ads";
+  const delivery = await sendTransactionalEmail(env, { to: user.email, subject, text });
+  return { sent: delivery.ok };
+}
 async function userFor(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token || token.length > 200) return null;
-  return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active'").bind(await H(token)).first();
+  return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active' AND u.email_verified_at IS NOT NULL").bind(await H(token)).first();
 }
 const validText = (value, max) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= max;
 async function limited(request, env, route, maximum = 10) {
@@ -547,21 +591,72 @@ export default {
         await env.DB.prepare("SELECT 1 AS connected").first();
         return response(request, { status: "ok", database: "connected" });
       }
+      if (env.STAGING_TEST_MODE === "true" && path === "/__test/verify-email" && request.method === "POST") {
+        const body = await jsonBody(request);
+        if (!validText(body.email,190) || !body.email.endsWith("@example.invalid")) return response(request,{error:"Test-only address required."},400);
+        const result = await env.DB.prepare("UPDATE pp_users SET email_verified_at=CURRENT_TIMESTAMP WHERE email=? AND email_verified_at IS NULL").bind(body.email.trim().toLowerCase()).run();
+        return response(request,{ok:true,verified:!!result.meta?.changes},result.meta?.changes?200:404);
+      }
       if (path === "/api/register" && request.method === "POST") {
         if (!await limited(request, env, "register", 6)) return response(request, { error: "Too many registration attempts. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
-        if (!validText(body.email, 190) || !/^\S+@\S+\.\S+$/.test(body.email) || !validText(body.password, 128) || body.password.length < 10 || !validText(body.displayName, 80)) return response(request, { error: "Valid email, name and password (10+ characters) required." }, 400);
+        if (!validText(body.email, 190) || !/^\\S+@\\S+\\.\\S+$/.test(body.email) || !validText(body.password, 128) || body.password.length < 10 || !validText(body.displayName, 80)) return response(request, { error: "Valid email, name and password (10+ characters) required." }, 400);
         const role = ["advertiser", "publisher", "both"].includes(body.role) ? body.role : "advertiser";
         const id = R(16), salt = R(16), email = body.email.trim().toLowerCase();
         const hash = await passwordHash(body.password, salt);
         try {
           await env.DB.prepare("INSERT INTO pp_users(id,email,password_salt,password_hash,display_name,role) VALUES(?,?,?,?,?,?)").bind(id, email, salt, hash, body.displayName.trim(), role).run();
         } catch {
-          return response(request, { error: "Email already registered." }, 409);
+          return response(request, { error: "Email already registered. If the account is not verified, request a new verification link." }, 409);
         }
-        const token = R(32), expires = new Date(Date.now() + 604800000).toISOString();
-        await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token), id, expires).run();
-        return response(request, { token, expiresAt: expires, user: { id, email, displayName: body.displayName.trim(), role }, notice: "Email verification is not configured; account email is not verified." }, 201);
+        const user = { id, email, display_name: body.displayName.trim(), role };
+        const delivery = await issueAuthEmailToken(env, user, "verify_email");
+        return response(request, { verificationRequired: true, deliveryStatus: delivery.sent ? "accepted" : "unavailable", notice: delivery.sent ? "Account created. Check your email to verify the address before signing in." : "Account created but the verification email could not be sent. Use the resend-verification option." }, 201);
+      }
+      if (path === "/api/auth/resend-verification" && request.method === "POST") {
+        if (!await limited(request, env, "resend_verification", 3)) return response(request, { notice: "If an unverified account matches that address, a verification link will be sent." }, 200);
+        const body = await jsonBody(request);
+        if (validText(body.email,190) && /^\\S+@\\S+\\.\\S+$/.test(body.email)) {
+          const user = await env.DB.prepare("SELECT id,email,display_name,role FROM pp_users WHERE email=? AND status='active' AND email_verified_at IS NULL").bind(body.email.trim().toLowerCase()).first();
+          if (user) await issueAuthEmailToken(env,user,"verify_email");
+        }
+        return response(request, { notice: "If an unverified account matches that address, a verification link will be sent." });
+      }
+      if (path === "/api/auth/verify-email" && request.method === "POST") {
+        const body = await jsonBody(request);
+        if (!/^[a-f0-9]{64}$/i.test(String(body.token||""))) return response(request,{error:"Verification link is invalid or expired."},400);
+        const tokenHash = await H(body.token);
+        const record = await env.DB.prepare("SELECT t.user_id,u.email,u.display_name,u.role FROM pp_auth_tokens t JOIN pp_users u ON u.id=t.user_id WHERE t.token_hash=? AND t.purpose='verify_email' AND t.used_at IS NULL AND t.expires_at>datetime('now') AND u.status='active' AND u.email_verified_at IS NULL").bind(tokenHash).first();
+        if (!record) return response(request,{error:"Verification link is invalid or expired."},400);
+        const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='verify_email' AND used_at IS NULL AND expires_at>datetime('now')").bind(tokenHash).run();
+        if (!claimed.meta?.changes) return response(request,{error:"Verification link is invalid or expired."},400);
+        await env.DB.prepare("UPDATE pp_users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=? AND email_verified_at IS NULL").bind(record.user_id).run();
+        const token = R(32), expires = new Date(Date.now()+604800000).toISOString();
+        await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token),record.user_id,expires).run();
+        return response(request,{token,expiresAt:expires,user:{id:record.user_id,email:record.email,displayName:record.display_name,role:record.role},verified:true});
+      }
+      if (path === "/api/auth/request-password-reset" && request.method === "POST") {
+        if (!await limited(request,env,"password_reset_request",3)) return response(request,{notice:"If a verified account matches that address, a reset link will be sent."});
+        const body = await jsonBody(request);
+        if (validText(body.email,190) && /^\\S+@\\S+\\.\\S+$/.test(body.email)) {
+          const user = await env.DB.prepare("SELECT id,email,display_name,role FROM pp_users WHERE email=? AND status='active' AND email_verified_at IS NOT NULL").bind(body.email.trim().toLowerCase()).first();
+          if (user) await issueAuthEmailToken(env,user,"password_reset");
+        }
+        return response(request,{notice:"If a verified account matches that address, a reset link will be sent."});
+      }
+      if (path === "/api/auth/reset-password" && request.method === "POST") {
+        if (!await limited(request,env,"password_reset",5)) return response(request,{error:"Too many password reset attempts. Try again later."},429);
+        const body = await jsonBody(request);
+        if (!/^[a-f0-9]{64}$/i.test(String(body.token||"")) || !validText(body.password,128) || body.password.length<10) return response(request,{error:"A valid reset link and a password of at least 10 characters are required."},400);
+        const tokenHash = await H(body.token);
+        const record = await env.DB.prepare("SELECT user_id FROM pp_auth_tokens WHERE token_hash=? AND purpose='password_reset' AND used_at IS NULL AND expires_at>datetime('now')").bind(tokenHash).first();
+        if (!record) return response(request,{error:"Password reset link is invalid or expired."},400);
+        const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='password_reset' AND used_at IS NULL AND expires_at>datetime('now')").bind(tokenHash).run();
+        if (!claimed.meta?.changes) return response(request,{error:"Password reset link is invalid or expired."},400);
+        const salt=R(16),hash=await passwordHash(body.password,salt);
+        await env.DB.prepare("UPDATE pp_users SET password_salt=?,password_hash=? WHERE id=? AND status='active' AND email_verified_at IS NOT NULL").bind(salt,hash,record.user_id).run();
+        await env.DB.prepare("DELETE FROM pp_sessions WHERE user_id=?").bind(record.user_id).run();
+        return response(request,{success:true,notice:"Password updated. Sign in with your new password."});
       }
       if (path === "/api/login" && request.method === "POST") {
         if (!await limited(request, env, "login", 10)) return response(request, { error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
@@ -569,6 +664,7 @@ export default {
         if (!validText(body.email, 190) || !validText(body.password, 128)) return response(request, { error: "Email and password are required." }, 400);
         const user = await env.DB.prepare("SELECT * FROM pp_users WHERE email=?").bind(body.email.trim().toLowerCase()).first();
         if (!user || user.status !== "active" || await passwordHash(body.password, user.password_salt) !== user.password_hash) return response(request, { error: "Invalid email or password." }, 401);
+        if (!user.email_verified_at) return response(request,{error:"Please verify your email address before signing in.",code:"EMAIL_VERIFICATION_REQUIRED"},403);
         const token = R(32), expires = new Date(Date.now() + 604800000).toISOString();
         await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token), user.id, expires).run();
         return response(request, { token, expiresAt: expires, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role } });
