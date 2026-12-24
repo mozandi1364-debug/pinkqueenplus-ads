@@ -25,5 +25,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check Worker and specialist module syntax
+        run: node --check worker.js && node --check outreach/email-specialists.mjs
       - name: Run outreach specialist tests
         run: node --test tests/email-outreach-specialists.test.mjs
+      - name: Validate additive D1 migration
+        run: python tests/test_email_outreach_migration.py
