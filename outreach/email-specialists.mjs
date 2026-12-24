@@ -65,7 +65,8 @@ export function copywriterAgent(contact = {}, analysis = {}) {
   const lang = analysis.language?.language || "en";
   const business = safe(contact.businessName || contact.business_name);
   const industry = safe(contact.industry);
-  const website = safe(contact.website);\n  const marketplaceUrl = safe(contact.marketplaceUrl || contact.marketplace_url);
+  const website = safe(contact.website);
+  const marketplaceUrl = safe(contact.marketplaceUrl || contact.marketplace_url);
   if (!business) return { agent: "copywriter", status: "blocked", reason: "business_name_required" };
   if (!["en", "fa"].includes(lang)) return { agent: "copywriter", status: "blocked", reason: "human_translation_required" };
   const subject = lang === "fa" ? "دعوت به معرفی فرصت تبلیغاتی کسب‌وکار شما" : "An invitation to explore advertising opportunities";
