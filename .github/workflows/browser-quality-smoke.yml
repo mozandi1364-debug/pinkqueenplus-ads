@@ -4,6 +4,23 @@ on:
     paths:
       - "index.html"
       - "worker.js"
+      - "functions/**"
+      - "scripts/**"
+      - "tests/**"
+      - "admin/**"
+      - "**/index.html"
+      - "package.json"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "robots.txt"
+      - "sitemap.xml"
+      - ".well-known/**"
+      - "tests/pages-cookie-proxy.test.mjs"
+      - "scripts/check-pages-cookie-session.mjs"
+      - "messages/index.html"
+      - "campaigns/index.html"
+      - "listing/index.html"
+      - "listings/index.html"
       - "scripts/security-error-redaction.mjs"
       - "scripts/browser-quality-smoke.mjs"
       - "404.html"
@@ -64,6 +81,27 @@ jobs:
           PY
       - name: Verify admin API error details are redacted
         run: node scripts/security-error-redaction.mjs
+      - name: Test Pages HttpOnly cookie session proxy
+        run: node tests/pages-cookie-proxy.test.mjs
+      - name: Validate Pages cookie-session client wiring
+        run: node scripts/check-pages-cookie-session.mjs
+      - name: Build Cloudflare Pages preview output
+        run: node scripts/build-pages.mjs
+      - name: Validate Cloudflare Pages preview output
+        run: node scripts/check-pages-build.mjs
+      - name: Check Pages advanced Worker syntax
+        run: node --check dist/_worker.js
+      - name: Probe live API authorization, CORS and security headers
+        env:
+          HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
+          HIVE_ADMIN_KEY: ${{ github.event_name == 'pull_request' && 'skip' || secrets.HIVE_ADMIN_KEY }}
+        run: node scripts/api-security-smoke.mjs
+      - name: Upload isolated Cloudflare Pages preview bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-preview-dist
+          path: dist/
+          retention-days: 1
       - name: Install Playwright
         run: |
           npm init -y
@@ -75,3 +113,7 @@ jobs:
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
           HIVE_ADMIN_KEY: ${{ github.event_name == 'pull_request' && 'skip' || secrets.HIVE_ADMIN_KEY }}
         run: node scripts/browser-quality-smoke.mjs
+      - name: Test deployed Cloudflare Pages preview and HttpOnly proxy
+        env:
+          PAGES_PREVIEW_URL: https://2ffb2bdd.pinkqueenplus-ads-preview.pages.dev
+        run: node scripts/pages-preview-smoke.mjs
