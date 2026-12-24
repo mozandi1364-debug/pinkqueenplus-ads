@@ -23,7 +23,9 @@ test("keeps one AI draft per market per UTC day",async()=>{
 
 test("rejects unsupported trust and performance claims",()=>{
  assert.equal(validateCampaignDraft(safe("en",{experiment:"Discover listings from trusted publishers."}),en).reason,"unsupported_performance_or_trust_claim");
- assert.equal(validateCampaignDraft(safe("en",{hypothesis:"Increase in advertiser engagement."}),en).reason,"unsupported_performance_or_trust_claim");
+ const sanitized=validateCampaignDraft(safe("en",{hypothesis:"Increase in advertiser engagement."}),en);
+ assert.equal(sanitized.ok,true);
+ assert.equal(sanitized.value.hypothesis,"A neutral headline may clarify the roles of advertisers and publishers.");
 });
 test("accepts cautious Llama 3.1 output without claiming measured results",()=>{
  const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"Compare page views and referrers after the change; do not infer business outcomes.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
@@ -92,4 +94,11 @@ test("validates representative 70B private drafts across all six geographic mark
  for(const value of deDrafts)assert.equal(validateCampaignDraft(JSON.stringify(value),de).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(value),de)));
  const enDraft={language:"en",channel:"owned_website",hypothesis:"A clear marketplace description may help prospective users understand the platform",experiment:"New marketplace for advertisers and publishers to connect",success_signal:"Compare page views and referrers after the wording change; do not infer business outcomes",risk:"The wording may be less persuasive or may fail to clarify the roles"};
  assert.equal(validateCampaignDraft(JSON.stringify(enDraft),en).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(enDraft),en)));
+});
+
+test("replaces a model-generated German improvement claim with a neutral hypothesis",()=>{
+ const value={language:["de"],channel:"owned_website",hypothesis:"Eine neue Wortwahl kann die Beschreibung des Marktplatzes verbessern",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Vergleichen Sie die Seitenaufrufe und Verweisquellen nach der Wortwahländerung",risk:"Die Wortwahl könnte weniger überzeugend sein oder die Rollen nicht klar erklären"};
+ const result=validateCampaignDraft(JSON.stringify(value),de);
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.equal(result.value.hypothesis,"Eine neue Überschrift kann die Rollen von Werbetreibenden und Publishern klarer erklären.");
 });

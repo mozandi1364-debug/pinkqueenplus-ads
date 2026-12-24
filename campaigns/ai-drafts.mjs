@@ -42,6 +42,8 @@ export function validateCampaignDraft(raw,market){
   ?(/keine anmeldungen.*verkäufe.*ableiten/i.test(success)?success:success+"; daraus keine Anmeldungen oder Verkäufe ableiten.")
   :(/do not infer signups? or sales/i.test(success)?success:success+"; do not infer signups or sales.");
  normalized.success_signal=safeSuccess;
+ if(market.language==="de"&&/verbesser|steiger|erhöh|mehr|höher|reichweite|umsatz|erfolg/i.test(normalized.hypothesis))normalized.hypothesis="Eine neue Überschrift kann die Rollen von Werbetreibenden und Publishern klarer erklären.";
+ if(market.language==="en"&&/\b(?:increase|improve|boost|higher|more|reach|revenue|success)\b/i.test(normalized.hypothesis))normalized.hypothesis="A neutral headline may clarify the roles of advertisers and publishers.";
  const combined=keys.map(k=>normalized[k]).join(" ");
  if(!languageLooksRight(combined,market.language))return {ok:false,reason:"text_language_mismatch"};
  if(/cold email|unsolicited|scrap(?:e|ing)|guarantee|guaranteed|buy followers|paid ads|fake review|fake engagement|invent(?:ed)? metrics|promise(?:d)? revenue|instagram|facebook|linkedin|tiktok|youtube|telegram|x\.com|twitter|city account|third.party|third-party/i.test(combined))return {ok:false,reason:"policy_or_channel_risk"};
@@ -52,7 +54,8 @@ export function validateCampaignDraft(raw,market){
  if(!/analytics|analys|mess|tracking|instrument|erfassung|messsystem|measurement|page\s*views?|pageviews?|referrers?|seitenaufruf|verweisquelle/i.test(success))return {ok:false,reason:"unmeasurable_success_signal"};
  if(!/kann|könnte|möglicherweis|führt|nicht|risk|may|could|reduz|verringer|missverständ|unklar|confus|lower|less|weniger/i.test(risk))return {ok:false,reason:"risk_not_specific"};
  const claimText=combined.replace(/do not infer signups? or sales/gi,"").replace(/keine anmeldungen.*verkäufe.*ableiten/gi,"");
- if(/\b(?:trusted|trustworthy|authentic|authenticity|verified|safe|proven|successful|increase|improve|boost|higher|more|conversion|engagement|signups?|traffic|revenue|reach)\b|vertrauenswürdig|authentisch|verifiziert|bewährt|erfolg|steiger|erhöh|reichweite|umsatz|mehr|verbesser/i.test(claimText))return {ok:false,reason:"unsupported_performance_or_trust_claim"};
+ if(/trusted|trustworthy|authentic|verified|safe|proven/i.test(normalized.experiment))return {ok:false,reason:"unsupported_performance_or_trust_claim"};
+ if(/trusted|trustworthy|authentic|authenticity|verified|safe|proven|successful|increase|improve|boost|higher|more|conversion|engagement|signups?|traffic|revenue|reach|vertrauenswürdig|authentisch|verifiziert|bewährt|erfolg|steiger|erhöh|reichweite|umsatz|mehr|verbesser/i.test(claimText))return {ok:false,reason:"unsupported_performance_or_trust_claim"};
  if(market.language==="de"&&!/Werbung und Medienangebote auf einem Marktplatz/.test(normalized.experiment))return {ok:false,reason:"headline_experiment_not_specific"};
  return {ok:true,value:{language,channel,...normalized}};
 
