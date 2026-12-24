@@ -5,10 +5,12 @@ import worker from "../worker.js";
 function fakeEnv() {
   return {
     DB: {
-      prepare() {
-        return {
-          first: async () => ({ key_hash: "not-the-admin-key" })
+      prepare(sql) {
+        const statement = {
+          bind() { return this; },
+          first: async () => sql.includes("key_hash") ? ({ key_hash: "not-the-admin-key" }) : ({ count: 1 })
         };
+        return statement;
       }
     }
   };
