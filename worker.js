@@ -1,6 +1,7 @@
 import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
+import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -447,6 +448,8 @@ export default {
     catch (error) { console.error("hive batch failed"); }
     try { await runCampaignOperator(env, 6); }
     catch (error) { console.error("geographic campaign operator failed:", String(error?.message || error).slice(0,160)); }
+    try { await runCampaignAiDrafts(env, 6); }
+    catch (error) { console.error("campaign AI drafting failed:", String(error?.message || error).slice(0,160)); }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
