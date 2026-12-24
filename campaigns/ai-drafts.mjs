@@ -1,7 +1,7 @@
 // Free Workers AI ideation. Drafts remain private and are never published or sent.
 import { campaignMarkets } from "./operator.mjs";
 const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const MAX_DAILY_REQUESTS=12,MAX_DAILY_NEURONS=9000,QUARANTINE_REJECTIONS=6;
+const MAX_DAILY_REQUESTS=6,MAX_DAILY_NEURONS=9000,QUARANTINE_REJECTIONS=6;
 const hash=s=>Array.from(new Uint8Array(new TextEncoder().encode(s))).map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40);
 
 export function extractModelText(result){
@@ -46,7 +46,7 @@ export async function runCampaignAiDrafts(env,limit=6){
  if(recentStatuses.length===QUARANTINE_REJECTIONS&&recentStatuses.every(x=>x==="rejected"))return {status:"model_quarantined",model:MODEL,reason:"six_consecutive_quality_rejections",requests:0};
  for(const market of campaignMarkets().slice(0,Math.min(MAX_DAILY_REQUESTS,Math.max(1,limit)))){
   if(requests>=MAX_DAILY_REQUESTS||neurons>=MAX_DAILY_NEURONS)break;
-  const prior=await env.DB.prepare("SELECT draft_id FROM pp_campaign_operator_ai_drafts WHERE geo_key=? AND usage_day=? AND model=?").bind(market.key,day,MODEL).first();
+  const prior=await env.DB.prepare("SELECT draft_id FROM pp_campaign_operator_ai_drafts WHERE geo_key=? AND usage_day=?").bind(market.key,day).first();
   if(prior)continue;
   requests++;
   let status="failed",draftText=null,used=0;
@@ -65,7 +65,7 @@ export async function runCampaignAiDrafts(env,limit=6){
    const validation=validateCampaignDraft(draftText,market);
    status=validation.ok?"draft":"rejected";
   }catch(error){draftText=String(error?.message||error).slice(0,500)}
-  await env.DB.prepare("INSERT INTO pp_campaign_operator_ai_drafts(draft_id,geo_key,usage_day,provider,model,status,draft_text,neurons_used) VALUES(?,?,?,'cloudflare-workers-ai',?,?,?,?)").bind("aid-"+hash(market.key+day+MODEL),market.key,day,MODEL,status,draftText,Number.isFinite(used)?used:0).run();
+  await env.DB.prepare("INSERT INTO pp_campaign_operator_ai_drafts(draft_id,geo_key,usage_day,provider,model,status,draft_text,neurons_used) VALUES(?,?,?,'cloudflare-workers-ai',?,?,?,?)").bind("aid-"+hash(market.key+day),market.key,day,MODEL,status,draftText,Number.isFinite(used)?used:0).run();
   neurons+=Number.isFinite(used)?used:0;
   await env.DB.prepare("INSERT INTO pp_campaign_operator_ai_daily(usage_day,requests,neurons_used) VALUES(?,?,?) ON CONFLICT(usage_day) DO UPDATE SET requests=excluded.requests,neurons_used=excluded.neurons_used,updated_at=CURRENT_TIMESTAMP").bind(day,requests,neurons).run();
   out.push({geo:market.key,status,reportedNeurons:used});
