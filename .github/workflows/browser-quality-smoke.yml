@@ -89,6 +89,12 @@ jobs:
         run: node scripts/build-pages.mjs
       - name: Validate Cloudflare Pages preview output
         run: node scripts/check-pages-build.mjs
+      - name: Upload isolated Cloudflare Pages preview bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-preview-dist
+          path: dist/
+          retention-days: 1
       - name: Install Playwright
         run: |
           npm init -y
