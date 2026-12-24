@@ -78,3 +78,71 @@ test("both-role account can submit a listing for moderation", async () => {
   assert.equal(response.status, 201);
   assert.equal(mock.writes.filter(x => x.sql.includes("INSERT INTO pp_listings")).length, 1);
 });
+
+function makeScopedEnv(userId, participants = ["publisher-1","advertiser-1"]) {
+  const calls = [];
+  const writes = [];
+  const DB = {
+    prepare(sql) {
+      let params = [];
+      const statement = {
+        bind(...values) { params = values; return statement; },
+        async first() {
+          calls.push({ kind: "first", sql, params });
+          if (sql.includes("FROM pp_sessions")) {
+            return { id: userId, email: userId + "@example.invalid", display_name: userId, role: "advertiser" };
+          }
+          if (sql.includes("FROM pp_conversations WHERE id=? AND (advertiser_id=? OR publisher_id=?)")) {
+            return params[0] === "b".repeat(32) && participants.includes(userId) ? { id: params[0] } : null;
+          }
+          return null;
+        },
+        async all() {
+          calls.push({ kind: "all", sql, params });
+          if (sql.includes("FROM pp_messages")) return { results: [{ id: "c".repeat(32), sender_id: "advertiser-1", sender_name: "advertiser-1", body: "private test", created_at: "2026-12-24T00:00:00Z", read_at: null }] };
+          if (sql.includes("FROM pp_conversations c")) return { results: participants.includes(userId) ? [{ id: "b".repeat(32) }] : [] };
+          if (sql.includes("FROM pp_listings WHERE owner_id=?")) return { results: [{ id: "d".repeat(32), title: "Private listing" }] };
+          return { results: [] };
+        },
+        async run() { writes.push({ sql, params }); return { success: true, meta: { changes: 1 } }; }
+      };
+      return statement;
+    }
+  };
+  return { env: { DB }, calls, writes };
+}
+
+async function scopedRequest(path, method, userId, mock) {
+  const request = new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev" + path, {
+    method,
+    headers: { "Authorization": "Bearer " + token }
+  });
+  return worker.fetch(request, mock.env, {});
+}
+
+test("a non-participant cannot read another account's private conversation messages", async () => {
+  const outsider = makeScopedEnv("outsider-1");
+  const response = await scopedRequest("/api/conversations/" + "b".repeat(32) + "/messages", "GET", "outsider-1", outsider);
+  assert.equal(response.status, 404);
+  assert.equal(outsider.calls.some(x => x.sql.includes("FROM pp_messages")), false);
+});
+
+test("only conversation participants can read private messages", async () => {
+  const participant = makeScopedEnv("advertiser-1");
+  const response = await scopedRequest("/api/conversations/" + "b".repeat(32) + "/messages", "GET", "advertiser-1", participant);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).messages.length, 1);
+  assert.equal(participant.calls.some(x => x.sql.includes("FROM pp_messages") && x.params[0] === "b".repeat(32)), true);
+});
+
+test("private conversation and publisher-listing queries are scoped to the authenticated account", async () => {
+  const account = makeScopedEnv("publisher-1");
+  const conversations = await scopedRequest("/api/conversations", "GET", "publisher-1", account);
+  assert.equal(conversations.status, 200);
+  const conversationQuery = account.calls.find(x => x.sql.includes("FROM pp_conversations c"));
+  assert.deepEqual(conversationQuery.params, ["publisher-1","publisher-1","publisher-1"]);
+  const listings = await scopedRequest("/api/my/listings", "GET", "publisher-1", account);
+  assert.equal(listings.status, 200);
+  const listingQuery = account.calls.find(x => x.sql.includes("FROM pp_listings WHERE owner_id=?"));
+  assert.deepEqual(listingQuery.params, ["publisher-1"]);
+});
