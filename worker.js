@@ -266,7 +266,7 @@ async function enqueueQualityHandoff(env, sourceResult) {
     await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_workflow_tasks(workflow_task_id,workflow_id,stage_key,sequence_no,assigned_agent_id,depends_on_json,status,input_json,idempotency_key) VALUES(?,?,?,?,?,?,?,?,?)").bind(taskId,workflowId,stage,i+1,assignees[stage],JSON.stringify(i?[workflowId+":"+QUALITY_HANDOFF_STAGES[i-1]]:[]),i?"blocked":"queued",JSON.stringify({sourceAgentId:sourceResult.agentId,scopeKey:sourceResult.scope,factorKey:sourceResult.factor}),taskId).run();
   }
   const firstTaskId=workflowId+":"+QUALITY_HANDOFF_STAGES[0];
-  await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind("handoff-"+firstTaskId,"hive-site-health-v1","ai_quality_handoff_stage",firstTaskId,145,now).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind("handoff-"+firstTaskId,"hive-site-health-v1","ai_quality_handoff_stage",firstTaskId,160,now).run();
   await env.DB.prepare("INSERT INTO pp_hive_workflow_events(event_id,workflow_id,workflow_task_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),workflowId,firstTaskId,"workflow.created",JSON.stringify({sourceAgentId:sourceResult.agentId,stageCount:QUALITY_HANDOFF_STAGES.length,distinctAssignees:7})).run();
   return workflowId;
 }
@@ -298,7 +298,7 @@ async function runQualityHandoffStage(env, workflowTaskId) {
   const next=await env.DB.prepare("SELECT workflow_task_id FROM pp_hive_workflow_tasks WHERE workflow_id=? AND sequence_no=? AND status='blocked'").bind(task.workflow_id,task.sequence_no+1).first();
   if(next){
     await env.DB.prepare("UPDATE pp_hive_workflow_tasks SET status='queued',updated_at=CURRENT_TIMESTAMP WHERE workflow_task_id=? AND status='blocked'").bind(next.workflow_task_id).run();
-    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind("handoff-"+next.workflow_task_id,"hive-site-health-v1","ai_quality_handoff_stage",next.workflow_task_id,145,Math.floor(Date.now()/1000)).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind("handoff-"+next.workflow_task_id,"hive-site-health-v1","ai_quality_handoff_stage",next.workflow_task_id,160,Math.floor(Date.now()/1000)).run();
     await env.DB.prepare("UPDATE pp_hive_workflow_runs SET status='running',updated_at=CURRENT_TIMESTAMP WHERE workflow_id=?").bind(task.workflow_id).run();
   } else {
     await env.DB.prepare("UPDATE pp_hive_workflow_runs SET status='completed',summary_json=?,completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE workflow_id=?").bind(JSON.stringify({finalVerdict:verdict,sourceStatus,completedStages:QUALITY_HANDOFF_STAGES.length}),task.workflow_id).run();
