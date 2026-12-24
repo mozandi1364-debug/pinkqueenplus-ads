@@ -934,7 +934,7 @@ export default {
             businessContactConfirmed: body.businessContactConfirmed === true
           }
         );
-        if (gate.status !== "ready") return response(request, { error: "Prospect handoff blocked.", blockers: gate.blockers }, 409);
+        if (gate.status !== "ready_for_existing_email_specialists") return response(request, { error: "Prospect handoff blocked.", blockers: gate.blockers }, 409);
         const existing = await env.DB.prepare("SELECT contact_id FROM pp_outreach_contacts WHERE email=?").bind(email).first();
         if (existing) return response(request, { error: "This email already exists in outreach contacts.", contactId: existing.contact_id }, 409);
         const contactId = "outreach-" + R(16);
