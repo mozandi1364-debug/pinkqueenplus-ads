@@ -1,4 +1,5 @@
 name: Ci
+# Keep the campaign AI normalization regression suite in the required pull-request checks.
 on:
   pull_request:
   push:
