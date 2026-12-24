@@ -125,6 +125,4 @@ jobs:
             echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-preview.pages.dev" >> "$GITHUB_ENV"
           fi
       - name: Test current Cloudflare Pages production alias and HttpOnly proxy
-        env:
-
         run: node scripts/pages-preview-smoke.mjs
