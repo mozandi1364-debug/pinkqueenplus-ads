@@ -852,6 +852,49 @@ export default {
         if (!draft) return response(request, { error: "Draft not found." }, 404);
         return response(request, { draft, automaticSending: false });
       }
+      if (outreachDraftMatch && request.method === "POST" && new URL(request.url).pathname.endsWith("/send")) {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) return response(request, { error: "GMAIL_BRIDGE_NOT_CONFIGURED" }, 503);
+        if (!await limited(request, env, "outreach_single_send", 5)) return response(request, { error: "OUTREACH_SEND_RATE_LIMITED", note: "Maximum five individually approved sends per 15-minute window." }, 429);
+        const draft = await env.DB.prepare("SELECT d.draft_id,d.subject,d.body,d.quality_status,d.human_approval_status,d.send_status,c.email,c.permission_basis,c.suppression_status,c.business_context_json FROM pp_outreach_drafts d JOIN pp_outreach_contacts c ON c.contact_id=d.contact_id WHERE d.draft_id=?").bind(outreachDraftMatch[1]).first();
+        if (!draft) return response(request, { error: "Draft not found." }, 404);
+        if (draft.quality_status !== "passed" || draft.human_approval_status !== "approved" || draft.send_status !== "not_sent") return response(request, { error: "Draft must pass quality review, be individually approved, and not have a prior send attempt." }, 409);
+        if (draft.suppression_status !== "clear") return response(request, { error: "Contact is suppressed." }, 409);
+        if (!["explicit_opt_in","existing_relationship","legitimate_interest_review_required"].includes(draft.permission_basis)) return response(request, { error: "Permission basis is not cleared." }, 409);
+        let context = {};
+        try { context = JSON.parse(draft.business_context_json || "{}"); } catch { return response(request, { error: "Stored contact context is invalid." }, 500); }
+        if (context.jurisdictionReview !== "cleared" || context.senderIdentityVerified !== true) return response(request, { error: "Jurisdiction review and sender identity confirmation are required." }, 409);
+        const suppressed = await env.DB.prepare("SELECT reason FROM pp_outreach_suppressions WHERE email_hash=?").bind(await H(draft.email.toLowerCase())).first();
+        if (suppressed) return response(request, { error: "Contact is suppressed." }, 409);
+        let bridgeUrl;
+        try { bridgeUrl = new URL(env.GMAIL_BRIDGE_URL); } catch { return response(request, { error: "INVALID_GMAIL_BRIDGE_URL" }, 503); }
+        if (bridgeUrl.protocol !== "https:" || !bridgeUrl.pathname.endsWith("/exec")) return response(request, { error: "INVALID_GMAIL_BRIDGE_URL" }, 503);
+        const lock = await env.DB.prepare("UPDATE pp_outreach_drafts SET send_status='failed' WHERE draft_id=? AND send_status='not_sent' AND quality_status='passed' AND human_approval_status='approved'").bind(draft.draft_id).run();
+        if (!lock.meta || lock.meta.changes !== 1) return response(request, { error: "SEND_ALREADY_ATTEMPTED" }, 409);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+          const bridgeResponse = await fetch(bridgeUrl.toString(), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "send", secret: env.GMAIL_BRIDGE_SECRET, to: draft.email, subject: draft.subject, text: draft.body }),
+            redirect: "follow",
+            signal: controller.signal
+          });
+          const payload = await bridgeResponse.json().catch(() => null);
+          if (!bridgeResponse.ok || !payload || payload.ok !== true || payload.accepted !== true) {
+            console.error("OUTREACH_BRIDGE_REJECTED", JSON.stringify({ draftId: draft.draft_id, httpStatus: bridgeResponse.status, error: payload?.error || "unexpected_response" }));
+            return response(request, { ok: false, status: "send_rejected", sendStatus: "failed", note: "The send attempt is locked to prevent duplicate delivery. Check Gmail before any retry." }, 502);
+          }
+          await env.DB.prepare("UPDATE pp_outreach_drafts SET send_status='sent',sent_at=CURRENT_TIMESTAMP WHERE draft_id=? AND send_status='failed'").bind(draft.draft_id).run();
+          return response(request, { ok: true, status: "email_accepted", recipient: draft.email, draftId: draft.draft_id, sendStatus: "sent", note: "Gmail accepted this individually approved email; inbox delivery is not guaranteed." });
+        } catch (error) {
+          console.error("OUTREACH_SEND_UNCERTAIN", JSON.stringify({ draftId: draft.draft_id, detail: String(error?.message || error || "unknown").slice(0,160) }));
+          return response(request, { ok: false, status: "send_outcome_unknown", sendStatus: "failed", note: "The send attempt is locked to prevent duplicates. Check Gmail before any retry." }, 502);
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
       if (outreachDraftMatch && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
