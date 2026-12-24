@@ -4,6 +4,7 @@ on:
     paths:
       - "worker.js"
       - "scripts/import-geonames.mjs"
+      - "scripts/check-geonames-import.mjs"
       - ".github/workflows/geography-import.yml"
       - "docs/GEOGRAPHY_EXPANSION.md"
   push:
@@ -23,6 +24,8 @@ jobs:
           node-version: "22"
       - run: node --check worker.js
       - run: node --check scripts/import-geonames.mjs
+      - name: Validate expanded GeoNames datasets and parent fallback
+        run: node scripts/check-geonames-import.mjs
       - name: Verify safe import boundaries
         run: |
           grep -q 'HIVE_ADMIN_KEY' scripts/import-geonames.mjs
