@@ -89,6 +89,11 @@ jobs:
         run: node scripts/build-pages.mjs
       - name: Validate Cloudflare Pages preview output
         run: node scripts/check-pages-build.mjs
+      - name: Probe live API authorization, CORS and security headers
+        env:
+          HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
+          HIVE_ADMIN_KEY: ${{ github.event_name == 'pull_request' && 'skip' || secrets.HIVE_ADMIN_KEY }}
+        run: node scripts/api-security-smoke.mjs
       - name: Upload isolated Cloudflare Pages preview bundle
         uses: actions/upload-artifact@v4
         with:
