@@ -2,7 +2,7 @@
 // Deterministic and evidence-led: no scraping, external AI calls, or email dispatch.
 
 const clean = v => typeof v === "string" ? v.trim() : "";
-const safe = v => clean(v).replace(/[\\u0000-\\u001f\\u007f]/g, " ").slice(0, 500);
+const safe = v => clean(v).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500);
 const arr = v => Array.isArray(v) ? v : [];
 const norm = v => clean(v).toLowerCase();
 const validHttpUrl = value => { try { const u = new URL(value); return u.protocol === "https:" || u.protocol === "http:"; } catch { return false; } };
@@ -16,7 +16,7 @@ const evidenceItems = (items, now = Date.now()) => arr(items).filter(x => x && t
 
 function detectScript(text) {
   const s = clean(text);
-  const fa = (s.match(/[\\u0600-\\u06FF]/g) || []).length;
+  const fa = (s.match(/[\u0600-\u06FF]/g) || []).length;
   const latin = (s.match(/[A-Za-z]/g) || []).length;
   if (fa >= 8 && fa > latin) return "fa";
   if (latin >= 12 && latin > fa) return "en";
@@ -126,7 +126,7 @@ export function qualityGate(contact = {}, analysis = {}, draft = {}) {
   const suppression = clean(contact.suppressionStatus || contact.suppression_status || "clear");
   if (!["explicit_opt_in", "existing_relationship"].includes(permission)) blockers.push("permission_basis_not_cleared");
   if (suppression !== "clear") blockers.push("contact_suppressed");
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean(contact.email))) blockers.push("valid_email_required");
+  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(clean(contact.email))) blockers.push("valid_email_required");
   if (analysis.language?.status !== "ready") blockers.push("language_not_verified_or_unsupported");
   if (analysis.industry?.confidence === "unknown") blockers.push("business_relevance_unknown");
   if (draft.status !== "drafted" || !draft.body || !draft.subject) blockers.push("draft_unavailable");
