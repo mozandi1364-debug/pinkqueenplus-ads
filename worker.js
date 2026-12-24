@@ -260,6 +260,9 @@ async function enqueueQualityHandoff(env, sourceResult) {
   if (!sourceResult || sourceResult.scope !== "reliability" || !QUALITY_HANDOFF_PILOT_FACTORS.has(sourceResult.factor)) return null;
   const now=Math.floor(Date.now()/1000), day=Math.floor(now/86400), workflowId=("wf:"+sourceResult.agentId+":"+day).slice(0,160);
   const assignees=Object.fromEntries(QUALITY_HANDOFF_STAGES.map(stage=>[stage,"ai-quality:reliability:"+QUALITY_HANDOFF_STAGE_FACTORS[stage]]));
+  const assigneeFactors=Object.values(QUALITY_HANDOFF_STAGE_FACTORS);
+  const assigneeCheck=await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_hive_ai_quality_agents WHERE scope_key='reliability' AND status='active' AND factor_key IN (?,?,?,?,?,?,?)").bind(...assigneeFactors).first();
+  if((assigneeCheck?.count||0)!==7) throw new Error("QUALITY_HANDOFF_AGENT_REGISTRY_INCOMPLETE");
   await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_workflow_runs(workflow_id,source_agent_id,scope_key,factor_key,status,input_evidence_json) VALUES(?,?,?,?,'queued',?)").bind(workflowId,sourceResult.agentId,sourceResult.scope,sourceResult.factor,JSON.stringify(sourceResult)).run();
   for(let i=0;i<QUALITY_HANDOFF_STAGES.length;i++){
     const stage=QUALITY_HANDOFF_STAGES[i],taskId=workflowId+":"+stage;
