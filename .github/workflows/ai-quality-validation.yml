@@ -17,6 +17,9 @@ on:
       - "index.html"
       - "scripts/check-inline-js.mjs"
       - "migrations/20261223_hive_ai_quality_agents.sql"
+      - "migrations/20261224_hive_workflow_orchestration.sql"
+      - "hive/**"
+      - "tests/hive-orchestration.test.mjs"
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -41,6 +44,9 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS pp_hive_ai_quality_agents" migrations/20261223_hive_ai_quality_agents.sql
           grep -q "CROSS JOIN factors" migrations/20261223_hive_ai_quality_agents.sql
           grep -q "ai_quality_factor_scan" worker.js
+          grep -q "ai_quality_handoff_stage" worker.js
+          grep -q "/api/hive/agents/report" worker.js
+          grep -q "CREATE TABLE IF NOT EXISTS pp_hive_workflow_tasks" migrations/20261224_hive_workflow_orchestration.sql
           grep -q "/api/admin/hive/quality/status" worker.js
           grep -q "Up to 15 quality micro-agent checks are queued per minute during the initial scan" worker.js
           grep -q "Code changes require tests and a reviewed pull request" worker.js
