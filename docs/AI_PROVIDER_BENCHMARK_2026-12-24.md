@@ -48,3 +48,26 @@ The deterministic outreach specialists and 1,000 deterministic quality microagen
 - No emails were sent.
 - No provider account or paid plan was created.
 - No claim is made that any LLM agent is operational in the live site.
+
+
+## Additional provider and tooling review
+
+| Candidate | Verified status as of 2026-12-24 | Decision |
+|---|---|---|
+| GitHub Models | Official GitHub documentation says the service was fully retired on 2026-07-30; its playground, catalogue and inference API are unavailable | Remove from shortlist; do not build against it |
+| GroqCloud Free | Official rate-limit documentation currently lists 10 RPM and 100 RPD for the listed free text models, including GPT-OSS 120B/20B and Qwen 3.8 27B; limits are organization-level and can change | Strong next external inference candidate, but only after creating/connecting a free API key and checking the account's live limits |
+| Gemini API Free | Official pricing page says selected models have free input/output tokens, but model availability is limited; free-tier prompts/responses may be used to improve Google's products. API key required. | Candidate for public/synthetic tasks only; do not send private user, account, campaign or message data |
+| Ollama | MIT-licensed local runtime; software itself is free, but model weights, hardware and energy are separate constraints | Optional local test; not suitable as a production service on the current phone without a measured feasibility test |
+| LiteLLM | MIT-licensed open-source gateway; supports routing and budget controls, but does not provide free model inference by itself | Defer until at least two providers pass quality tests |
+| Aider | Apache-2.0 terminal coding assistant; model/API cost is separate | Optional developer tool, not a production agent |
+| OpenCode | MIT-licensed coding agent; model/API cost is separate | Optional developer tool, not a production agent |
+
+Important privacy distinction: Google's current Free tier states that submitted content may be used to improve its products, while its Paid tier states it is not used for that purpose. This makes the Free tier unsuitable for confidential production data even if it is free of charge.
+
+## Revised shortlist and next gate
+
+1. Keep Cloudflare Workers AI as the closest-to-stack inference route, but do not integrate the three tested model endpoints until a model passes strict JSON parsing, factuality, and Persian/English tests.
+2. GroqCloud Free is the next provider worth testing because its currently documented free limits are explicit. It still requires a provider account/API key; no key is available in the repository or Worker bindings.
+3. Gemini Free is restricted to public or synthetic test content because of its data-use terms.
+4. GitHub Models is removed because it has been retired.
+5. Keep Ollama, LiteLLM, Aider and OpenCode classified as tools/runtime rather than free inference providers.
