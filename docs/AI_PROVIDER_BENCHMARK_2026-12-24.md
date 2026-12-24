@@ -86,3 +86,8 @@ Three additional synthetic requests were run against `@cf/ibm-granite/granite-4.
 Reported usage for these three requests: approximately 6.77 Neurons. Combined usage across all seven requests: approximately 48.95 Neurons.
 
 **Updated decision:** Granite 4.0 H Micro is the first tested model to return complete, syntactically valid JSON in this small sample. It still failed a core PinkQueenPlus policy classification test. It may be evaluated further for low-risk drafting or summarization only, behind strict validation and human review; it is **not approved** to decide listing eligibility, publisher verification, ad claims, moderation, outreach permission, or account actions.
+
+
+## Model lifecycle check
+
+A request to `@cf/meta/llama-3.2-3b-instruct` was rejected by the live API with HTTP 410 because Cloudflare deprecated that model on 2026-11-20. No inference was performed and no Neurons were consumed by this rejected request. This confirms that model catalogue references and older examples must be checked against the live model lifecycle before implementation.
