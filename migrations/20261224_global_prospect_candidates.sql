@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS pp_prospect_candidates (
   city TEXT,
   discovery_language_hint TEXT,
   evidence_score INTEGER NOT NULL DEFAULT 0 CHECK(evidence_score BETWEEN 0 AND 100),
-  review_status TEXT NOT NULL DEFAULT 'new' CHECK(review_status IN ('new','qualified_for_human_review','reviewed','not_relevant')),
+  review_status TEXT NOT NULL DEFAULT 'new' CHECK(review_status IN ('new','needs_more_evidence','qualified_for_human_review','reviewed','not_relevant')),
   review_note TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
