@@ -467,7 +467,7 @@ export default {
       if (campaignMatch && request.method === "GET") {
         const asset = await getCampaignAsset(env, campaignMatch[1]);
         if (!asset) return new Response("Campaign page not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300" } });
-        return new Response(renderCampaignAsset(asset), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Cache-Control": "public, max-age=300" } });
+        return new Response(renderCampaignAsset(asset), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Cache-Control": "public, max-age=300", "Content-Security-Policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src https://static.cloudflareinsights.com; connect-src https://cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; object-src 'none'" } });
       }
       if (path === "/api/gmail-bridge-check" && request.method === "GET") {
         if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) {
