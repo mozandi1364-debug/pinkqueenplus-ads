@@ -26,7 +26,7 @@ test("rejects unsupported trust and performance claims",()=>{
  assert.equal(validateCampaignDraft(safe("en",{hypothesis:"Increase in advertiser engagement."}),en).reason,"unsupported_performance_or_trust_claim");
 });
 test("accepts cautious Llama 3.1 output without claiming measured results",()=>{
- const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"Compare page views and referrers after the change; do not infer signups or sales.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
+ const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"Compare page views and referrers after the change; do not infer business outcomes.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
  assert.equal(validateCampaignDraft(JSON.stringify(value),en).ok,true);
 });
 
