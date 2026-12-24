@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "outreach/**"
+      - "worker.js"
+      - "migrations/*email_outreach*"
+      - "admin/outreach.html"
+      - "admin/index.html"
       - "tests/email-outreach-specialists.test.mjs"
       - ".github/workflows/email-outreach-tests.yml"
   push:
