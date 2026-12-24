@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_pp_outreach_contacts_review
 CREATE TABLE IF NOT EXISTS pp_outreach_analyses (
   analysis_id TEXT PRIMARY KEY,
   contact_id TEXT NOT NULL REFERENCES pp_outreach_contacts(contact_id),
-  agent_kind TEXT NOT NULL CHECK(agent_kind IN ('language','culture_context','local_market','industry_role','communication_style','copywriter','quality_gate')),
+  agent_kind TEXT NOT NULL CHECK(agent_kind IN ('language','culture_context','local_market','industry_role','communication_style','ethical_persuasion','copywriter','quality_gate')),
   status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','done','blocked','failed')),
   evidence_json TEXT NOT NULL DEFAULT '{}',
   result_json TEXT NOT NULL DEFAULT '{}',
