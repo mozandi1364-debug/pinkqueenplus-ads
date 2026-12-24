@@ -1,79 +1,123 @@
-// Deterministic, evidence-first outreach specialists.
-// Pure functions only: no network, scraping, AI provider, or email dispatch.
+// PinkQueenPlus outreach micro-agents.
+// Deterministic and evidence-led: no scraping, external AI calls, or email dispatch.
 
-const clean = value => typeof value === "string" ? value.trim() : "";
-const list = value => Array.isArray(value) ? value.map(clean).filter(Boolean) : [];
-const safe = value => clean(value).slice(0, 500);
+const clean = v => typeof v === "string" ? v.trim() : "";
+const safe = v => clean(v).replace(/[\\u0000-\\u001f\\u007f]/g, " ").slice(0, 500);
+const arr = v => Array.isArray(v) ? v : [];
+const norm = v => clean(v).toLowerCase();
+const validHttpUrl = value => { try { const u = new URL(value); return u.protocol === "https:" || u.protocol === "http:"; } catch { return false; } };
+const evidenceItems = (items, now = Date.now()) => arr(items).filter(x => x && typeof x === "object").map(x => {
+  const sourceUrl = clean(x.sourceUrl || x.source_url);
+  const observedAt = clean(x.observedAt || x.observed_at);
+  const timestamp = Date.parse(observedAt);
+  const ageDays = Number.isFinite(timestamp) ? Math.floor((now - timestamp) / 86400000) : null;
+  return { claim: safe(x.claim), sourceUrl, observedAt, validSource: validHttpUrl(sourceUrl), fresh: ageDays !== null && ageDays >= 0 && ageDays <= 180, ageDays };
+}).filter(x => x.claim);
+
+function detectScript(text) {
+  const s = clean(text);
+  const fa = (s.match(/[\\u0600-\\u06FF]/g) || []).length;
+  const latin = (s.match(/[A-Za-z]/g) || []).length;
+  if (fa >= 8 && fa > latin) return "fa";
+  if (latin >= 12 && latin > fa) return "en";
+  return null;
+}
 
 export function languageAgent(contact = {}) {
-  const preferred = clean(contact.preferredLanguage || contact.preferred_language).toLowerCase();
-  const siteLocale = clean(contact.websiteLocale || contact.website_locale).toLowerCase();
-  const supported = new Set(["en", "fa"]);
-  const candidate = (preferred || siteLocale).split(/[-_]/)[0];
-  if (supported.has(candidate)) {
-    return { agent: "language", language: candidate, confidence: preferred ? "high" : "medium", evidence: preferred ? "explicit_preference" : "website_locale", needsHumanReview: false };
-  }
-  return { agent: "language", language: "en", confidence: "low", evidence: candidate ? "unsupported_or_ambiguous_locale" : "no_language_signal", needsHumanReview: true };
+  const preferred = norm(contact.preferredLanguage || contact.preferred_language).split(/[-_]/)[0];
+  const locale = norm(contact.websiteLocale || contact.website_locale).split(/[-_]/)[0];
+  const script = detectScript(contact.verifiedWebsiteText || contact.verified_website_text);
+  const selected = preferred || locale || script;
+  if (!selected) return { agent: "language", status: "needs_review", language: null, confidence: 0, evidence: "no_reliable_language_signal", reason: "Do not infer language from a person's name or country." };
+  if (!["en", "fa"].includes(selected)) return { agent: "language", status: "unsupported", language: selected, confidence: preferred ? 1 : 0.65, evidence: preferred ? "explicit_preference" : locale ? "website_locale" : "website_text_script", reason: "Human translation required; no fallback translation." };
+  return { agent: "language", status: "ready", language: selected, confidence: preferred ? 1 : locale ? 0.85 : 0.7, evidence: preferred ? "explicit_preference" : locale ? "website_locale" : "verified_website_text_script" };
 }
 
 export function cultureContextAgent(contact = {}) {
-  const context = list(contact.verifiedBusinessContext || contact.verified_business_context);
+  const evidence = evidenceItems(contact.culturalBusinessNotes || contact.cultural_business_notes);
+  const supported = evidence.filter(x => x.validSource && x.fresh);
   return {
     agent: "culture_context",
-    style: "polite_professional_neutral",
-    verifiedContext: context,
-    countryCode: safe(contact.countryCode || contact.country_code).toUpperCase(),
-    evidence: context.length ? "user_or_business_supplied_context" : "no_local_cultural_claims",
-    needsHumanReview: true,
-    safeguards: ["no_country_stereotypes", "no_sensitive_trait_inference", "human_local_review_before_send"]
+    status: supported.length ? "evidence_found_review_required" : "neutral_default",
+    communicationGuidance: supported.map(x => x.claim),
+    evidence: supported,
+    excludedEvidence: evidence.filter(x => !x.validSource || !x.fresh).map(x => ({ claim: x.claim, reason: !x.validSource ? "source_url_invalid" : "source_stale_or_date_invalid" })),
+    rule: "Never infer culture, religion, ethnicity, politics, personality, or etiquette from nationality. Use sourced business-specific guidance only."
   };
 }
 
 export function localMarketAgent(contact = {}) {
-  const facts = list(contact.verifiedLocalMarketFacts || contact.verified_local_market_facts);
+  const evidence = evidenceItems(contact.localMarketEvidence || contact.local_market_evidence);
+  const supported = evidence.filter(x => x.validSource && x.fresh);
   return {
     agent: "local_market",
-    location: [safe(contact.city), safe(contact.region), safe(contact.countryCode || contact.country_code)].filter(Boolean).join(", "),
-    verifiedFacts: facts,
-    conclusion: facts.length ? "evidence_available_for_human_review" : "insufficient_evidence_no_market_claim",
-    needsHumanReview: true
+    location: [safe(contact.city), safe(contact.region), safe(contact.countryCode || contact.country_code).toUpperCase()].filter(Boolean).join(", "),
+    status: supported.length ? "evidence_found_review_required" : "insufficient_evidence",
+    facts: supported,
+    recommendation: supported.length ? "Use only facts directly relevant to this business; human-check before inclusion." : "Do not make local demand, market-size, or trend claims."
   };
 }
 
+const INDUSTRY_TERMS = [
+  ["publishing", ["publisher", "publishing", "newsletter", "magazine", "media outlet"]],
+  ["ecommerce", ["ecommerce", "e-commerce", "online store", "shop", "retail"]],
+  ["software", ["software", "saas", "app", "technology", "developer"]],
+  ["agency", ["agency", "marketing agency", "advertising agency", "creative studio"]],
+  ["hospitality", ["hotel", "hospitality", "restaurant", "travel", "tourism"]],
+  ["education", ["education", "school", "university", "course", "training"]],
+  ["professional_services", ["consulting", "law firm", "accounting", "professional services"]]
+];
+
 export function industryRoleAgent(contact = {}) {
-  const industry = safe(contact.industry);
-  const role = safe(contact.businessRole || contact.business_role);
+  const declared = safe(contact.industry);
   const description = safe(contact.businessDescription || contact.business_description);
-  const hasEvidence = Boolean(industry || role || description);
-  return { agent: "industry_role", industry, businessRole: role, description, evidence: hasEvidence ? "business_supplied_or_verified" : "missing", fit: hasEvidence ? "review_relevance_before_drafting" : "unknown", needsHumanReview: !hasEvidence };
+  const sourceText = norm(declared + " " + description);
+  const inferred = INDUSTRY_TERMS.filter(([, terms]) => terms.some(term => sourceText.includes(term))).map(([key]) => key);
+  const unique = [...new Set(inferred)];
+  const target = norm(contact.campaignTargetCategory || contact.campaign_target_category);
+  const match = target && unique.length ? unique.some(x => target.includes(x) || x.includes(target)) : null;
+  return {
+    agent: "industry_role",
+    declaredIndustry: declared || null,
+    candidateIndustryTags: unique,
+    businessDescription: description || null,
+    campaignCategoryFit: match === null ? "unknown" : match ? "potential_match" : "no_obvious_match",
+    confidence: declared ? "declared" : unique.length === 1 ? "low_inferred" : "unknown",
+    rule: "Inferred tags are suggestions only; never present them as verified facts."
+  };
 }
 
 export function communicationStyleAgent(contact = {}) {
-  const sample = safe(contact.publicBusinessCopy || contact.public_business_copy).toLowerCase();
-  let style = "concise_professional";
-  let evidence = "default_no_sample";
-  if (sample) {
-    const formalSignals = ["dear ", "sincerely", "kind regards", "respectfully"];
-    const warmSignals = ["hello", "welcome", "we'd love", "we are happy"];
-    if (formalSignals.some(x => sample.includes(x))) { style = "formal_professional"; evidence = "observable_business_copy"; }
-    else if (warmSignals.some(x => sample.includes(x))) { style = "warm_professional"; evidence = "observable_business_copy"; }
-  }
-  return { agent: "communication_style", style, evidence, basis: "observable_business_published_text_only", no_personality_inference: true };
+  const sample = safe(contact.publicBusinessCopy || contact.public_business_copy);
+  if (!sample) return { agent: "communication_style", style: "concise_professional_neutral", confidence: 0.35, evidence: "no_sample", personalizationAllowed: false };
+  const lower = sample.toLowerCase();
+  const formal = ["dear ", "sincerely", "kind regards", "respectfully", "با احترام", "ارادتمند"].filter(x => lower.includes(x)).length;
+  const warm = ["welcome", "we'd love", "we are happy", "hello", "خوش آمدید", "خوشحال"].filter(x => lower.includes(x)).length;
+  const direct = ["get started", "request a quote", "contact sales", "شروع کنید", "درخواست"].filter(x => lower.includes(x)).length;
+  const scores = [{ style: "formal_professional", score: formal }, { style: "warm_professional", score: warm }, { style: "direct_professional", score: direct }].sort((a,b) => b.score-a.score);
+  if (!scores[0].score || scores[0].score === scores[1].score) return { agent: "communication_style", style: "concise_professional_neutral", confidence: 0.5, evidence: "ambiguous_public_copy", personalizationAllowed: false };
+  return { agent: "communication_style", style: scores[0].style, confidence: Math.min(0.9, 0.55 + scores[0].score * 0.1), evidence: "observable_business_published_text", personalizationAllowed: true, noPersonalityInference: true };
 }
 
 export function copywriterAgent(contact = {}, analysis = {}) {
-  const lang = analysis.language?.language || "en";
+  const language = analysis.language?.language;
   const business = safe(contact.businessName || contact.business_name);
   const industry = safe(contact.industry);
   const website = safe(contact.website);
   const marketplaceUrl = safe(contact.marketplaceUrl || contact.marketplace_url);
   if (!business) return { agent: "copywriter", status: "blocked", reason: "business_name_required" };
-  if (!["en", "fa"].includes(lang)) return { agent: "copywriter", status: "blocked", reason: "human_translation_required" };
-  const subject = lang === "fa" ? "دعوت به معرفی فرصت تبلیغاتی کسب‌وکار شما" : "An invitation to explore advertising opportunities";
-  const body = lang === "fa"
-    ? `سلام،\n\nبا توجه به اطلاعات معرفی‌شده درباره ${business}${industry ? " در حوزه " + industry : ""}، خواستیم PinkQueenPlus Ads را معرفی کنیم؛ یک بازارگاه جهانی برای آشنایی کسب‌وکارها با ناشران و فرصت‌های تبلیغاتی. ثبت آگهی پایه رایگان است و شرایط هر همکاری مستقیماً بین دو طرف توافق می‌شود.\n\nاگر این موضوع برای شما مرتبط است، می‌توانید درباره PinkQueenPlus Ads اطلاعات بیشتری کسب کنید${marketplaceUrl ? " و جزئیات را در " + marketplaceUrl + " ببینید" : ""}. هیچ نتیجه یا میزان بازدهی تضمین‌شده‌ای وعده داده نمی‌شود.\n\nاگر تمایلی به دریافت پیام دیگری ندارید، کافی است اطلاع دهید.\n\nبا احترام،\nPinkQueenPlus Ads`
-    : `Hello,\n\nBased on the public business information available for ${business}${industry ? " in " + industry : ""}, I wanted to introduce PinkQueenPlus Ads, a global marketplace where businesses can discover advertising opportunities with publishers. Basic listings are free, and any collaboration terms are agreed directly between the parties.\n\nIf this is relevant, you can learn more about PinkQueenPlus Ads${marketplaceUrl ? " at " + marketplaceUrl : ""}. We do not promise traffic, rankings, or campaign results.\n\nIf you prefer not to receive further messages, just let us know.\n\nRegards,\nPinkQueenPlus Ads`;
-  return { agent: "copywriter", status: "drafted", language: lang, subject, body, personalizationEvidence: [business, industry, website].filter(Boolean) };
+  if (!["en", "fa"].includes(language) || analysis.language.status !== "ready") return { agent: "copywriter", status: "blocked", reason: "verified_supported_language_required" };
+  const verifiedClaims = [
+    ...(analysis.localMarket?.facts || []).map(x => x.claim),
+    ...(analysis.culture?.communicationGuidance || [])
+  ];
+  const relevantClaim = verifiedClaims.find(x => x.length <= 180) || "";
+  const style = analysis.communication?.personalizationAllowed ? analysis.communication.style : "concise_professional_neutral";
+  const subject = language === "fa" ? "معرفی PinkQueenPlus Ads و فرصت‌های تبلیغاتی" : "Introducing PinkQueenPlus Ads";
+  const body = language === "fa"
+    ? `سلام،\n\nمی‌خواهیم PinkQueenPlus Ads را به ${business} معرفی کنیم؛ بازارگاهی جهانی برای آشنایی کسب‌وکارها با ناشران و فرصت‌های تبلیغاتی. ثبت آگهی پایه رایگان است و شرایط هر همکاری مستقیماً بین دو طرف توافق می‌شود.${industry ? "\n\nحوزه فعالیت اعلام‌شده شما: " + industry + "." : ""}${relevantClaim ? "\n\nنکته مرتبط بر اساس منبع بررسی‌شده: " + relevantClaim : ""}${website ? "\n\nوب‌سایت معرفی‌شده: " + website : ""}${marketplaceUrl && validHttpUrl(marketplaceUrl) ? "\n\nاطلاعات بیشتر: " + marketplaceUrl : ""}\n\nهیچ میزان بازدید، فروش یا نتیجه تبلیغاتی تضمین نمی‌شود. اگر این معرفی برای شما مرتبط نیست یا مایل به دریافت پیام دیگری نیستید، لطفاً اطلاع دهید.\n\nبا احترام،\nPinkQueenPlus Ads`
+    : `Hello,\n\nI'd like to introduce PinkQueenPlus Ads to ${business}. It is a global marketplace where businesses can discover advertising opportunities with publishers. Basic listings are free, and collaboration terms are agreed directly between the parties.${industry ? "\n\nYour stated business area: " + industry + "." : ""}${relevantClaim ? "\n\nA relevant point from a reviewed source: " + relevantClaim : ""}${website ? "\n\nBusiness website provided: " + website : ""}${marketplaceUrl && validHttpUrl(marketplaceUrl) ? "\n\nLearn more: " + marketplaceUrl : ""}\n\nWe do not guarantee traffic, sales, or campaign results. If this is not relevant or you prefer no further messages, please let us know.\n\nRegards,\nPinkQueenPlus Ads`;
+  return { agent: "copywriter", status: "drafted", language, style, subject, body, claimsUsed: [industry, relevantClaim].filter(Boolean), evidenceUsed: verifiedClaims.length > 0 };
 }
 
 export function qualityGate(contact = {}, analysis = {}, draft = {}) {
@@ -82,21 +126,30 @@ export function qualityGate(contact = {}, analysis = {}, draft = {}) {
   const suppression = clean(contact.suppressionStatus || contact.suppression_status || "clear");
   if (!["explicit_opt_in", "existing_relationship"].includes(permission)) blockers.push("permission_basis_not_cleared");
   if (suppression !== "clear") blockers.push("contact_suppressed");
-  if (!contact.email || !String(contact.email).includes("@")) blockers.push("valid_email_required");
-  if (analysis.language?.needsHumanReview) blockers.push("language_review_required");
-  if (analysis.culture?.needsHumanReview || analysis.localMarket?.needsHumanReview || analysis.industry?.needsHumanReview) blockers.push("context_review_required");
-  if (draft.status !== "drafted") blockers.push("draft_not_available");
-  if (!draft.body || !draft.subject) blockers.push("draft_content_missing");
-  return { agent: "quality_gate", status: blockers.length ? "blocked_or_review" : "passed_to_human_approval_only", blockers, maySendAutomatically: false, humanApprovalRequired: true };
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean(contact.email))) blockers.push("valid_email_required");
+  if (analysis.language?.status !== "ready") blockers.push("language_not_verified_or_unsupported");
+  if (analysis.industry?.confidence === "unknown") blockers.push("business_relevance_unknown");
+  if (draft.status !== "drafted" || !draft.body || !draft.subject) blockers.push("draft_unavailable");
+  if (contact.senderIdentityVerified !== true && contact.sender_identity_verified !== true) blockers.push("sender_identity_not_verified");
+  if (contact.jurisdictionReview !== "cleared" && contact.jurisdiction_review !== "cleared") blockers.push("jurisdiction_review_required");
+  return {
+    agent: "quality_gate",
+    status: blockers.length ? "blocked_or_human_review" : "eligible_for_human_approval",
+    blockers,
+    maySendAutomatically: false,
+    humanApprovalRequired: true,
+    note: "Passing this gate never triggers dispatch; a human must approve the exact recipient and message."
+  };
 }
 
 export function runOutreachSpecialists(contact = {}) {
-  const language = languageAgent(contact);
-  const culture = cultureContextAgent(contact);
-  const localMarket = localMarketAgent(contact);
-  const industry = industryRoleAgent(contact);
-  const communication = communicationStyleAgent(contact);
-  const analysis = { language, culture, localMarket, industry, communication };
+  const analysis = {
+    language: languageAgent(contact),
+    culture: cultureContextAgent(contact),
+    localMarket: localMarketAgent(contact),
+    industry: industryRoleAgent(contact),
+    communication: communicationStyleAgent(contact)
+  };
   const draft = copywriterAgent(contact, analysis);
   const quality = qualityGate(contact, analysis, draft);
   return { analysis, draft, quality, dispatch: "disabled_human_approval_required" };
