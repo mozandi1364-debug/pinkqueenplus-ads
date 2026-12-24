@@ -18,7 +18,9 @@ export function validateMatchCriteria(input = {}) {
   const audienceKeywords = Array.isArray(input.audienceKeywords)
     ? input.audienceKeywords.slice(0, 8).map(value => clean(value, 40)).filter(Boolean)
     : [];
-  const minMonthlyReach = number(input.minMonthlyReach);
+  const rawReach = input.minMonthlyReach;
+  const minMonthlyReach = rawReach === undefined || rawReach === null || rawReach === "" ? 0 : Number(rawReach);
+  if (!Number.isSafeInteger(minMonthlyReach) || minMonthlyReach < 0 || minMonthlyReach > 1000000000) return { ok: false, error: "INVALID_MINIMUM_REACH" };
   if (!category && !country && !language && !mediaFormat && !audienceKeywords.length && !minMonthlyReach) {
     return { ok: false, error: "MATCH_CRITERIA_REQUIRED" };
   }
