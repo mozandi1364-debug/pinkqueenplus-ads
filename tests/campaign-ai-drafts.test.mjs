@@ -29,3 +29,8 @@ test("accepts cautious Llama 3.1 output without claiming measured results",()=>{
  const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"No impact can be assessed until first-party analytics is installed.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
  assert.equal(validateCampaignDraft(JSON.stringify(value),en).ok,true);
 });
+
+test("rejects invented partner availability and perfect-match promises",()=>{
+ assert.equal(validateCampaignDraft(safe("en",{experiment:"Discover the perfect partner for your campaign now."}),en).reason,"unsupported_specific_claim");
+ assert.equal(validateCampaignDraft(safe("de",{experiment:"Entdecken Sie jetzt den perfekten Partner für Ihre Werbekampagne."}),de).reason,"unsupported_specific_claim");
+});
