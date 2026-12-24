@@ -1,0 +1,11 @@
+{
+  "name": "pinkqueenplus-ads-pages-preview",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:pages": "node scripts/build-pages.mjs"
+  }
+}
