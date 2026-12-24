@@ -1,0 +1,50 @@
+# AI Provider Benchmark — First Live Test
+
+Date: 2026-12-24
+Environment: Cloudflare account API, isolated synthetic prompts only.
+Production Worker/D1: read-only inspection; no production writes or deployments.
+
+## Account and architecture findings
+
+- Existing Worker: `pinkqueenplus-ads-api`.
+- Its current live bindings are D1 (`DB`) and two Gmail Bridge secrets.
+- No Workers AI binding is currently configured on that Worker.
+- The Cloudflare Workers AI REST endpoint is accessible from the connected Cloudflare account.
+- The Cloudflare pricing documentation currently states 10,000 Neurons/day on Workers Free; usage beyond that requires Workers Paid. Some models explicitly require Workers Paid. Daily reset is 00:00 UTC.
+- The current model catalogue includes multiple text-generation models. Catalogue presence alone does not establish free-plan eligibility; model-level paid-plan requirements must be checked.
+
+## Live inference tests
+
+All prompts used synthetic, non-personal examples. Four inference requests were run against the account's Workers AI endpoint.
+
+| Model | Request accepted | Output quality / contract | Result |
+|---|---:|---|---|
+| `@cf/zai-org/glm-4.7-flash` | Yes | Returned internal reasoning in the reasoning field, no usable assistant content; hit output limit | Fail |
+| `@cf/zai-org/glm-4.7-flash` (JSON mode) | Yes | JSON mode did not produce usable JSON; reasoning consumed output budget and content remained null | Fail |
+| `@cf/google/gemma-4-26b-a4b-it` | Yes | Returned reasoning text and empty content; output truncated | Fail |
+| `@cf/meta/llama-3.1-8b-instruct` (resolved to fast-v2) | Yes | Returned malformed/inappropriate code-like text rather than requested JSON | Fail |
+
+Total reported consumption: approximately 42.17 Neurons across the four requests. This is a tiny sample, not a performance or cost guarantee.
+
+## Decision
+
+**Do not connect any of these tested models to production yet.** The API is reachable, but the tested responses failed the basic structured-output contract. A JSON parser and schema validator would reject them; silently accepting them would be unsafe.
+
+The deterministic outreach specialists and 1,000 deterministic quality microagents remain authoritative. Do not replace their evidence gates or human approvals with these model outputs.
+
+## Next candidate gates
+
+1. Test another eligible Workers AI model with the same Persian/English benchmark and strict parse validation.
+2. Test GitHub Models only if a suitable read-only inference credential and current free quota are available; do not assume the GitHub App connection is an inference token.
+3. Consider Ollama only as an optional local development runtime. Its software is MIT-licensed, but the user's Android/Termux device is not assumed to have enough RAM/compute for useful LLM inference.
+4. Consider LiteLLM only if multiple providers are actually adopted; it is an open-source gateway, not a free inference provider.
+5. Keep all inference behind a separate test adapter and never send secrets, private messages, user data, or production records to a model during benchmarking.
+
+## Explicit non-actions
+
+- No production Worker binding was added.
+- No production D1 data was changed.
+- No AI agent was given write, deploy, email-send, account-creation, or outreach permissions.
+- No emails were sent.
+- No provider account or paid plan was created.
+- No claim is made that any LLM agent is operational in the live site.
