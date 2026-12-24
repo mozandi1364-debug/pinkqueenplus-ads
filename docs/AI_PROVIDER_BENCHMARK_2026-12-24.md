@@ -71,3 +71,18 @@ Important privacy distinction: Google's current Free tier states that submitted 
 3. Gemini Free is restricted to public or synthetic test content because of its data-use terms.
 4. GitHub Models is removed because it has been retired.
 5. Keep Ollama, LiteLLM, Aider and OpenCode classified as tools/runtime rather than free inference providers.
+
+
+## Additional live test: Granite 4.0 H Micro
+
+Three additional synthetic requests were run against `@cf/ibm-granite/granite-4.0-h-micro`.
+
+| Test | Output contract | Semantic quality | Result |
+|---|---|---|---|
+| Persian recommendations | Valid JSON; complete response | Mostly relevant, but included confusing or unsupported claims in the prohibited list | Partial |
+| Advertising-claim classification | Valid JSON; exact keys and IDs | Incorrectly classified a free basic listing as forbidden and a self-reported audience figure as allowed | Fail |
+| Short structured response | Valid JSON; complete response | Format followed, but the prior classification error means the model is not reliable for policy decisions | Partial |
+
+Reported usage for these three requests: approximately 6.77 Neurons. Combined usage across all seven requests: approximately 48.95 Neurons.
+
+**Updated decision:** Granite 4.0 H Micro is the first tested model to return complete, syntactically valid JSON in this small sample. It still failed a core PinkQueenPlus policy classification test. It may be evaluated further for low-risk drafting or summarization only, behind strict validation and human review; it is **not approved** to decide listing eligibility, publisher verification, ad claims, moderation, outreach permission, or account actions.
