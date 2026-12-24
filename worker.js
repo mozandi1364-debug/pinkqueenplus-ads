@@ -445,7 +445,7 @@ export default {
     }
     try { await runHiveBatch(env, HIVE_BATCH_SIZE); }
     catch (error) { console.error("hive batch failed"); }
-    try { await runCampaignOperator(env, 3); }
+    try { await runCampaignOperator(env, 6); }
     catch (error) { console.error("geographic campaign operator failed:", String(error?.message || error).slice(0,160)); }
   },
   async fetch(request, env) {
