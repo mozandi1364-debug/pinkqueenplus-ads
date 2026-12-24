@@ -363,8 +363,8 @@ export default {
     const path = new URL(request.url).pathname;
     try {
       if (path === "/health" && request.method === "GET") {
-        const result = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%' ORDER BY name").all();
-        return response(request, { status: "ok", database: "connected", tables: result.results.map(row => row.name) });
+        await env.DB.prepare("SELECT 1 AS connected").first();
+        return response(request, { status: "ok", database: "connected" });
       }
       if (path === "/api/register" && request.method === "POST") {
         if (!await limited(request, env, "register", 6)) return response(request, { error: "Too many registration attempts. Try again in 15 minutes." }, 429);
