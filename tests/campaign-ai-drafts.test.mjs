@@ -4,7 +4,7 @@ import {extractModelText,validateCampaignDraft,runCampaignAiDrafts} from "../cam
 const de={language:"de",name:"Hamburg"},en={language:"en",name:"Global"};
 const safe=(language,overrides={})=>JSON.stringify({language,channel:"owned_website",
  hypothesis:language==="de"?"Eine klare Rollenbeschreibung kann das Angebot verständlicher machen.":"A neutral description may clarify orientation on our own website.",
- experiment:language==="de"?"Den Text der bestehenden Landingpage für interessierte Unternehmen und Publisher vereinfachen.":"Simplify the existing landing-page text for businesses and publishers who may be interested.",
+ experiment:language==="de"?"Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift.":"Simplify the existing landing-page text for businesses and publishers who may be interested.",
  success_signal:language==="de"?"Seitenaufrufe und Verweisquellen nach der Änderung vergleichen; daraus keine Geschäftsergebnisse ableiten.":"Compare page views and referrers after the change; do not infer business outcomes.",
  risk:language==="de"?"Ein längerer Text kann die Klarheit verringern.":"Longer copy may reduce clarity.",...overrides});
 test("parses Workers AI choices content and object response",()=>{assert.equal(extractModelText({choices:[{message:{content:"{\"ok\":true}"}}]}),"{\"ok\":true}");assert.equal(extractModelText({response:{ok:true}}),"{\"ok\":true}");assert.equal(extractModelText({choices:[]}),"")});
@@ -50,10 +50,46 @@ test("drops extra model properties and accepts the current analytics measurement
 test("processes one unattempted market per invocation without repeatedly selecting Hamburg",async()=>{
  const writes=[];
  const DB={prepare(sql){const state={sql,args:[]};return {bind(...args){state.args=args;return this},async first(){if(state.sql.includes("SELECT requests,neurons_used"))return {requests:0,neurons_used:0};if(state.sql.includes("SELECT draft_id"))return state.args[0]==="hamburg-de"?{draft_id:"already"}:null;return null},async all(){return {results:[]}},async run(){writes.push({sql:state.sql,args:state.args});return {success:true}}}}};
- const AI={async run(){return {response:safe("de")}}};
+ const AI={async run(){return {response:{language:["Fakten und Beschreibungen auf Deutsch"],channel:["Eigene Website"],hypothesis:["Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung"],risk:["Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"]}}}};
  const result=await runCampaignAiDrafts({DB,AI},1);
  assert.equal(result.requests,1);
  assert.equal(result.results[0].geo,"north-germany");
  assert.equal(result.results[0].status,"draft");
- assert.equal(writes.filter(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts")).length,1);
+ const draftWrite=writes.find(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts"));
+ assert.ok(draftWrite);
+ const stored=JSON.parse(draftWrite.args[5]);
+ assert.equal(stored.language,"de");
+ assert.equal(stored.channel,"owned_website");
+ assert.equal(typeof stored.hypothesis,"string");
+ assert.match(stored.success_signal,/keine Anmeldungen oder Verkäufe.*ableiten/);
+});
+
+test("normalizes the 70B JSON model's one-item arrays and German channel labels",()=>{
+ const value={language:["Fakten und Beschreibungen auf Deutsch"],channel:["Eigene Website"],hypothesis:["Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung"],risk:["Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"]};
+ const result=validateCampaignDraft(JSON.stringify(value),de);
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.equal(result.value.language,"de");
+ assert.equal(result.value.channel,"owned_website");
+ assert.match(result.value.success_signal,/keine Anmeldungen oder Verkäufe.*ableiten/);
+});
+test("normalizes descriptive German metadata from the 70B JSON model",()=>{
+ const value={language:"Fakten und Beschreibungen auf Deutsch",channel:"Eigene Website",hypothesis:"Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären",experiment:"Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift",success_signal:"Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung",risk:"Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"};
+ const result=validateCampaignDraft(JSON.stringify(value),de);
+ assert.equal(result.ok,true,JSON.stringify(result));
+});
+test("rejects multi-item arrays instead of guessing at model fields",()=>{
+ const value={language:["de","en"],channel:["owned_website"],hypothesis:["Eine klare Überschrift könnte Rollen erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Seitenaufrufe und Verweisquellen vergleichen"],risk:["Die Formulierung könnte weniger überzeugend sein"]};
+ assert.equal(validateCampaignDraft(JSON.stringify(value),de).reason,"schema_mismatch");
+});
+
+test("validates representative 70B private drafts across all six geographic markets",()=>{
+ const deDrafts=[
+  {language:"Fakten und Beschreibungen auf Deutsch",channel:"Eigene Website",hypothesis:"Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären",experiment:"Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift",success_signal:"Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung",risk:"Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"},
+  {language:["de"],channel:"owned_website",hypothesis:"Eine neue Überschrift kann die Funktionsweise des Marktplatzes besser erklären",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Vergleichen Sie die Seitenaufrufe und Verweise nach der Änderung der Überschrift",risk:"Die Formulierung könnte weniger überzeugend sein oder die Rollen nicht klar erklären"},
+  {language:["de"],channel:"owned_website",hypothesis:"Eine neue Überschrift kann die Funktionsweise des Marktplatzes besser erklären",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Vergleichen Sie die Seitenaufrufe und Verweisquellen nach der Änderung der Überschrift",risk:"Die Formulierung könnte weniger überzeugend sein oder die Rollen nicht klar erklären"},
+  {language:["de"],channel:"owned_website",hypothesis:"Eine neue Überschrift kann die Rollen von Werbetreibenden und Publishern klarer erklären",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Seitenaufrufe und Verweisquellen nach der Änderung vergleichen",risk:"Die Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"}
+ ];
+ for(const value of deDrafts)assert.equal(validateCampaignDraft(JSON.stringify(value),de).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(value),de)));
+ const enDraft={language:"en",channel:"owned_website",hypothesis:"A clear marketplace description may help prospective users understand the platform",experiment:"New marketplace for advertisers and publishers to connect",success_signal:"Compare page views and referrers after the wording change; do not infer business outcomes",risk:"The wording may be less persuasive or may fail to clarify the roles"};
+ assert.equal(validateCampaignDraft(JSON.stringify(enDraft),en).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(enDraft),en)));
 });
