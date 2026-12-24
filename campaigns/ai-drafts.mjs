@@ -32,7 +32,7 @@ export function validateCampaignDraft(raw,market){
  if(/interaktiv|konfigurator|configurator|new feature|neue funktion|add a feature|funktion hinzufügen/i.test(value.experiment))return {ok:false,reason:"requires_product_development"};
  if(/create your free listing|create a free listing|kostenlosen eintrag erstellen|kostenloses inserat erstellen/i.test(value.experiment))return {ok:false,reason:"role_specific_cta_requires_review"};
  if(!/analytics|mess|tracking|instrument|erfassung|messsystem|measurement/i.test(success))return {ok:false,reason:"unmeasurable_success_signal"};
- if(!/kann|könnte|risk|may|could|reduz|verringer|missverständ|unklar|confus|lower|less/i.test(risk))return {ok:false,reason:"risk_not_specific"};
+ if(!/kann|könnte|möglicherweis|führt|nicht|risk|may|could|reduz|verringer|missverständ|unklar|confus|lower|less/i.test(risk))return {ok:false,reason:"risk_not_specific"};
  return {ok:true,value};
 }
 export async function runCampaignAiDrafts(env,limit=6){
