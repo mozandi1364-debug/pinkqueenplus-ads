@@ -911,7 +911,7 @@ export default {
         if (statements.length) await env.DB.batch(statements);
         return response(request, { success: true, submitted: body.candidates.length, saved: accepted.length, accepted, rejected, note: "Prospects are stored for human review only. No contact details are collected, no email is prepared or sent, and no marketplace listing is created." });
       }
-      const prospectHandoffMatch = path.match(/^\\/api\\/admin\\/prospects\\/candidates\\/([A-Za-z0-9_-]+)\\/handoff$/);
+      const prospectHandoffMatch = path.match(/^\/api\/admin\/prospects\/candidates\/([A-Za-z0-9_-]+)\/handoff$/);
       if (prospectHandoffMatch && request.method === "POST") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const body = await jsonBody(request);
