@@ -21,7 +21,7 @@ test("public status page reads the live API and approved listing count", async (
 test("listing cards and detail pages use the same stable title-and-ID slug", async () => {
   const cards = await read("../listings/index.html");
   const detail = await read("../listing/index.html");
-  assert.match(cards, /detail\.href="\.\.\/listing\/"+slugFor\(x\)\+"\/";/);
+  assert.match(cards, /detail\.href="\.\.\/listing\/"\+slugFor\(x\)\+"\/";/);
   assert.match(detail, /requestedSlug/);
   assert.match(detail, /find\(x=>slugFor\(x\)===requestedSlug\)/);
   assert.match(detail, /slugFor\(x\)/);
