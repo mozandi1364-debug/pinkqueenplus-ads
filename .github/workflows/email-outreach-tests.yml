@@ -9,6 +9,7 @@ on:
       - "admin/outreach.html"
       - "admin/index.html"
       - "tests/email-outreach-specialists.test.mjs"
+      - "tests/check-outreach-ui.test.mjs"
       - ".github/workflows/email-outreach-tests.yml"
   push:
     branches:
@@ -33,5 +34,7 @@ jobs:
         run: node --check worker.js && node --check outreach/email-specialists.mjs
       - name: Run outreach specialist tests
         run: node --test tests/email-outreach-specialists.test.mjs
+      - name: Validate admin UI script and safety labels
+        run: node --test tests/check-outreach-ui.test.mjs
       - name: Validate additive D1 migration
         run: python tests/test_email_outreach_migration.py
