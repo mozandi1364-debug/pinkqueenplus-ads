@@ -31,7 +31,7 @@
 <footer>© 2026 PinkQueenPlus Ads · <a href="../">Home</a> · <a href="../listings/">Listings</a> · <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a> · <a href="https://t.me/mozandi64">Support</a></footer>
 </div>
 <script>
-(()=>{const API="https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev",token=localStorage.getItem("pp_ads_session")||"",headers={"Content-Type":"application/json","Authorization":"Bearer "+token},$=id=>document.getElementById(id);let me=null;
+(()=>{const API=location.hostname.endsWith(".pages.dev")?"":"https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev",cookieMode=location.hostname.endsWith(".pages.dev"),token=cookieMode?"":(localStorage.getItem("pp_ads_session")||""),headers={"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},$=id=>document.getElementById(id);let me=null;
 const req=async(path,opt={})=>{const r=await fetch(API+path,{...opt,headers:{...headers,...(opt.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed.");return d};
 const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function actionButton(label,fn,secondary=false){const b=node("button","btn"+(secondary?" secondary":""),label);b.type="button";b.addEventListener("click",fn);return b}
