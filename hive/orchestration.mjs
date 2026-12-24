@@ -1,12 +1,25 @@
 export const QUALITY_HANDOFF_STAGES = Object.freeze(["evidence_review","independent_verification","root_cause","remediation_proposal","test_design","independent_review","report"]);
+export const STAGE_AGENT_FACTORS = Object.freeze({
+ evidence_review:"audit_trail",
+ independent_verification:"output_validation",
+ root_cause:"error_handling",
+ remediation_proposal:"architecture",
+ test_design:"regression_testing",
+ independent_review:"ai_governance",
+ report:"analytics"
+});
 const safeId = value => typeof value === "string" && /^[A-Za-z0-9:_-]{1,160}$/.test(value);
-export function buildQualityHandoff({workflowId,sourceAgentId,scopeKey,factorKey,evidence,agentByStage={}}) {
+export function deriveStageAgentIds(scopeKey) {
+ if(!safeId(scopeKey)) throw new TypeError("INVALID_SCOPE_KEY");
+ return Object.freeze(Object.fromEntries(QUALITY_HANDOFF_STAGES.map(stage=>[stage,"ai-quality:"+scopeKey+":"+STAGE_AGENT_FACTORS[stage]])));
+}
+export function buildQualityHandoff({workflowId,sourceAgentId,scopeKey,factorKey,evidence,agentByStage=deriveStageAgentIds(scopeKey)}) {
  if (![workflowId,sourceAgentId,scopeKey,factorKey].every(safeId)) throw new TypeError("INVALID_WORKFLOW_IDENTITY");
  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) throw new TypeError("EVIDENCE_OBJECT_REQUIRED");
+ const assigned=QUALITY_HANDOFF_STAGES.map(stage=>agentByStage[stage]);
+ if(assigned.some(id=>!safeId(id))||new Set(assigned).size!==QUALITY_HANDOFF_STAGES.length) throw new TypeError("DISTINCT_STAGE_AGENTS_REQUIRED");
  return Object.freeze(QUALITY_HANDOFF_STAGES.map((stage,index)=>{
-  const assignedAgentId=agentByStage[stage]||sourceAgentId;
-  if(!safeId(assignedAgentId)) throw new TypeError("INVALID_ASSIGNED_AGENT");
-  const taskId=workflowId+":"+stage;
+  const assignedAgentId=assigned[index],taskId=workflowId+":"+stage;
   return Object.freeze({workflowTaskId:taskId,workflowId,stageKey:stage,sequenceNo:index+1,assignedAgentId,
    dependsOn:index?[workflowId+":"+QUALITY_HANDOFF_STAGES[index-1]]:[],status:index?"blocked":"queued",
    idempotencyKey:taskId,input:Object.freeze({scopeKey,factorKey,sourceAgentId,evidence})});
