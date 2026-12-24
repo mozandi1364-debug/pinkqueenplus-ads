@@ -141,6 +141,8 @@ Stop a model's workstream if it fabricates metrics, suggests paid services, reco
 - Connected Instagram account: `@pinkqueenpluss`.
 - Current profile snapshot: 57 followers, 14 total media items.
 - The connected profile's website field currently points to `https://t.me/pinkqueenplus`.
+- The website's current canonical URL in `index.html` is `https://mozandi1364-debug.github.io/pinkqueenplus-ads/`; campaign links should use this canonical URL rather than a preview hostname.
+- The site's Organization schema currently links to `https://www.instagram.com/pinkqueenplus/` (one trailing `s`), while the connected Instagram account is `@pinkqueenpluss` (two trailing `s`). Confirm the official account identity before changing structured data.
 - The free Instagram connector returned no owned media rows for the last 30 days; this is a connector result, not proof that the account has never posted.
 - The profile website field currently points to Telegram rather than the marketplace, so the first conversion improvement is to make the marketplace link easy to find (subject to account-owner approval).
 - The Cloudflare Pages project currently has no Web Analytics tag/token configured; campaign KPIs requiring site sessions and attribution cannot be measured reliably until analytics/event instrumentation is enabled.
@@ -152,10 +154,10 @@ Stop a model's workstream if it fabricates metrics, suggests paid services, reco
 
 German draft:
 
-> PinkQueenPlus Ads ist ein neuer Marktplatz, auf dem Werbetreibende und Publisher Werbemöglichkeiten entdecken können. Basis-Einträge sind kostenlos. Die Plattform steht noch am Anfang; verifizierte Leistungsdaten oder Erfolgsgeschichten liegen derzeit nicht vor. Reichweite, Traffic, Verkäufe oder Kampagnenergebnisse werden nicht garantiert. Mehr erfahren: https://pinkqueenplus-ads-preview.pages.dev
+> PinkQueenPlus Ads ist ein neuer Marktplatz, auf dem Werbetreibende und Publisher Werbemöglichkeiten entdecken können. Basis-Einträge sind kostenlos. Die Plattform steht noch am Anfang; verifizierte Leistungsdaten oder Erfolgsgeschichten liegen derzeit nicht vor. Reichweite, Traffic, Verkäufe oder Kampagnenergebnisse werden nicht garantiert. Mehr erfahren: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
 
 English draft:
 
-> PinkQueenPlus Ads is a new marketplace where advertisers and publishers can discover advertising opportunities. Basic listings are free. The platform is at an early stage; no performance statistics or success stories have been independently verified yet. Reach, traffic, sales, rankings, or campaign outcomes are not guaranteed. Explore: https://pinkqueenplus-ads-preview.pages.dev
+> PinkQueenPlus Ads is a new marketplace where advertisers and publishers can discover advertising opportunities. Basic listings are free. The platform is at an early stage; no performance statistics or success stories have been independently verified yet. Reach, traffic, sales, rankings, or campaign outcomes are not guaranteed. Explore: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
 
 These are text drafts only. Instagram publishing requires a suitable image or video asset and explicit approval of the final public post.
