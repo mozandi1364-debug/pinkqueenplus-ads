@@ -5,7 +5,14 @@ export const DISALLOWED_AUDIENCE_TERMS = new Set([
   "race", "ethnicity", "ethnic", "religion", "religious", "sex", "sexual", "sexuality",
   "sexual-orientation", "gender", "men", "women", "male", "female", "health",
   "medical", "disability", "disabled", "politics", "political", "union",
-  "criminal", "age", "children", "minors", "underage"
+  "criminal", "age", "children", "minors", "underage",
+  "frau", "frauen", "mann", "männer", "maenner", "geschlecht", "weiblich", "männlich",
+  "religionen", "religiös", "gesundheit", "medizin", "behinderung", "behindert", "politik",
+  "politisch", "gewerkschaft", "kriminell", "alter", "kinder", "minderjährige", "rasse",
+  "ethnizität", "ethnisch", "نژاد", "قومیت", "قوم", "دین", "مذهب", "مذهبی", "جنسیت",
+  "زن", "زنان", "مرد", "مردان", "سلامت", "پزشکی", "بیماری", "معلولیت", "معلول",
+  "سیاست", "سیاسی", "اتحادیه", "جرم", "سن", "کودک", "کودکان", "نوجوان", "نوجوانان",
+  "گرایش", "جنسی", "جنس", "زنانه", "مردانه"
 ]);
 
 export function validateMatchCriteria(input = {}) {
@@ -24,7 +31,7 @@ export function validateMatchCriteria(input = {}) {
   if (!category && !country && !language && !mediaFormat && !audienceKeywords.length && !minMonthlyReach) {
     return { ok: false, error: "MATCH_CRITERIA_REQUIRED" };
   }
-  const sensitiveTerm = audienceKeywords.find(value => normalize(value).split(/[^a-z]+/).some(term => DISALLOWED_AUDIENCE_TERMS.has(term)));
+  const sensitiveTerm = audienceKeywords.find(value => normalize(value).split(/[^\\p{L}\\p{N}]+/u).some(term => DISALLOWED_AUDIENCE_TERMS.has(term)));
   if (sensitiveTerm) return { ok: false, error: "SENSITIVE_TARGETING_NOT_SUPPORTED" };
   return { ok: true, criteria: { category, country, language, mediaFormat, audienceKeywords, minMonthlyReach } };
 }
