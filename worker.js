@@ -1,5 +1,6 @@
 import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
+import { validateMatchCriteria, scorePublisherMatch } from "./matching.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -606,6 +607,52 @@ export default {
         const id = R(16);
         await env.DB.prepare("INSERT INTO pp_messages(id,conversation_id,sender_id,body) VALUES(?,?,?,?)").bind(id,conversation.id,user.id,body.body.trim()).run();
         return response(request, { message: { id, conversationId: conversation.id, senderId: user.id, body: body.body.trim() } }, 201);
+      }
+      if (path === "/api/matching/preview" && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Sign in as an advertiser to preview publisher matches." }, 401);
+        if (!["advertiser","both"].includes(user.role)) return response(request, { error: "Publisher matching previews are available to advertiser accounts." }, 403);
+        if (!await limited(request, env, "publisher_match_preview", 10)) return response(request, { error: "Too many matching previews. Try again later." }, 429);
+        const body = await jsonBody(request);
+        const parsed = validateMatchCriteria(body);
+        if (!parsed.ok) return response(request, { error: parsed.error }, 400);
+        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 200").all();
+        const matches = (result.results || []).map(listing => {
+          const scored = scorePublisherMatch(listing, parsed.criteria);
+          return {
+            listingId: listing.id,
+            title: listing.title,
+            category: listing.category,
+            country: listing.country,
+            city: listing.city || null,
+            mediaFormat: listing.media_format,
+            language: listing.language,
+            matchScore: scored.score,
+            matchedFactors: scored.matchedFactors,
+            factors: scored.factors,
+            monthlyReach: scored.monthlyReach,
+            metricsStatus: scored.metricsStatus
+          };
+        }).filter(item => item.matchScore > 0)
+          .sort((a,b) => b.matchScore-a.matchScore || b.monthlyReach-a.monthlyReach)
+          .slice(0,20);
+        const reachCandidates = matches.filter(item => item.matchScore >= 40).slice(0,10);
+        const estimatedCombinedMonthlyReach = reachCandidates.reduce((sum,item) => sum + item.monthlyReach, 0);
+        const verifiedMonthlyReach = reachCandidates.filter(item => item.metricsStatus === "verified").reduce((sum,item) => sum + item.monthlyReach, 0);
+        const nonVerifiedMonthlyReach = estimatedCombinedMonthlyReach - verifiedMonthlyReach;
+        return response(request, {
+          criteria: parsed.criteria,
+          matches,
+          reachEstimate: {
+            selectedListings: reachCandidates.length,
+            estimatedCombinedMonthlyReach,
+            verifiedMonthlyReach,
+            selfReportedOrUnverifiedMonthlyReach: nonVerifiedMonthlyReach,
+            basis: "Publisher-declared monthly reach; audiences may overlap and are not deduplicated.",
+            disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
+          },
+          notice: "Explainable contextual matching only. No campaign, payment, contact or ad placement is created."
+        });
       }
       if (path === "/api/listings" && request.method === "GET") {
         const url = new URL(request.url);
