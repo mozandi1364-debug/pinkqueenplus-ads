@@ -115,5 +115,5 @@ jobs:
         run: node scripts/browser-quality-smoke.mjs
       - name: Test deployed Cloudflare Pages preview and HttpOnly proxy
         env:
-          PAGES_PREVIEW_URL: https://061599c5.pinkqueenplus-ads-preview.pages.dev
+          PAGES_PREVIEW_URL: https://d2f54df2.pinkqueenplus-ads-preview.pages.dev
         run: node scripts/pages-preview-smoke.mjs
