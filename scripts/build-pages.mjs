@@ -47,4 +47,17 @@ async function copyTree(source, destination, relative = "") {
 }
 
 await copyTree(root, output);
-console.log(JSON.stringify({ output: path.relative(root, output), siteUrl, mode: "Cloudflare Pages root-path build", status: "complete" }));
+const functionSource = await readFile(path.join(root, "functions", "api", "[[path]].js"), "utf8");
+const pagesWorker = functionSource + `
+\nexport default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      return onRequest({ request, env, ctx });
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
+`;
+await writeFile(path.join(output, "_worker.js"), pagesWorker, "utf8");
+console.log(JSON.stringify({ output: path.relative(root, output), siteUrl, mode: "Cloudflare Pages root-path build with advanced Worker", status: "complete" }));
