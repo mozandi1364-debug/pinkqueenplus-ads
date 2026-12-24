@@ -367,7 +367,7 @@ async function enqueueHiveQualityCycle(env) {
   const now = Math.floor(Date.now()/1000);
   const remaining = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_hive_ai_quality_agents WHERE status='active' AND last_run IS NULL").first();
   const batchLimit = (remaining?.count || 0) > 0 ? 15 : 5;
-  const due = await env.DB.prepare("SELECT agent_id FROM pp_hive_ai_quality_agents WHERE status='active' AND next_run<=? ORDER BY priority DESC,next_run ASC,agent_id ASC LIMIT ?").bind(now,batchLimit).all();
+  const due = await env.DB.prepare("SELECT agent_id FROM pp_hive_ai_quality_agents WHERE status='active' AND next_run<=? ORDER BY CASE WHEN scope_key='reliability' AND factor_key IN ('api_health','database_connectivity','task_queue_health','retry_policy','error_handling','observability','rate_limits','authentication_sessions','authorization_boundaries','input_validation','output_validation','latency','throughput','caching','asset_optimization','regression_testing','cost_controls','backup_recovery','deployment_rollback','audit_trail') THEN 0 ELSE 1 END,priority DESC,next_run ASC,agent_id ASC LIMIT ?").bind(now,batchLimit).all();
   for (const agent of due.results || []) {
     const taskId = "quality-" + agent.agent_id + "-" + Math.floor(now/60);
     await env.DB.prepare("INSERT OR IGNORE INTO pp_hive_tasks(task_id,goal_id,agent_kind,site_key,priority,available_at) VALUES(?,?,?,?,?,?)").bind(taskId,"hive-site-health-v1","ai_quality_factor_scan",agent.agent_id,150,now).run();
