@@ -25,6 +25,7 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   assert.match(detail, /requestedSlug/);
   assert.match(detail, /find\(x=>slugFor\(x\)===requestedSlug\)/);
   assert.match(detail, /slugFor\(x\)/);
+  assert.match(detail, /const pageUrl=location\.origin\+pathPrefix\+"\/listing\/\?slug="\+encodeURIComponent\(slugFor\(x\)\)/);
 });
 
 test("branded 404 page remains script-free for static-host security", async () => {
