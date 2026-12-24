@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
 test("public API health endpoint checks the D1 connection without exposing records", async () => {
-  const worker = (await read("../worker.js"));
+  const worker = await read("../worker.js");
   assert.match(worker, /path === "\/api\/health"/);
   assert.match(worker, /SELECT 1 AS ok/);
   assert.match(worker, /database: connected \? "connected" : "unavailable"/);
@@ -21,16 +21,16 @@ test("public status page reads the live API and approved listing count", async (
 test("listing cards and detail pages use the same stable title-and-ID slug", async () => {
   const cards = await read("../listings/index.html");
   const detail = await read("../listing/index.html");
-  assert.match(cards, /detail\.href="\.\.\/listing\/"\+slugFor\(x\)\+"\/";/);
+  assert.match(cards, /detail\.href="\.\.\/listing\/\?slug="\+encodeURIComponent\(slugFor\(x\)\);/);
   assert.match(detail, /requestedSlug/);
   assert.match(detail, /find\(x=>slugFor\(x\)===requestedSlug\)/);
   assert.match(detail, /slugFor\(x\)/);
 });
 
-test("static-host 404 fallback forwards listing slugs to the detail resolver", async () => {
+test("branded 404 page remains script-free for static-host security", async () => {
   const fallback = await read("../404.html");
-  assert.match(fallback, /const marker="\/listing\/"\,path=location\.pathname/);
-  assert.match(fallback, /\?slug=/);
+  assert.match(fallback, /<title>Page not found \| PinkQueenPlus Ads<\/title>/);
+  assert.doesNotMatch(fallback, /<script/i);
 });
 
 test("status page is discoverable from the homepage and sitemap", async () => {
