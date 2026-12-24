@@ -34,6 +34,8 @@ jobs:
         run: node --test tests/hive-orchestration.test.mjs
       - name: Check Worker syntax
         run: node --check worker.js
+      - name: Check live Hive dashboard syntax
+        run: node scripts/check-hive-dashboard.mjs
       - name: Validate homepage inline JavaScript and listing recovery
         run: node scripts/check-inline-js.mjs
       - name: Validate quality factor coverage
