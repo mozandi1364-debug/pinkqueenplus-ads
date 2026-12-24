@@ -87,7 +87,7 @@ check("security_headers", Object.values(requiredHeaders).every(Boolean), require
 const factors = [
   {
     factor: "authorization_boundaries",
-    status: failures.some(x => x.includes("protected route") || x.startsWith("hostile_origin_blocked")) ? "needs_attention" : "pass",
+    status: failures.some(x => /protected route|hostile_origin_blocked|allowed_origin_cors|allowed_preflight/.test(x)) ? "needs_attention" : "pass",
     evidence: { routeResults, hostileOriginStatus: hostileOrigin.response.status, allowedOrigin: publicListings.response.headers.get("access-control-allow-origin") },
     recommendation: "Production unauthenticated and cross-origin checks passed. Continue the full two-account ownership matrix when real test accounts are available."
   },
