@@ -49,17 +49,18 @@ test("drops extra model properties and accepts the current analytics measurement
  assert.equal(result.ok,true);
  assert.deepEqual(Object.keys(result.value).sort(),["channel","experiment","hypothesis","language","risk","success_signal"].sort());
 });
-test("processes one unattempted market per invocation without repeatedly selecting Hamburg",async()=>{
+test("skips a previously attempted market and processes the remaining five in one tick",async()=>{
  const writes=[];
  const DB={prepare(sql){const state={sql,args:[]};return {bind(...args){state.args=args;return this},async first(){if(state.sql.includes("SELECT requests,neurons_used"))return {requests:0,neurons_used:0};if(state.sql.includes("SELECT draft_id"))return state.args[0]==="hamburg-de"?{draft_id:"already"}:null;return null},async all(){return {results:[]}},async run(){writes.push({sql:state.sql,args:state.args});return {success:true}}}}};
- const AI={async run(){return {response:{language:["Fakten und Beschreibungen auf Deutsch"],channel:["Eigene Website"],hypothesis:["Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung"],risk:["Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"]}}}};
- const result=await runCampaignAiDrafts({DB,AI},1);
- assert.equal(result.requests,1);
+ const AI={async run(model,options){const user=options?.messages?.find(x=>x.role==="user")?.content||"";const language=user.includes("required language code: en")?"en":"de";return {response:language==="en"?{language:"en",channel:"owned_website",hypothesis:"A clear marketplace description may help prospective users understand the platform",experiment:"New marketplace for advertisers and publishers to connect",success_signal:"Compare page views and referrers after the wording change; do not infer business outcomes",risk:"The wording may be less persuasive or may fail to clarify the roles"}:{language:["Fakten und Beschreibungen auf Deutsch"],channel:["Eigene Website"],hypothesis:["Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung"],risk:["Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"]}}}};
+ const result=await runCampaignAiDrafts({DB,AI},6);
+ assert.equal(result.requests,5);
+ assert.equal(result.results.length,5);
  assert.equal(result.results[0].geo,"north-germany");
- assert.equal(result.results[0].status,"draft");
- const draftWrite=writes.find(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts"));
- assert.ok(draftWrite);
- const stored=JSON.parse(draftWrite.args[5]);
+ assert.ok(result.results.every(x=>x.status==="draft"));
+ const draftWrites=writes.filter(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts"));
+ assert.equal(draftWrites.length,5);
+ const stored=JSON.parse(draftWrites[0].args[5]);
  assert.equal(stored.language,"de");
  assert.equal(stored.channel,"owned_website");
  assert.equal(typeof stored.hypothesis,"string");
@@ -101,4 +102,16 @@ test("replaces a model-generated German improvement claim with a neutral hypothe
  const result=validateCampaignDraft(JSON.stringify(value),de);
  assert.equal(result.ok,true,JSON.stringify(result));
  assert.equal(result.value.hypothesis,"Eine neue Überschrift kann die Rollen von Werbetreibenden und Publishern klarer erklären.");
+});
+
+test("processes all six markets in one scheduled tick without exceeding the daily cap",async()=>{
+ const writes=[];
+ const DB={prepare(sql){const state={sql,args:[]};return {bind(...args){state.args=args;return this},async first(){if(state.sql.includes("SELECT requests,neurons_used"))return {requests:0,neurons_used:0};if(state.sql.includes("SELECT draft_id"))return null;return null},async all(){return {results:[]}},async run(){writes.push({sql:state.sql,args:state.args});return {success:true}}}}};
+ const AI={async run(model,options){const user=options?.messages?.find(x=>x.role==="user")?.content||"";return {response:safe(user.includes("required language code: en")?"en":"de"),usage:{neurons:30}}}};
+ const result=await runCampaignAiDrafts({DB,AI},6);
+ assert.equal(result.requests,6);
+ assert.equal(result.results.length,6);
+ assert.deepEqual(result.results.map(x=>x.geo),["hamburg-de","north-germany","germany","dach","europe","global"]);
+ assert.ok(result.results.every(x=>x.status==="draft"));
+ assert.equal(writes.filter(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts")).length,6);
 });
