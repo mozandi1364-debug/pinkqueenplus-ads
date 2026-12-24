@@ -395,6 +395,35 @@ export default {
           clearTimeout(timeout);
         }
       }
+      if (path === "/api/gmail-test-once" && request.method === "GET") {
+        if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) return response(request,{ok:false,status:"configuration_missing"},503);
+        const suppliedToken = new URL(request.url).searchParams.get("token") || "";
+        if (!/^[a-f0-9]{64}$/.test(suppliedToken)) return response(request,{ok:false,status:"invalid_or_expired_test_link"},403);
+        if (!await limited(request,env,"gmail_test_once",3)) return response(request,{ok:false,status:"rate_limited"},429);
+        const tokenHash = await H(suppliedToken);
+        const claim = await env.DB.prepare("UPDATE pp_gmail_test_state SET claimed_at=CURRENT_TIMESTAMP WHERE id=1 AND token_hash=? AND claimed_at IS NULL RETURNING id").bind(tokenHash).first();
+        if (!claim) return response(request,{ok:false,status:"test_link_already_used_or_invalid"},409);
+        const bridgeUrl = new URL(env.GMAIL_BRIDGE_URL);
+        if (bridgeUrl.protocol !== "https:" || !bridgeUrl.pathname.endsWith("/exec")) return response(request,{ok:false,status:"invalid_bridge_url"},503);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(),10000);
+        try {
+          const bridgeResponse = await fetch(bridgeUrl.toString(),{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({action:"send",secret:env.GMAIL_BRIDGE_SECRET,to:"mo.zandi1364@gmail.com",subject:"PinkQueenPlus Ads — Gmail delivery test",text:"This is a one-time delivery test from PinkQueenPlus Ads. The Cloudflare Worker successfully called the Google Apps Script Gmail bridge."}),
+            redirect:"follow",signal:controller.signal
+          });
+          const payload = await bridgeResponse.json().catch(()=>null);
+          if (!bridgeResponse.ok || !payload || payload.ok !== true) {
+            console.error("GMAIL_TEST_SEND_REJECTED",JSON.stringify({httpStatus:bridgeResponse.status,reason:payload?.error||"unexpected_response"}));
+            return response(request,{ok:false,status:"bridge_send_rejected",httpStatus:bridgeResponse.status},502);
+          }
+          return response(request,{ok:true,status:"email_accepted",recipient:"mo.zandi1364@gmail.com",note:"Google Apps Script accepted the send request; inbox delivery must be checked separately."});
+        } catch (error) {
+          console.error("GMAIL_TEST_SEND_FAILED",String(error?.message||error||"unknown").slice(0,160));
+          return response(request,{ok:false,status:"bridge_unreachable"},502);
+        } finally { clearTimeout(timeout); }
+      }
       if (path === "/health" && request.method === "GET") {
         await env.DB.prepare("SELECT 1 AS connected").first();
         return response(request, { status: "ok", database: "connected" });
