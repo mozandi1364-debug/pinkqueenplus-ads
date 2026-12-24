@@ -11,4 +11,8 @@ test("admin outreach page has syntactically valid inline JavaScript and no auto-
   assert.match(html, /never sends email|never sends/i);
   assert.match(scripts[0], /dispatch|Automatic sending/);
   assert.doesNotMatch(scripts[0], /localStorage|sessionStorage/);
+  assert.match(html, /Send this one approved email/);
+  assert.match(worker, /outreach_single_send/);
+  assert.match(worker, /human_approval_status !== "approved"/);
+  assert.match(worker, /suppression_status !== "clear"/);
 });
