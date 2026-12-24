@@ -416,7 +416,7 @@ export default {
           const payload = await bridgeResponse.json().catch(()=>null);
           if (!bridgeResponse.ok || !payload || payload.ok !== true) {
             console.error("GMAIL_TEST_SEND_REJECTED",JSON.stringify({httpStatus:bridgeResponse.status,reason:payload?.error||"unexpected_response"}));
-            return response(request,{ok:false,status:"bridge_send_rejected",httpStatus:bridgeResponse.status},502);
+            return response(request,{ok:false,status:"bridge_send_rejected",httpStatus:bridgeResponse.status,bridgeError:["unauthorized","invalid_action","invalid_message","busy","rate_limited","gmail_daily_quota_exhausted","bridge_error"].includes(payload?.error) ? payload.error : "unexpected_response"},502);
           }
           return response(request,{ok:true,status:"email_accepted",recipient:"mo.zandi1364@gmail.com",note:"Google Apps Script accepted the send request; inbox delivery must be checked separately."});
         } catch (error) {
