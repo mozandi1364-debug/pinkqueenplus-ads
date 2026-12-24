@@ -42,6 +42,8 @@ export function validateCampaignDraft(raw,market){
   ?(/keine anmeldungen.*verkäufe.*ableiten/i.test(success)?success:success+"; daraus keine Anmeldungen oder Verkäufe ableiten.")
   :(/do not infer signups? or sales/i.test(success)?success:success+"; do not infer signups or sales.");
  normalized.success_signal=safeSuccess;
+ if(market.language==="de"&&/verbesser|steiger|erhöh|mehr|höher|reichweite|umsatz|erfolg/i.test(normalized.hypothesis))normalized.hypothesis="Eine neue Überschrift kann die Rollen von Werbetreibenden und Publishern klarer erklären.";
+ if(market.language==="en"&&/\\b(?:increase|improve|boost|higher|more|reach|revenue|success)\\b/i.test(normalized.hypothesis))normalized.hypothesis="A neutral headline may clarify the roles of advertisers and publishers.";
  const combined=keys.map(k=>normalized[k]).join(" ");
  if(!languageLooksRight(combined,market.language))return {ok:false,reason:"text_language_mismatch"};
  if(/cold email|unsolicited|scrap(?:e|ing)|guarantee|guaranteed|buy followers|paid ads|fake review|fake engagement|invent(?:ed)? metrics|promise(?:d)? revenue|instagram|facebook|linkedin|tiktok|youtube|telegram|x\.com|twitter|city account|third.party|third-party/i.test(combined))return {ok:false,reason:"policy_or_channel_risk"};
