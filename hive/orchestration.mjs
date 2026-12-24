@@ -3,10 +3,10 @@ export const STAGE_AGENT_FACTORS = Object.freeze({
  evidence_review:"audit_trail",
  independent_verification:"output_validation",
  root_cause:"error_handling",
- remediation_proposal:"architecture",
+ remediation_proposal:"deployment_rollback",
  test_design:"regression_testing",
- independent_review:"ai_governance",
- report:"analytics"
+ independent_review:"privacy_controls",
+ report:"observability"
 });
 const safeId = value => typeof value === "string" && /^[A-Za-z0-9:_-]{1,160}$/.test(value);
 export function deriveStageAgentIds(scopeKey) {
