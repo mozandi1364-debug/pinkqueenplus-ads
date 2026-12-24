@@ -1,0 +1,3 @@
+Temporary Cloudflare Pages Git integration verification.
+Created on 2026-12-24.
+This file is isolated to test/cloudflare-github-autodeploy-20261224 and is not part of main.
