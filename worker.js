@@ -1,5 +1,6 @@
 import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
+import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -444,6 +445,8 @@ export default {
     }
     try { await runHiveBatch(env, HIVE_BATCH_SIZE); }
     catch (error) { console.error("hive batch failed"); }
+    try { await runCampaignOperator(env, 6); }
+    catch (error) { console.error("geographic campaign operator failed:", String(error?.message || error).slice(0,160)); }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -456,6 +459,12 @@ export default {
     }
     const path = new URL(request.url).pathname;
     try {
+      const campaignMatch = path.match(/^\/campaign\/market\/([a-z0-9-]{3,80})$/);
+      if (campaignMatch && request.method === "GET") {
+        const asset = await getCampaignAsset(env, campaignMatch[1]);
+        if (!asset) return new Response("Campaign page not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300" } });
+        return new Response(renderCampaignAsset(asset), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Cache-Control": "public, max-age=300" } });
+      }
       if (path === "/api/gmail-bridge-check" && request.method === "GET") {
         if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) {
           return response(request, { ok: false, status: "configuration_missing", missing: [!env.GMAIL_BRIDGE_URL ? "GMAIL_BRIDGE_URL" : null, !env.GMAIL_BRIDGE_SECRET ? "GMAIL_BRIDGE_SECRET" : null].filter(Boolean) }, 503);
