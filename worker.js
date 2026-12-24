@@ -78,7 +78,7 @@ async function issueAuthEmailToken(env, user, purpose) {
 async function userFor(request, env) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token || token.length > 200) return null;
-  return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active' AND u.email_verified_at IS NOT NULL").bind(await H(token)).first();
+  return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM pp_sessions s JOIN pp_users u ON u.id=s.user_id WHERE s.token_hash=? AND julianday(s.expires_at)>julianday('now') AND u.status='active' AND u.email_verified_at IS NOT NULL").bind(await H(token)).first();
 }
 const validText = (value, max) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= max;
 async function limited(request, env, route, maximum = 10) {
@@ -141,7 +141,7 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
     } else if (agent.factor_key === "publisher_supply") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings").first(); evidence = { total: x?.total || 0, active: x?.active || 0 }; status = (x?.active || 0) > 0 ? "pass" : "needs_attention"; recommendation = status === "pass" ? "Review listing quality and geographic coverage." : "Acquire genuine publisher listings; never fabricate inventory.";
     } else if (agent.factor_key === "authentication_sessions") {
-      const x = await env.DB.prepare("SELECT COUNT(*) AS active FROM pp_sessions WHERE expires_at>datetime('now')").first(); evidence = { activeSessions: x?.active || 0 }; status = "observed"; recommendation = "Verify expiry, revocation, secure token storage and account recovery with automated tests.";
+      const x = await env.DB.prepare("SELECT COUNT(*) AS active FROM pp_sessions WHERE julianday(expires_at)>julianday('now')").first(); evidence = { activeSessions: x?.active || 0 }; status = "observed"; recommendation = "Verify expiry, revocation, secure token storage and account recovery with automated tests.";
     } else if (agent.factor_key === "moderation_queue") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS pending FROM pp_listings WHERE status='pending'").first(); evidence = { pendingListings: x?.pending || 0 }; status = "observed"; recommendation = "Keep human approval for listing publication and measure moderation response time.";
     } else if (agent.factor_key === "task_queue_health") {
@@ -591,11 +591,14 @@ export default {
         await env.DB.prepare("SELECT 1 AS connected").first();
         return response(request, { status: "ok", database: "connected" });
       }
-      if (env.STAGING_TEST_MODE === "true" && path === "/__test/verify-email" && request.method === "POST") {
+      if (env.STAGING_TEST_MODE === "true" && path === "/__test/issue-auth-token" && request.method === "POST") {
         const body = await jsonBody(request);
-        if (!validText(body.email,190) || !body.email.endsWith("@example.invalid")) return response(request,{error:"Test-only address required."},400);
-        const result = await env.DB.prepare("UPDATE pp_users SET email_verified_at=CURRENT_TIMESTAMP WHERE email=? AND email_verified_at IS NULL").bind(body.email.trim().toLowerCase()).run();
-        return response(request,{ok:true,verified:!!result.meta?.changes},result.meta?.changes?200:404);
+        if (!validText(body.email,190) || !body.email.endsWith("@example.invalid") || !["verify_email","password_reset"].includes(body.purpose)) return response(request,{error:"Test-only address and purpose required."},400);
+        const user = await env.DB.prepare("SELECT id FROM pp_users WHERE email=? AND status='active'").bind(body.email.trim().toLowerCase()).first();
+        if (!user) return response(request,{error:"Test account not found."},404);
+        const token=R(32),expiresAt=new Date(Date.now()+3600000).toISOString();
+        await env.DB.prepare("INSERT INTO pp_auth_tokens(token_hash,user_id,purpose,expires_at) VALUES(?,?,?,?)").bind(await H(token),user.id,body.purpose,expiresAt).run();
+        return response(request,{token,expiresAt});
       }
       if (path === "/api/register" && request.method === "POST") {
         if (!await limited(request, env, "register", 6)) return response(request, { error: "Too many registration attempts. Try again in 15 minutes." }, 429);
@@ -626,9 +629,9 @@ export default {
         const body = await jsonBody(request);
         if (!/^[a-f0-9]{64}$/i.test(String(body.token||""))) return response(request,{error:"Verification link is invalid or expired."},400);
         const tokenHash = await H(body.token);
-        const record = await env.DB.prepare("SELECT t.user_id,u.email,u.display_name,u.role FROM pp_auth_tokens t JOIN pp_users u ON u.id=t.user_id WHERE t.token_hash=? AND t.purpose='verify_email' AND t.used_at IS NULL AND t.expires_at>datetime('now') AND u.status='active' AND u.email_verified_at IS NULL").bind(tokenHash).first();
+        const record = await env.DB.prepare("SELECT t.user_id,u.email,u.display_name,u.role FROM pp_auth_tokens t JOIN pp_users u ON u.id=t.user_id WHERE t.token_hash=? AND t.purpose='verify_email' AND t.used_at IS NULL AND t.julianday(expires_at)>julianday('now') AND u.status='active' AND u.email_verified_at IS NULL").bind(tokenHash).first();
         if (!record) return response(request,{error:"Verification link is invalid or expired."},400);
-        const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='verify_email' AND used_at IS NULL AND expires_at>datetime('now')").bind(tokenHash).run();
+        const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='verify_email' AND used_at IS NULL AND julianday(expires_at)>julianday('now')").bind(tokenHash).run();
         if (!claimed.meta?.changes) return response(request,{error:"Verification link is invalid or expired."},400);
         await env.DB.prepare("UPDATE pp_users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=? AND email_verified_at IS NULL").bind(record.user_id).run();
         const token = R(32), expires = new Date(Date.now()+604800000).toISOString();
@@ -649,9 +652,9 @@ export default {
         const body = await jsonBody(request);
         if (!/^[a-f0-9]{64}$/i.test(String(body.token||"")) || !validText(body.password,128) || body.password.length<10) return response(request,{error:"A valid reset link and a password of at least 10 characters are required."},400);
         const tokenHash = await H(body.token);
-        const record = await env.DB.prepare("SELECT user_id FROM pp_auth_tokens WHERE token_hash=? AND purpose='password_reset' AND used_at IS NULL AND expires_at>datetime('now')").bind(tokenHash).first();
+        const record = await env.DB.prepare("SELECT user_id FROM pp_auth_tokens WHERE token_hash=? AND purpose='password_reset' AND used_at IS NULL AND julianday(expires_at)>julianday('now')").bind(tokenHash).first();
         if (!record) return response(request,{error:"Password reset link is invalid or expired."},400);
-        const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='password_reset' AND used_at IS NULL AND expires_at>datetime('now')").bind(tokenHash).run();
+        const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='password_reset' AND used_at IS NULL AND julianday(expires_at)>julianday('now')").bind(tokenHash).run();
         if (!claimed.meta?.changes) return response(request,{error:"Password reset link is invalid or expired."},400);
         const salt=R(16),hash=await passwordHash(body.password,salt);
         await env.DB.prepare("UPDATE pp_users SET password_salt=?,password_hash=? WHERE id=? AND status='active' AND email_verified_at IS NOT NULL").bind(salt,hash,record.user_id).run();
