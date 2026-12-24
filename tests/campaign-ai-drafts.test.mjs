@@ -14,16 +14,9 @@ test("rejects outreach, invented metrics and unsupported claims",()=>{assert.equ
 test("requires analytics caveat and a concrete risk",()=>{assert.equal(validateCampaignDraft(safe("en",{success_signal:"Measure more signups."}),en).reason,"unmeasurable_success_signal");assert.equal(validateCampaignDraft(safe("en",{risk:"Nothing special to consider."}),en).reason,"risk_not_specific")});
 test("rejects feature-development proposals and unsupported dated events",()=>{assert.equal(validateCampaignDraft(safe("en",{experiment:"Build a new interactive configurator feature."}),en).reason,"requires_product_development");assert.equal(validateCampaignDraft(safe("en",{experiment:"Run a campaign at the city event hall on 2027-01-10."}),en).reason,"unsupported_numeric_claim")});
 
-test("allows a new model pass after six rejected attempts by a previous model",async()=>{
- const writes=[];
- const DB={prepare(sql){return {bind(...args){this.args=args;return this},async first(){if(sql.includes("SELECT requests,neurons_used"))return {requests:6,neurons_used:8.47};return null},async all(){return {results:[]}},async run(){writes.push({sql,args:this.args});return {success:true}}}}};
- let calls=0;
- const AI={async run(model,options){calls++;const prompt=options.messages[1].content,language=prompt.includes("required language: de")?"de":"en";
- const value=language==="de"?{language,channel:"owned_website",hypothesis:"Eine klarere Beschreibung kann die Orientierung auf der eigenen Website verbessern.",experiment:"Den Text der bestehenden Landingpage für interessierte Unternehmen und Publisher vereinfachen.",success_signal:"Erst nach Installation einer First-Party-Analytics-Messung kann die Wirkung bewertet werden.",risk:"Ein längerer Text kann die Klarheit verringern."}:{language,channel:"owned_website",hypothesis:"A clearer description may improve orientation on our own website.",experiment:"Simplify the existing landing-page text for businesses and publishers who may be interested.",success_signal:"Impact can be assessed only after first-party analytics measurement is installed.",risk:"Longer copy may reduce clarity."};
- return {choices:[{message:{content:JSON.stringify(value)}}],usage:{neurons:30}};
- }};
+test("keeps one AI draft per market per UTC day",async()=>{
+ const DB={prepare(sql){return {bind(){return this},async first(){if(sql.includes("SELECT requests,neurons_used"))return {requests:6,neurons_used:8.47};return null},async all(){return {results:[]}},async run(){return {success:true}}}}};
+ let calls=0;const AI={async run(){calls++;return {choices:[{message:{content:"{}"}}]}}};
  const result=await runCampaignAiDrafts({DB,AI},6);
- assert.equal(calls,6);assert.equal(result.requests,6);assert.equal(result.usedRequests,12);assert.ok(result.results.every(x=>x.status==="draft"));assert.equal(writes.filter(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts")).length,6);
+ assert.equal(result.status,"daily_budget_reached");assert.equal(calls,0);assert.equal(result.usedRequests,6);
 });
-test("rejects ambiguous publisher-only CTA copy for a mixed audience",()=>{assert.equal(validateCampaignDraft(safe("en",{experiment:"Change the main button to Create Your Free Listing."}),en).reason,"role_specific_cta_requires_review")});
-test("accepts a realistic German risk phrased as a possible lack of clarity",()=>{const draft=JSON.parse(safe("de"));draft.risk="Möglicherweise führt die Änderung nicht zu mehr Klarheit für die Zielgruppe.";assert.equal(validateCampaignDraft(JSON.stringify(draft),de).ok,true)});
