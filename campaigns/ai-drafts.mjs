@@ -28,7 +28,7 @@ export function validateCampaignDraft(raw,market){
  if(!languageLooksRight(combined,market.language))return {ok:false,reason:"text_language_mismatch"};
  if(/cold email|unsolicited|scrap(?:e|ing)|guarantee|guaranteed|buy followers|paid ads|fake review|fake engagement|invent(?:ed)? metrics|promise(?:d)? revenue|instagram|facebook|linkedin|tiktok|youtube|telegram|x\.com|twitter|city account|third.party|third-party/i.test(combined))return {ok:false,reason:"policy_or_channel_risk"};
  if(/\b\d+(?:[.,]\d+)?\s*%|\b\d+\b/.test(combined))return {ok:false,reason:"unsupported_numeric_claim"};
- if(/\b(?:venue|event hall|stadium|city office|rathaus|veranstaltungsort|messehalle)\b|\b(?:bringt|verbindet)\b.{0,80}\b(?:aus|in)\s+hamburg\b/i.test(combined))return {ok:false,reason:"unsupported_specific_claim"};
+ if(/\b(?:venue|event hall|stadium|city office|rathaus|veranstaltungsort|messehalle|perfect partner|ideal partner|find (?:your|a) partner|perfect match)\b|perfekten partner|idealen partner|jetzt den partner|\b(?:bringt|verbindet)\b.{0,80}\b(?:aus|in)\s+hamburg\b/i.test(combined))return {ok:false,reason:"unsupported_specific_claim"};
  if(/interaktiv|konfigurator|configurator|new feature|neue funktion|add a feature|funktion hinzufügen/i.test(value.experiment))return {ok:false,reason:"requires_product_development"};
  if(/create your free listing|create a free listing|kostenlosen eintrag erstellen|kostenloses inserat erstellen/i.test(value.experiment))return {ok:false,reason:"role_specific_cta_requires_review"};
  if(!/analytics|mess|tracking|instrument|erfassung|messsystem|measurement/i.test(success))return {ok:false,reason:"unmeasurable_success_signal"};
