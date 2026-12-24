@@ -16,9 +16,12 @@ for (const file of [
 const index = await read("index.html");
 const worker = await read("sw.js");
 const sitemap = await read("sitemap.xml");
-const jsonLdMatch = index.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
-assert.ok(jsonLdMatch, "Homepage must include valid structured data.");
-const structuredData = JSON.parse(jsonLdMatch[1]);
+const jsonLdStart = index.indexOf('<script type="application/ld+json">');
+assert.ok(jsonLdStart >= 0, "Homepage must include structured data.");
+const jsonLdBodyStart = jsonLdStart + '<script type="application/ld+json">'.length;
+const jsonLdEnd = index.indexOf("</script>", jsonLdBodyStart);
+assert.ok(jsonLdEnd > jsonLdBodyStart, "Homepage JSON-LD script must close.");
+const structuredData = JSON.parse(index.slice(jsonLdBodyStart, jsonLdEnd));
 const graph = structuredData["@graph"] || [];
 const organization = graph.find(item => item["@type"] === "Organization");
 const website = graph.find(item => item["@type"] === "WebSite");
