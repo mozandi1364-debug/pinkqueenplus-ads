@@ -75,3 +75,15 @@ test("rejects multi-item arrays instead of guessing at model fields",()=>{
  const value={language:["de","en"],channel:["owned_website"],hypothesis:["Eine klare Überschrift könnte Rollen erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Seitenaufrufe und Verweisquellen vergleichen"],risk:["Die Formulierung könnte weniger überzeugend sein"]};
  assert.equal(validateCampaignDraft(JSON.stringify(value),de).reason,"schema_mismatch");
 });
+
+test("validates representative 70B private drafts across all six geographic markets",()=>{
+ const deDrafts=[
+  {language:"Fakten und Beschreibungen auf Deutsch",channel:"Eigene Website",hypothesis:"Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären",experiment:"Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift",success_signal:"Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung",risk:"Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"},
+  {language:["de"],channel:"owned_website",hypothesis:"Eine neue Überschrift kann die Funktionsweise des Marktplatzes besser erklären",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Vergleichen Sie die Seitenaufrufe und Verweise nach der Änderung der Überschrift",risk:"Die Formulierung könnte weniger überzeugend sein oder die Rollen nicht klar erklären"},
+  {language:["de"],channel:"owned_website",hypothesis:"Eine neue Überschrift kann die Funktionsweise des Marktplatzes besser erklären",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Vergleichen Sie die Seitenaufrufe und Verweisquellen nach der Änderung der Überschrift",risk:"Die Formulierung könnte weniger überzeugend sein oder die Rollen nicht klar erklären"},
+  {language:["de"],channel:"owned_website",hypothesis:"Eine neue Überschrift kann die Rollen von Werbetreibenden und Publishern klarer erklären",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Seitenaufrufe und Verweisquellen nach der Änderung vergleichen",risk:"Die Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"}
+ ];
+ for(const value of deDrafts)assert.equal(validateCampaignDraft(JSON.stringify(value),de).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(value),de)));
+ const enDraft={language:"en",channel:"owned_website",hypothesis:"A clear marketplace description may help prospective users understand the platform",experiment:"New marketplace for advertisers and publishers to connect",success_signal:"Compare page views and referrers after the wording change; do not infer business outcomes",risk:"The wording may be less persuasive or may fail to clarify the roles"};
+ assert.equal(validateCampaignDraft(JSON.stringify(enDraft),en).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(enDraft),en)));
+});
