@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Live operational status for PinkQueenPlus Ads website and API.">
+<meta name="robots" content="index,follow">
+<title>Service Status | PinkQueenPlus Ads</title>
+<link rel="canonical" href="https://mozandi1364-debug.github.io/pinkqueenplus-ads/status/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#211923;--muted:#716675;--pink:#a52e69;--line:#eadfe7;--paper:#fffafd}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{width:min(820px,calc(100% - 32px));margin:auto}header{padding:22px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.brand{font-weight:850;text-decoration:none;color:var(--ink)}.brand b{color:var(--pink)}main{padding:42px 0}.eyebrow{color:var(--pink);font-weight:800;letter-spacing:1.6px;text-transform:uppercase;font-size:.78rem}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:8px 0 12px}.muted{color:var(--muted)}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}.state{font-weight:750}.pending{color:#8a6a18}.ok{color:#23734c}.bad{color:#a52e3c}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:8px}footer{padding:22px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}a{color:inherit}button{border:1px solid var(--line);border-radius:999px;background:white;padding:9px 14px;font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #bd6c98;outline-offset:3px}
+</style>
+</head>
+<body><div class="wrap">
+<header><a class="brand" href="../">PinkQueenPlus <b>Ads</b></a><a href="../listings/">Browse listings</a></header>
+<main><p class="eyebrow">Platform transparency</p><h1>Service status</h1><p class="muted">A live, read-only check of the public website API and its database connection. This page does not expose private account or campaign data.</p>
+<section class="panel" aria-label="Current service health">
+<div class="row"><strong>Website</strong><span class="state ok"><span class="dot"></span>Online</span></div>
+<div class="row"><strong>Public API</strong><span id="api" class="state pending">Checking…</span></div>
+<div class="row"><strong>Database connection</strong><span id="database" class="state pending">Checking…</span></div>
+<div class="row"><strong>Approved listings</strong><span id="inventory" class="state pending">Checking…</span></div>
+<div class="row"><strong>Last checked</strong><time id="checked" class="muted">—</time></div>
+</section>
+<p id="note" class="muted" role="status" aria-live="polite">Checking live service health…</p>
+<button id="refresh" type="button">Check again</button>
+<section class="panel"><strong>What these checks mean</strong><p class="muted">“Online” means the endpoint responded to this check. It does not guarantee campaign results, listing availability in every region, email delivery, or uninterrupted future service. Email delivery and account recovery depend on the configured email bridge.</p></section>
+</main>
+<footer>© 2026 PinkQueenPlus Ads · <a href="../trust/">Trust</a> · <a href="../privacy/">Privacy</a> · <a href="../cookies/">Cookies</a> · <a href="https://t.me/mozandi64">Support</a></footer>
+</div>
+<script>
+(()=>{const API=location.hostname.endsWith(".pages.dev")?"":"https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";const api=document.getElementById("api"),db=document.getElementById("database"),inventory=document.getElementById("inventory"),checked=document.getElementById("checked"),note=document.getElementById("note"),button=document.getElementById("refresh");const state=(el,text,kind)=>{el.textContent=text;el.className="state "+kind};async function run(){button.disabled=true;state(api,"Checking…","pending");state(db,"Checking…","pending");state(inventory,"Checking…","pending");note.textContent="Checking live service health…";try{const r=await fetch(API+"/api/health",{cache:"no-store"});const d=await r.json();if(!r.ok||d.status!=="operational")throw Error("API health check did not pass");state(api,"Operational","ok");state(db,d.database==="connected"?"Connected":"Unavailable",d.database==="connected"?"ok":"bad");try{const lr=await fetch(API+"/api/listings",{cache:"no-store"});const ld=await lr.json();if(!lr.ok)throw Error();const count=Array.isArray(ld.listings)?ld.listings.length:0;state(inventory,count+" approved listing"+(count===1?"":"s"),count?"ok":"pending")}catch{state(inventory,"Could not verify","bad")}const date=new Date(d.checkedAt||Date.now());checked.textContent=date.toLocaleString();note.textContent="The API and database health check passed. Listing count reflects currently approved public inventory only."}catch(e){state(api,"Unavailable","bad");state(db,"Not verified","bad");state(inventory,"Not verified","bad");checked.textContent=new Date().toLocaleString();note.textContent="The live health check could not be completed. Please retry shortly or contact support."}finally{button.disabled=false}}button.addEventListener("click",run);run()})();
+</script></body></html>
