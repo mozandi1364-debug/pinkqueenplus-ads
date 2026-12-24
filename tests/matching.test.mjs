@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { scorePublisherMatch, validateMatchCriteria } from "../matching.mjs";
 
 const criteria = validateMatchCriteria({
@@ -55,5 +56,16 @@ const onlyCountry = validateMatchCriteria({ country: "Germany" });
 assert.equal(onlyCountry.ok, true);
 const countryMatch = scorePublisherMatch({ country: "Germany", monthly_reach: 0 }, onlyCountry.criteria);
 assert.equal(countryMatch.score, 100);
+
+const worker = readFileSync("worker.js", "utf8");
+const routeStart = worker.indexOf('if (path === "/api/matching/preview" && request.method === "POST")');
+const routeEnd = worker.indexOf('if (path === "/api/listings" && request.method === "GET")', routeStart);
+assert.ok(routeStart >= 0 && routeEnd > routeStart, "Advertiser matching preview route must be registered before public listings.");
+const route = worker.slice(routeStart, routeEnd);
+assert.ok(route.includes('["advertiser","both"].includes(user.role)'), "Only advertiser and both roles may preview matches.");
+assert.ok(route.includes("WHERE status='active'"), "Matching must use active public listings only.");
+assert.ok(route.includes("SENSITIVE_TARGETING_NOT_SUPPORTED"), "Sensitive audience targeting must be rejected.");
+assert.ok(!/\\b(?:INSERT|UPDATE|DELETE)\\b/i.test(route), "Matching preview must remain read-only.");
+assert.ok(route.includes("audiences may overlap") && route.includes("not a promise"), "Reach estimate must carry overlap and no-guarantee caveats.");
 
 console.log("EXPLAINABLE PUBLISHER MATCHING: PASS");
