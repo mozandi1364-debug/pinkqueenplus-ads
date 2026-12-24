@@ -1,4 +1,5 @@
 import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
+import { normalizeProspectCandidate, scoreProspectCandidate } from "./outreach/prospecting.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -876,6 +877,51 @@ export default {
           if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status, rejectionReason: reason }); }
           return response(request, { error: "Pending listing not found." }, 404);
         }
+      }
+
+      if (path === "/api/admin/prospects/candidates" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const rows = await env.DB.prepare("SELECT prospect_id,business_name,country_code,website_url,website_host,source_url,source_type,observed_at,evidence_excerpt,industry,city,discovery_language_hint,evidence_score,review_status,review_note,created_at FROM pp_prospect_candidates ORDER BY evidence_score DESC, observed_at DESC LIMIT 100").all();
+        const counts = await env.DB.prepare("SELECT review_status,COUNT(*) AS count FROM pp_prospect_candidates GROUP BY review_status").all();
+        return response(request, { candidates: rows.results || [], counts: counts.results || [], limit: 100 });
+      }
+      if (path === "/api/admin/prospects/candidates" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!Array.isArray(body.candidates) || body.candidates.length < 1 || body.candidates.length > 25) return response(request, { error: "Provide 1 to 25 evidence-backed business candidates." }, 400);
+        const statements = [];
+        const seen = new Set();
+        const rejected = [];
+        const accepted = [];
+        for (let i = 0; i < body.candidates.length; i++) {
+          const normalized = normalizeProspectCandidate(body.candidates[i] || {});
+          if (normalized.status !== "candidate") { rejected.push({ index: i, reasons: normalized.errors }); continue; }
+          const candidate = normalized.candidate;
+          const host = candidate.websiteHost;
+          const key = candidate.countryCode + ":" + host;
+          if (seen.has(key)) { rejected.push({ index: i, reason: "duplicate_in_submission" }); continue; }
+          seen.add(key);
+          const existing = await env.DB.prepare("SELECT prospect_id FROM pp_prospect_candidates WHERE country_code=? AND website_host=?").bind(candidate.countryCode, host).first();
+          if (existing) { rejected.push({ index: i, reason: "candidate_already_exists", prospectId: existing.prospect_id }); continue; }
+          const score = scoreProspectCandidate(candidate);
+          const prospectId = "prospect-" + R(16);
+          statements.push(env.DB.prepare("INSERT INTO pp_prospect_candidates(prospect_id,business_name,country_code,website_url,website_host,source_url,source_type,observed_at,evidence_excerpt,industry,city,discovery_language_hint,evidence_score,review_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(prospectId,candidate.businessName,candidate.countryCode,candidate.websiteUrl,host,candidate.sourceUrl,candidate.sourceType,candidate.observedAt,candidate.evidenceExcerpt,candidate.industry,candidate.city,candidate.discoveryLanguageHint,score.score,score.status));
+          accepted.push({ prospectId, businessName: candidate.businessName, countryCode: candidate.countryCode, evidenceScore: score.score, reviewStatus: score.status });
+        }
+        if (statements.length) await env.DB.batch(statements);
+        return response(request, { success: true, submitted: body.candidates.length, saved: accepted.length, accepted, rejected, note: "Prospects are stored for human review only. No contact details are collected, no email is prepared or sent, and no marketplace listing is created." });
+      }
+      const prospectReviewMatch = path.match(/^\/api\/admin\/prospects\/candidates\/([A-Za-z0-9_-]+)\/review$/);
+      if (prospectReviewMatch && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        const reviewStatus = body.reviewStatus;
+        if (!["reviewed", "not_relevant"].includes(reviewStatus)) return response(request, { error: "reviewStatus must be reviewed or not_relevant." }, 400);
+        const reviewNote = typeof body.reviewNote === "string" ? body.reviewNote.trim().slice(0,1000) : "";
+        if (reviewStatus === "not_relevant" && !reviewNote) return response(request, { error: "A reason is required when marking a candidate not relevant." }, 400);
+        const result = await env.DB.prepare("UPDATE pp_prospect_candidates SET review_status=?,review_note=?,updated_at=CURRENT_TIMESTAMP WHERE prospect_id=? AND review_status IN ('new','needs_more_evidence','qualified_for_human_review','reviewed')").bind(reviewStatus,reviewNote || null,prospectReviewMatch[1]).run();
+        if (result.meta.changes) return response(request, { success: true, prospectId: prospectReviewMatch[1], reviewStatus, note: "Review recorded. This does not create a contact or authorize outreach." });
+        return response(request, { error: "Prospect not found or no longer reviewable." }, 404);
       }
 
       if (path === "/api/admin/outreach/contacts" && request.method === "GET") {
