@@ -69,7 +69,7 @@ assert.ok(routeStart >= 0 && routeEnd > routeStart, "Advertiser matching preview
 const route = worker.slice(routeStart, routeEnd);
 assert.ok(route.includes('["advertiser","both"].includes(user.role)'), "Only advertiser and both roles may preview matches.");
 assert.ok(route.includes("WHERE status='active'"), "Matching must use active public listings only.");
-assert.ok(route.includes("SENSITIVE_TARGETING_NOT_SUPPORTED"), "Sensitive audience targeting must be rejected.");
+assert.ok(route.includes("validateMatchCriteria(body)"), "Route must validate advertiser criteria before querying listings.");
 assert.ok(!/\\b(?:INSERT|UPDATE|DELETE)\\b/i.test(route), "Matching preview must remain read-only.");
 assert.ok(route.includes("audiences may overlap") && route.includes("not a promise"), "Reach estimate must carry overlap and no-guarantee caveats.");
 
