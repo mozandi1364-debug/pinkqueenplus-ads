@@ -3,18 +3,19 @@
 ## Purpose
 Prepare relevant, respectful, evidence-backed business email drafts. The current implementation is deterministic and review-first; it does not claim to be an autonomous LLM team and does not send email.
 
-## Seven bounded specialists
+## Eight bounded specialists
 1. **Language** — prefer an explicit business language setting, then a site locale, then a script signal from verified website text. Currently only English and Persian are supported. Other or ambiguous languages stop for human translation/review. Never infer language from a person's name or nationality.
 2. **Culture and business context** — accept only business-specific notes with a valid source URL and observation date within 180 days. Country alone is never treated as cultural evidence. A human must review contextual claims.
 3. **Local market** — accept only dated, sourced facts (valid HTTP(S) URL; no older than 180 days). If no evidence exists, make no local demand, market-size or trend claim.
 4. **Industry and role** — preserve declared industry separately from low-confidence keyword suggestions. Candidate tags are not presented as verified facts. Category fit remains unknown unless there is evidence.
 5. **Communication style** — inspect only observable public business copy for a small set of explicit formal/warm/direct signals. Ambiguous or absent samples use a neutral professional style. No personality or psychological profiling.
-6. **Copywriter** — produce an English or Persian draft from verified inputs, avoid unsupported claims and fabricated familiarity, and include only a valid supplied marketplace URL. No guaranteed traffic, sales or results.
-7. **Quality/compliance gate** — block if permission basis, suppression status, address syntax, supported language, business relevance, sender identity or jurisdiction review is incomplete. Passing only makes a draft eligible for a human to review; it never sends.
+6. **Ethical persuasion** — assess only evidenced business relevance, frame the real value transparently, reduce uncertainty with truthful limitations, and use an optional low-pressure call to action. No fear, false scarcity, urgency or personality targeting.
+7. **Copywriter** — produce an English or Persian draft from verified inputs, adapt the salutation to observable business communication style, avoid unsupported claims and fabricated familiarity, and include only a valid supplied marketplace URL. No guaranteed traffic, sales or results.
+8. **Quality/compliance gate** — block if permission basis, suppression status, address syntax, supported language, business relevance, sender identity or jurisdiction review is incomplete. Passing only makes a draft eligible for a human to review; it never sends.
 
 ## Precision and confidence rules
 - Every sourced contextual claim retains its source URL and observation date.
-- Evidence older than 180 days, undated evidence and invalid URLs are excluded from personalization.
+- Evidence older than 180 days, undated evidence and invalid URLs are excluded from personalization. Contextual claims enter an email only when separately marked approved for personalization.
 - Inferred industry tags are explicitly low-confidence suggestions.
 - Missing evidence produces a neutral message or a review blocker, never an invented fact.
 - Do not infer religion, ethnicity, politics, health, income, personality or other sensitive traits.
