@@ -5,6 +5,7 @@ on:
       - "index.html"
       - "worker.js"
       - "scripts/browser-quality-smoke.mjs"
+      - "404.html"
       - ".github/workflows/browser-quality-smoke.yml"
   schedule:
     - cron: "17 4 * * *"
@@ -23,6 +24,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Validate branded 404 page
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          source = Path("404.html").read_text(encoding="utf-8")
+          required = [
+              '<meta name="robots" content="noindex,follow">',
+              "<title>Page not found | PinkQueenPlus Ads</title>",
+              'href="/pinkqueenplus-ads/"',
+              'href="/pinkqueenplus-ads/listings/"',
+              "<h1>We couldn't find that page</h1>",
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Missing required 404 content: " + repr(missing))
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.h1 = 0
+                  self.links = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "h1":
+                      self.h1 += 1
+                  if tag == "a":
+                      self.links.append(attrs.get("href", ""))
+          audit = Audit()
+          audit.feed(source)
+          if audit.h1 != 1:
+              raise SystemExit(f"Expected one H1, found {audit.h1}")
+          if not all(path in audit.links for path in ("/pinkqueenplus-ads/", "/pinkqueenplus-ads/listings/")):
+              raise SystemExit("Required navigation links are missing")
+          if "<script" in source.lower():
+              raise SystemExit("404 page must remain script-free")
+          print("404 PAGE VALIDATION: PASS")
+          PY
       - name: Install Playwright
         run: |
           npm init -y
