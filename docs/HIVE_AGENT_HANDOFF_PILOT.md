@@ -9,10 +9,10 @@ The existing 1,000 scoped quality-agent identities remain the registry. This pil
 1. Evidence review — audit-trail specialist checks the source evidence structure.
 2. Independent verification — output-validation specialist checks the evidence schema and status. This is not represented as an external browser/device verification.
 3. Root-cause assessment — error-handling specialist classifies a candidate cause or preserves an external-evidence blocker.
-4. Remediation proposal — architecture specialist prepares an advisory next step; no code is changed.
+4. Remediation proposal — deployment/rollback specialist prepares a release-safe advisory next step; no code is changed.
 5. Test design — regression-testing specialist emits a factor-specific test plan.
-6. Independent review — AI-governance specialist blocks unsupported pass claims and unsafe automation.
-7. Report — analytics specialist records the final evidence-backed summary.
+6. Independent review — privacy-controls specialist checks data-minimization and safe automation boundaries.
+7. Report — observability specialist records the final evidence-backed summary and traceable status.
 
 Each stage is assigned to a distinct existing agent in the reliability scope. A stage remains blocked until its direct predecessor is completed. Each task has a stable idempotency key, explicit assignee, dependency list, bounded retry fields, evidence references, and structured input/output slots. The preceding stage output is passed to the next stage. Ready work remains bounded by the existing Worker batch size.
 
