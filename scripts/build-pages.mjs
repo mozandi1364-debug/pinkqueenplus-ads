@@ -2,6 +2,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promi
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { addSitemapLastmod, gitLastmod } from "./sitemap.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.resolve(root, process.env.PAGES_OUTPUT_DIR || "dist");
@@ -47,6 +48,13 @@ async function copyTree(source, destination, relative = "") {
 }
 
 await copyTree(root, output);
+const sitemapPath = path.join(output, "sitemap.xml");
+try {
+  const sitemap = await readFile(sitemapPath, "utf8");
+  await writeFile(sitemapPath, addSitemapLastmod(sitemap, relative => gitLastmod(root, relative)), "utf8");
+} catch (error) {
+  if (error?.code !== "ENOENT") throw error;
+}
 const functionSource = await readFile(path.join(root, "functions", "api", "[[path]].js"), "utf8");
 const makePagesWorker = csp => functionSource + `
 \nconst CSP = ${JSON.stringify(csp)};
