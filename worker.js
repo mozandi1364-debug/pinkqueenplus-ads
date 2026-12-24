@@ -254,6 +254,7 @@ async function runQualityHandoffStage(env, workflowTaskId) {
   const dependencies=JSON.parse(task.depends_on_json||"[]");
   for(const depId of dependencies){const dep=await env.DB.prepare("SELECT status,output_json FROM pp_hive_workflow_tasks WHERE workflow_task_id=?").bind(depId).first();if(!dep||dep.status!=="completed"||!dep.output_json)throw new Error("QUALITY_HANDOFF_DEPENDENCY_BLOCKED");}
   const source=JSON.parse(task.input_evidence_json);
+  const predecessorOutput=dependencies.length?JSON.parse((await env.DB.prepare("SELECT output_json FROM pp_hive_workflow_tasks WHERE workflow_task_id=?").bind(dependencies[0]).first()).output_json):null;
   const independentCheck=await hiveAgentResult(env,"ai_quality_factor_scan",null,task.assigned_agent_id);
   const sourceStatus=source.status||"unknown";
   let verdict="reviewed",detail="",recommendation=source.recommendation||"Collect more evidence before making changes.";
@@ -264,7 +265,7 @@ async function runQualityHandoffStage(env, workflowTaskId) {
   else if(task.stage_key==="test_design"){verdict="test_plan_created";detail="Regression test must cover the factor, its failure condition, expected safe behavior, and evidence capture.";}
   else if(task.stage_key==="independent_review"){verdict=sourceStatus==="pass"&&independentCheck.status==="pass"?"review_passed_for_reporting":"review_limited_no_automatic_pass";detail="Reviewer blocks any unsupported pass; external-probe requirements remain open.";}
   else if(task.stage_key==="report"){verdict=sourceStatus==="needs_external_probe"||independentCheck.status==="needs_external_probe"?"report_with_external_blocker":sourceStatus==="needs_attention"?"report_attention_required":"report_observation";detail="Workflow completed with evidence and limitations retained; production remediation still requires a reviewed PR and release approval.";}
-  const output={stage:task.stage_key,agentId:task.assigned_agent_id,agentFactor:independentCheck.factor,verdict,sourceAgentId:task.source_agent_id,sourceFactor:task.factor_key,sourceStatus,sourceEvidence:source.evidence||null,independentEvidence:independentCheck.evidence||null,independentStatus:independentCheck.status,detail,recommendation,automationBoundary:"Audit and proposals only. No production code or marketplace records are modified."};
+  const output={stage:task.stage_key,agentId:task.assigned_agent_id,agentFactor:independentCheck.factor,verdict,sourceAgentId:task.source_agent_id,sourceFactor:task.factor_key,sourceStatus,sourceEvidence:source.evidence||null,predecessorOutput,independentEvidence:independentCheck.evidence||null,independentStatus:independentCheck.status,detail,recommendation,automationBoundary:"Audit and proposals only. No production code or marketplace records are modified."};
   await env.DB.prepare("UPDATE pp_hive_workflow_tasks SET status='completed',output_json=?,evidence_refs_json=?,completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE workflow_task_id=? AND status IN ('queued','running')").bind(JSON.stringify(output),JSON.stringify(["d1:quality-agent:"+task.source_agent_id,"d1:quality-agent:"+task.assigned_agent_id]),workflowTaskId).run();
   await env.DB.prepare("INSERT INTO pp_hive_workflow_events(event_id,workflow_id,workflow_task_id,event_type,payload_json) VALUES(?,?,?,?,?)").bind(R(16),task.workflow_id,workflowTaskId,"stage.completed",JSON.stringify({stage:task.stage_key,agentId:task.assigned_agent_id,verdict})).run();
   const next=await env.DB.prepare("SELECT workflow_task_id FROM pp_hive_workflow_tasks WHERE workflow_id=? AND sequence_no=? AND status='blocked'").bind(task.workflow_id,task.sequence_no+1).first();
@@ -1048,7 +1049,16 @@ export default {
           return response(request,{error:"QUALITY_EVIDENCE_HANDLER_FAILED",detail},500);
         }
       }
-      if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
+      
+      if (path === "/api/admin/hive/quality/workflows" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const statuses = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_workflow_runs GROUP BY status ORDER BY status").all();
+        const stageStatuses = await env.DB.prepare("SELECT stage_key,status,COUNT(*) AS count FROM pp_hive_workflow_tasks GROUP BY stage_key,status ORDER BY stage_key,status").all();
+        const recent = await env.DB.prepare("SELECT workflow_id,source_agent_id,scope_key,factor_key,status,created_at,updated_at,completed_at,summary_json FROM pp_hive_workflow_runs ORDER BY created_at DESC LIMIT 25").all();
+        const latestTasks = await env.DB.prepare("SELECT workflow_id,stage_key,assigned_agent_id,status,attempts,updated_at,completed_at FROM pp_hive_workflow_tasks WHERE workflow_id IN (SELECT workflow_id FROM pp_hive_workflow_runs ORDER BY created_at DESC LIMIT 10) ORDER BY workflow_id,sequence_no").all();
+        return response(request,{system:"PinkQueenPlus Quality-Agent Handoff Orchestrator",workflowStatuses:statuses.results||[],stageStatuses:stageStatuses.results||[],recentWorkflows:(recent.results||[]).map(x=>({...x,summary_json:undefined,summary:x.summary_json?JSON.parse(x.summary_json):null})),recentTasks:latestTasks.results||[],stageOrder:QUALITY_HANDOFF_STAGES,executionModel:"Seven distinct existing factor agents execute a dependency-gated chain. External probes remain blocked; no production code is changed automatically."});
+      }
+if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const totals = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_hive_ai_quality_agents").first();
         const statuses = await env.DB.prepare("SELECT last_status,COUNT(*) AS count FROM pp_hive_ai_quality_agents GROUP BY last_status").all();
