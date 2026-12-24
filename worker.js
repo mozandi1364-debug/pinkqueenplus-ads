@@ -253,6 +253,7 @@ async function runQualityHandoffStage(env, workflowTaskId) {
   if(!task) throw new Error("QUALITY_HANDOFF_TASK_NOT_FOUND");
   const dependencies=JSON.parse(task.depends_on_json||"[]");
   for(const depId of dependencies){const dep=await env.DB.prepare("SELECT status,output_json FROM pp_hive_workflow_tasks WHERE workflow_task_id=?").bind(depId).first();if(!dep||dep.status!=="completed"||!dep.output_json)throw new Error("QUALITY_HANDOFF_DEPENDENCY_BLOCKED");}
+  await env.DB.prepare("UPDATE pp_hive_workflow_tasks SET status='running',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE workflow_task_id=? AND status IN ('queued','running')").bind(workflowTaskId).run();
   const source=JSON.parse(task.input_evidence_json);
   const predecessorOutput=dependencies.length?JSON.parse((await env.DB.prepare("SELECT output_json FROM pp_hive_workflow_tasks WHERE workflow_task_id=?").bind(dependencies[0]).first()).output_json):null;
   const independentCheck=await hiveAgentResult(env,"ai_quality_factor_scan",null,task.assigned_agent_id);
