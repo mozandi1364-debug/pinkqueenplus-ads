@@ -16,6 +16,18 @@ for (const file of [
 const index = await read("index.html");
 const worker = await read("sw.js");
 const sitemap = await read("sitemap.xml");
+const jsonLdStart = index.indexOf('<script type="application/ld+json">');
+assert.ok(jsonLdStart >= 0, "Homepage must include structured data.");
+const jsonLdBodyStart = jsonLdStart + '<script type="application/ld+json">'.length;
+const jsonLdEnd = index.indexOf("</script>", jsonLdBodyStart);
+assert.ok(jsonLdEnd > jsonLdBodyStart, "Homepage JSON-LD script must close.");
+const structuredData = JSON.parse(index.slice(jsonLdBodyStart, jsonLdEnd));
+const graph = structuredData["@graph"] || [];
+const organization = graph.find(item => item["@type"] === "Organization");
+const website = graph.find(item => item["@type"] === "WebSite");
+const service = graph.find(item => item["@type"] === "Service");
+assert.ok(organization && website && service, "Homepage must describe Organization, WebSite and Service.");
+assert.equal(service.provider?.["@id"], organization["@id"], "Service must reference the real marketplace Organization.");
 assert.ok(index.includes("https://pinkqueenplus-ads-preview.pages.dev"), "Pages canonical host must be preserved.");
 assert.ok(sitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/"), "Pages sitemap URLs must use the Pages host.");
 assert.ok(!index.includes("https:/-preview.pages.dev") && !sitemap.includes("https:/-preview.pages.dev"), "Malformed canonical URLs must not be emitted.");
