@@ -362,6 +362,39 @@ export default {
     }
     const path = new URL(request.url).pathname;
     try {
+      if (path === "/api/gmail-bridge-check" && request.method === "GET") {
+        if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) {
+          return response(request, { ok: false, status: "configuration_missing", missing: [!env.GMAIL_BRIDGE_URL ? "GMAIL_BRIDGE_URL" : null, !env.GMAIL_BRIDGE_SECRET ? "GMAIL_BRIDGE_SECRET" : null].filter(Boolean) }, 503);
+        }
+        let bridgeUrl;
+        try {
+          bridgeUrl = new URL(env.GMAIL_BRIDGE_URL);
+          if (bridgeUrl.protocol !== "https:" || !bridgeUrl.pathname.endsWith("/exec")) throw new Error("invalid_url");
+        } catch {
+          return response(request, { ok: false, status: "invalid_bridge_url" }, 503);
+        }
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+          const bridgeResponse = await fetch(bridgeUrl.toString(), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "ping", secret: env.GMAIL_BRIDGE_SECRET }),
+            redirect: "follow",
+            signal: controller.signal
+          });
+          const payload = await bridgeResponse.json().catch(() => null);
+          if (!bridgeResponse.ok || !payload || payload.ok !== true || payload.service !== "pinkqueenplus-gmail-bridge") {
+            return response(request, { ok: false, status: "bridge_rejected", httpStatus: bridgeResponse.status, bridgeError: payload && typeof payload.error === "string" ? payload.error : "unexpected_response" }, 502);
+          }
+          return response(request, { ok: true, status: "connected", service: payload.service });
+        } catch (error) {
+          console.error("GMAIL_BRIDGE_CHECK_FAILED", String(error?.message || error || "unknown").slice(0,160));
+          return response(request, { ok: false, status: "bridge_unreachable" }, 502);
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
       if (path === "/health" && request.method === "GET") {
         await env.DB.prepare("SELECT 1 AS connected").first();
         return response(request, { status: "ok", database: "connected" });
