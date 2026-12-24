@@ -117,14 +117,12 @@ export function copywriterAgent(contact = {}, analysis = {}) {
   const language = analysis.language?.language;
   const business = safe(contact.businessName || contact.business_name);
   const industry = safe(contact.industry);
-  const website = safe(contact.website);
-  const marketplaceUrl = safe(contact.marketplaceUrl || contact.marketplace_url);
+  const websiteRaw = safe(contact.website);
+  const website = validHttpUrl(websiteRaw) ? websiteRaw : "";
+  const marketplaceRaw = safe(contact.marketplaceUrl || contact.marketplace_url);
+  const marketplaceUrl = validHttpUrl(marketplaceRaw) ? marketplaceRaw : "";
   if (!business) return { agent: "copywriter", status: "blocked", reason: "business_name_required" };
   if (!["en", "fa"].includes(language) || analysis.language.status !== "ready") return { agent: "copywriter", status: "blocked", reason: "verified_supported_language_required" };
-  const verifiedClaims = [
-    ...(analysis.localMarket?.facts || []).map(x => x.claim),
-    ...(analysis.culture?.communicationGuidance || [])
-  ];
   const relevantClaim = [...(analysis.localMarket?.facts || []), ...(analysis.culture?.evidence || [])].find(x => x.approvedForPersonalization && x.claim.length <= 180)?.claim || "";
   const style = analysis.communication?.personalizationAllowed ? analysis.communication.style : "concise_professional_neutral";
   const subject = language === "fa" ? "معرفی PinkQueenPlus Ads و فرصت‌های تبلیغاتی" : "Introducing PinkQueenPlus Ads";
