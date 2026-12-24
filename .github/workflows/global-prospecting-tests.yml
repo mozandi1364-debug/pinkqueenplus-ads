@@ -16,10 +16,17 @@ on:
   push:
     branches:
       - global-prospecting-foundation
+      - prospect-database-admin-integration
     paths:
       - "outreach/prospecting.mjs"
       - "tests/global-prospecting.test.mjs"
       - "docs/GLOBAL_PROSPECTING.md"
+      - "worker.js"
+      - "admin/prospects.html"
+      - "admin/outreach.html"
+      - "admin/index.html"
+      - "migrations/20261224_global_prospect_candidates.sql"
+      - "tests/prospecting-api.test.mjs"
       - ".github/workflows/global-prospecting-tests.yml"
 
 permissions:
