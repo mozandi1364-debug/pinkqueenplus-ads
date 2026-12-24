@@ -7,11 +7,11 @@ function doPost(e) {
   try {
     const props = PropertiesService.getScriptProperties();
     const expected = props.getProperty("PP_BRIDGE_SECRET") || "";
-    const supplied = (e && e.parameter && e.parameter.key) || "";
+    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const supplied = String(body.secret || "");
     if (!expected || !supplied || !constantTimeEqual_(expected, supplied)) {
       return json_({ ok: false, error: "unauthorized" });
     }
-    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     if (body.action === "ping") {
       return json_({ ok: true, service: "pinkqueenplus-gmail-bridge" });
     }
