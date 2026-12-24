@@ -507,6 +507,15 @@ export default {
     }
     const path = new URL(request.url).pathname;
     try {
+      if (path === "/api/health" && request.method === "GET") {
+        try {
+          const result = await env.DB.prepare("SELECT 1 AS ok").first();
+          const connected = result?.ok === 1;
+          return response(request, { service: "PinkQueenPlus Ads API", status: connected ? "operational" : "degraded", database: connected ? "connected" : "unavailable", checkedAt: new Date().toISOString() }, connected ? 200 : 503);
+        } catch {
+          return response(request, { service: "PinkQueenPlus Ads API", status: "degraded", database: "unavailable", checkedAt: new Date().toISOString() }, 503);
+        }
+      }
       const campaignMatch = path.match(/^\/campaign\/market\/([a-z0-9-]{3,80})$/);
       if (campaignMatch && request.method === "GET") {
         const asset = await getCampaignAsset(env, campaignMatch[1]);
