@@ -1,4 +1,4 @@
-const base = (process.env.PAGES_PREVIEW_URL || "https://d2f54df2.pinkqueenplus-ads-preview.pages.dev").replace(/\/+$/, "");
+const base = (process.env.PAGES_PREVIEW_URL || "https://2ffb2bdd.pinkqueenplus-ads-preview.pages.dev").replace(/\/+$/, "");
 const failures = [];
 const checks = {};
 async function request(path, options = {}) {
