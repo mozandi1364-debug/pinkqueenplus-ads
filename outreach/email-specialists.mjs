@@ -87,6 +87,20 @@ export function industryRoleAgent(contact = {}) {
   };
 }
 
+export function ethicalPersuasionAgent(contact = {}, industry = {}) {
+  const fit = industry.campaignCategoryFit || "unknown";
+  const hasDeclaredNeed = Boolean(clean(contact.advertisingGoal || contact.advertising_goal));
+  return {
+    agent: "ethical_persuasion",
+    relevance: fit === "potential_match" || hasDeclaredNeed ? "relevance_signal_present" : "not_established",
+    valueFraming: "free_basic_listing_and_direct_partner_agreement",
+    riskReduction: ["no guaranteed traffic or sales", "no required online payment through the marketplace"],
+    callToAction: "optional_low_pressure_request_for_more_information",
+    allowedPrinciples: ["clarity", "relevance", "transparency", "recipient_autonomy"],
+    prohibited: ["false_urgency", "scarcity_pressure", "fear", "personality_targeting", "deceptive_social_proof"],
+    confidence: fit === "potential_match" || hasDeclaredNeed ? "moderate" : "low"
+  };
+}
 export function communicationStyleAgent(contact = {}) {
   const sample = safe(contact.publicBusinessCopy || contact.public_business_copy);
   if (!sample) return { agent: "communication_style", style: "concise_professional_neutral", confidence: 0.35, evidence: "no_sample", personalizationAllowed: false };
@@ -154,6 +168,7 @@ export function runOutreachSpecialists(contact = {}) {
     industry: industryRoleAgent(contact),
     communication: communicationStyleAgent(contact)
   };
+  analysis.persuasion = ethicalPersuasionAgent(contact, analysis.industry);
   const draft = copywriterAgent(contact, analysis);
   const quality = qualityGate(contact, analysis, draft);
   return { analysis, draft, quality, dispatch: "disabled_human_approval_required" };
