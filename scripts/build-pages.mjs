@@ -37,7 +37,8 @@ async function copyTree(source, destination, relative = "") {
         .replaceAll("https://mozandi1364-debug.github.io/pinkqueenplus-ads", siteUrl)
         .replaceAll("https://mozandi1364-debug.github.io", siteUrl)
         .replaceAll("/pinkqueenplus-ads/", "/")
-        .replaceAll("/pinkqueenplus-ads", "");
+        .replaceAll("/pinkqueenplus-ads", "")
+        .replace('navigator.serviceWorker.register(location.hostname.endsWith(".pages.dev")?"/sw.js":"/sw.js",{scope:location.hostname.endsWith(".pages.dev")?"/":"/"})', 'navigator.serviceWorker.register("/sw.js",{scope:"/"})');
       await writeFile(to, text, "utf8");
     } else {
       await cp(from, to);
