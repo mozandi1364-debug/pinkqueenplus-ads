@@ -935,6 +935,10 @@ export default {
           }
         );
         if (gate.status !== "ready_for_existing_email_specialists") return response(request, { error: "Prospect handoff blocked.", blockers: gate.blockers }, 409);
+        const preferredLanguage = typeof body.preferredLanguage === "string" ? body.preferredLanguage.trim().toLowerCase().split(/[-_]/)[0] : "";
+        if (body.preferredLanguageConfirmed !== true || !["en", "fa"].includes(preferredLanguage)) {
+          return response(request, { error: "The business must explicitly choose a supported email language (English or Persian).", blockers: ["preferred_language_not_explicit_or_supported"] }, 409);
+        }
         const existing = await env.DB.prepare("SELECT contact_id FROM pp_outreach_contacts WHERE email=?").bind(email).first();
         if (existing) return response(request, { error: "This email already exists in outreach contacts.", contactId: existing.contact_id }, 409);
         const contactId = "outreach-" + R(16);
@@ -947,7 +951,7 @@ export default {
           city: candidate.city
         };
         await env.DB.prepare("INSERT INTO pp_outreach_contacts(contact_id,business_name,email,website_host,country_code,city,preferred_language,industry,business_context_json,source_type,permission_basis,permission_evidence,suppression_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(
-          contactId,candidate.business_name,email,candidate.website_host,candidate.country_code,candidate.city,candidate.discovery_language_hint,candidate.industry,JSON.stringify(context),"user_supplied","explicit_opt_in",permissionEvidence,suppressionStatus
+          contactId,candidate.business_name,email,candidate.website_host,candidate.country_code,candidate.city,preferredLanguage,candidate.industry,JSON.stringify(context),"user_supplied","explicit_opt_in",permissionEvidence,suppressionStatus
         ).run();
         return response(request, {
           success: true,
