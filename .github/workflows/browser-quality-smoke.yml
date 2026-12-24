@@ -4,6 +4,7 @@ on:
     paths:
       - "index.html"
       - "worker.js"
+      - "scripts/security-error-redaction.mjs"
       - "scripts/browser-quality-smoke.mjs"
       - "404.html"
       - ".github/workflows/browser-quality-smoke.yml"
@@ -61,6 +62,8 @@ jobs:
               raise SystemExit("404 page must remain script-free")
           print("404 PAGE VALIDATION: PASS")
           PY
+      - name: Verify admin API error details are redacted
+        run: node scripts/security-error-redaction.mjs
       - name: Install Playwright
         run: |
           npm init -y
