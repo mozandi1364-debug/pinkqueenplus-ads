@@ -9,6 +9,7 @@ export const DISALLOWED_AUDIENCE_TERMS = new Set([
 ]);
 
 export function validateMatchCriteria(input = {}) {
+  input = input && typeof input === "object" && !Array.isArray(input) ? input : {};
   const clean = (value, max = 100) => typeof value === "string" && value.trim().length <= max ? value.trim() : "";
   const category = clean(input.category, 80);
   const country = clean(input.country, 80);
@@ -21,7 +22,7 @@ export function validateMatchCriteria(input = {}) {
   if (!category && !country && !language && !mediaFormat && !audienceKeywords.length && !minMonthlyReach) {
     return { ok: false, error: "MATCH_CRITERIA_REQUIRED" };
   }
-  const sensitiveTerm = audienceKeywords.find(value => DISALLOWED_AUDIENCE_TERMS.has(normalize(value)));
+  const sensitiveTerm = audienceKeywords.find(value => normalize(value).split(/[^a-z]+/).some(term => DISALLOWED_AUDIENCE_TERMS.has(term)));
   if (sensitiveTerm) return { ok: false, error: "SENSITIVE_TARGETING_NOT_SUPPORTED" };
   return { ok: true, criteria: { category, country, language, mediaFormat, audienceKeywords, minMonthlyReach } };
 }
