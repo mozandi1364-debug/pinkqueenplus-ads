@@ -84,6 +84,7 @@ export async function runCampaignAiDrafts(env,limit=6){
    used=Number(result?.usage?.neurons??result?.usage?.total_neurons??result?.result?.usage?.neurons??0);
    const validation=validateCampaignDraft(draftText,market);
    status=validation.ok?"draft":"rejected";
+   if(validation.ok)draftText=JSON.stringify(validation.value);
   }catch(error){draftText=String(error?.message||error).slice(0,500)}
   await env.DB.prepare("INSERT INTO pp_campaign_operator_ai_drafts(draft_id,geo_key,usage_day,provider,model,status,draft_text,neurons_used) VALUES(?,?,?,'cloudflare-workers-ai',?,?,?,?)").bind("aid-"+hash(market.key+day),market.key,day,MODEL,status,draftText,Number.isFinite(used)?used:0).run();
   neurons+=Number.isFinite(used)?used:0;
