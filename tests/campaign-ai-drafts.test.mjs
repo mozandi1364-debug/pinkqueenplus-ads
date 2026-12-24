@@ -53,7 +53,7 @@ test("skips a previously attempted market and processes the remaining five in on
  const writes=[];
  const DB={prepare(sql){const state={sql,args:[]};return {bind(...args){state.args=args;return this},async first(){if(state.sql.includes("SELECT requests,neurons_used"))return {requests:0,neurons_used:0};if(state.sql.includes("SELECT draft_id"))return state.args[0]==="hamburg-de"?{draft_id:"already"}:null;return null},async all(){return {results:[]}},async run(){writes.push({sql:state.sql,args:state.args});return {success:true}}}}};
  const AI={async run(){return {response:{language:["Fakten und Beschreibungen auf Deutsch"],channel:["Eigene Website"],hypothesis:["Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung"],risk:["Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"]}}}};
- const result=await runCampaignAiDrafts({DB,AI},1);
+ const result=await runCampaignAiDrafts({DB,AI},6);
  assert.equal(result.requests,5);
  assert.equal(result.results.length,5);
  assert.equal(result.results[0].geo,"north-germany");
