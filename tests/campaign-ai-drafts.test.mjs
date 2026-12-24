@@ -25,3 +25,4 @@ test("allows a new model pass after six rejected attempts by a previous model",a
  const result=await runCampaignAiDrafts({DB,AI},6);
  assert.equal(calls,6);assert.equal(result.requests,6);assert.equal(result.usedRequests,12);assert.ok(result.results.every(x=>x.status==="draft"));assert.equal(writes.filter(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts")).length,6);
 });
+test("rejects ambiguous publisher-only CTA copy for a mixed audience",()=>{assert.equal(validateCampaignDraft(safe("en",{experiment:"Change the main button to Create Your Free Listing."}),en).reason,"role_specific_cta_requires_review")});
