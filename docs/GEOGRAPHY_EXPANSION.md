@@ -1,21 +1,27 @@
 # Geographic hierarchy expansion
 
-This importer uses the public GeoNames export datasets and the existing authenticated Worker endpoint to add real administrative level-2 units and populated places. Each accepted unit gets a corresponding logical geography agent in D1.
+This importer uses public GeoNames export datasets and the existing authenticated Worker endpoint to add real administrative divisions and populated places. Each accepted unit gets a corresponding logical geography agent in D1. Imports are additive and idempotent; they do not create publisher listings or contact businesses.
 
-## Order
+## Import order
 
-1. Run the workflow with dataset `admin2` first. It creates second-level administrative divisions under the existing ISO first-level subdivisions.
-2. Run it with dataset `cities5000`. It imports populated places with population above 5,000 or administrative seats, attaching them to a matching admin2 unit where available, otherwise to their admin1 parent.
-3. If the run reports `hasMore: true`, run the same dataset again with `start_row` set to `nextStartRow`.
+1. Run admin2 first. It creates second-level administrative divisions under existing GeoNames admin1 subdivisions.
+2. Run cities5000 to import larger populated places and administrative seats.
+3. Run cities1000 to extend coverage to places with population above 1,000.
+4. Run cities500 to extend coverage to places with population above 500.
+5. For a manual run that reports hasMore=true, resume with start_row=nextStartRow. Scheduled runs select one bounded row window per dataset per day.
 
-## One-time repository setup
+The place datasets overlap. Stable GeoNames IDs and INSERT OR IGNORE make repeated imports safe. The importer attaches a city to its admin2 parent when available and falls back to the known admin1 parent when the admin2 parent cannot be resolved.
 
-Add a GitHub Actions repository secret named `HIVE_ADMIN_KEY` containing the existing Worker admin key. Never put this key in source code, workflow YAML, issue comments, or chat messages.
+## Operational limits
 
-Open Actions → Import verified geographic units → Run workflow. Import admin2 before cities5000. Use a maximum of 30,000 records per run to stay below the D1 Free daily write ceiling; the importer is idempotent and safe to resume by row offset.
+- Each run imports at most 3,000 source rows; scheduled place imports use 1,000 rows per dataset.
+- D1 writes are batched and bounded. Do not raise the per-run limit without checking the current Free-plan daily write budget.
+- Every imported unit retains its source name and GeoNames identifier.
+- The system records geographic coverage; it does not infer demand, invent locations, crawl websites, contact publishers, or publish ads.
+- The cities500 dataset still does not represent every village or neighborhood. GeoNames populated places are not a complete legal register of every municipality or settlement.
+- Neighborhood-level coverage is not globally standardized and is not included in these imports.
 
-## Coverage and limitations
+## Source and attribution
 
-GeoNames is a populated-place gazetteer, not a complete legal register of every municipality, village, district, neighborhood, or street. The `cities5000` file covers larger populated places and administrative seats, not every small village. Neighborhood-level coverage is not globally standardized and is not included in this import. No website is crawled and no publisher is contacted. The agent output remains market-coverage analysis only; it does not infer sensitive traits or publish ads.
-
-Source: GeoNames downloadable data, CC BY 4.0? Check current terms before redistribution. Attribution: GeoNames (https://www.geonames.org/).
+GeoNames downloadable data: https://www.geonames.org/
+Check the current GeoNames license and attribution terms before redistribution.
