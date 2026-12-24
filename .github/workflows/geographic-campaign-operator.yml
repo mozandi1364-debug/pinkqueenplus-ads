@@ -1,0 +1,30 @@
+name: Geographic campaign operator tests
+on:
+  pull_request:
+    paths:
+      - "campaigns/operator.mjs"
+      - "worker.js"
+      - "migrations/20261224_geographic_campaign_operator.sql"
+      - "tests/geographic-campaign-operator.test.mjs"
+      - ".github/workflows/geographic-campaign-operator.yml"
+  push:
+    branches:
+      - global-campaign-operator-2026-12-24
+    paths:
+      - "campaigns/operator.mjs"
+      - "worker.js"
+      - "migrations/20261224_geographic_campaign_operator.sql"
+      - "tests/geographic-campaign-operator.test.mjs"
+      - ".github/workflows/geographic-campaign-operator.yml"
+permissions:
+  contents: read
+jobs:
+  operator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check campaigns/operator.mjs && node --check worker.js
+      - run: node --test tests/geographic-campaign-operator.test.mjs
