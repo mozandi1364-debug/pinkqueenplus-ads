@@ -23,7 +23,9 @@ const scriptDirective = csp.split(";").map(x => x.trim()).find(x => x.startsWith
 check("strict_csp", !!scriptDirective && !scriptDirective.includes("unsafe-inline") &&
   (scriptDirective.match(/'sha256-/g) || []).length >= 20, {
   scriptHashes: (scriptDirective.match(/'sha256-/g) || []).length,
-  unsafeInline: scriptDirective.includes("unsafe-inline")
+  unsafeInline: scriptDirective.includes("unsafe-inline"),
+  scriptDirective,
+  contentSecurityPolicy: csp
 });
 
 const requiredHeaders = {
