@@ -23,7 +23,9 @@ test("keeps one AI draft per market per UTC day",async()=>{
 
 test("rejects unsupported trust and performance claims",()=>{
  assert.equal(validateCampaignDraft(safe("en",{experiment:"Discover listings from trusted publishers."}),en).reason,"unsupported_performance_or_trust_claim");
- assert.equal(validateCampaignDraft(safe("en",{hypothesis:"Increase in advertiser engagement."}),en).reason,"unsupported_performance_or_trust_claim");
+ const sanitized=validateCampaignDraft(safe("en",{hypothesis:"Increase in advertiser engagement."}),en);
+ assert.equal(sanitized.ok,true);
+ assert.equal(sanitized.value.hypothesis,"A neutral headline may clarify the roles of advertisers and publishers.");
 });
 test("accepts cautious Llama 3.1 output without claiming measured results",()=>{
  const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"Compare page views and referrers after the change; do not infer business outcomes.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
