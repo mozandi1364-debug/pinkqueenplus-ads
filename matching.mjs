@@ -31,7 +31,7 @@ export function validateMatchCriteria(input = {}) {
   if (!category && !country && !language && !mediaFormat && !audienceKeywords.length && !minMonthlyReach) {
     return { ok: false, error: "MATCH_CRITERIA_REQUIRED" };
   }
-  const sensitiveTerm = audienceKeywords.find(value => normalize(value).split(/[^\\p{L}\\p{N}]+/u).some(term => DISALLOWED_AUDIENCE_TERMS.has(term)));
+  const sensitiveTerm = audienceKeywords.find(value => normalize(value).split(/[^\p{L}\p{N}]+/u).some(term => DISALLOWED_AUDIENCE_TERMS.has(term)));
   if (sensitiveTerm) return { ok: false, error: "SENSITIVE_TARGETING_NOT_SUPPORTED" };
   return { ok: true, criteria: { category, country, language, mediaFormat, audienceKeywords, minMonthlyReach } };
 }
