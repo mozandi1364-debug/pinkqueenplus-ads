@@ -6,6 +6,12 @@ on:
       - "outreach/prospecting.mjs"
       - "tests/global-prospecting.test.mjs"
       - "docs/GLOBAL_PROSPECTING.md"
+      - "worker.js"
+      - "admin/prospects.html"
+      - "admin/outreach.html"
+      - "admin/index.html"
+      - "migrations/20261224_global_prospect_candidates.sql"
+      - "tests/prospecting-api.test.mjs"
       - ".github/workflows/global-prospecting-tests.yml"
   push:
     branches:
@@ -27,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check prospecting module syntax
-        run: node --check outreach/prospecting.mjs
+      - name: Check prospecting and Worker syntax
+        run: node --check outreach/prospecting.mjs && node --check worker.js
       - name: Run prospecting and existing email specialist tests
-        run: node --test tests/global-prospecting.test.mjs tests/email-outreach-specialists.test.mjs
+        run: node --test tests/global-prospecting.test.mjs tests/prospecting-api.test.mjs tests/email-outreach-specialists.test.mjs
