@@ -8,7 +8,7 @@ const safe=(language,overrides={})=>JSON.stringify({language,channel:"owned_webs
  success_signal:language==="de"?"Seitenaufrufe und Verweisquellen nach der Änderung vergleichen; daraus keine Geschäftsergebnisse ableiten.":"Compare page views and referrers after the change; do not infer business outcomes.",
  risk:language==="de"?"Ein längerer Text kann die Klarheit verringern.":"Longer copy may reduce clarity.",...overrides});
 test("parses Workers AI choices content and object response",()=>{assert.equal(extractModelText({choices:[{message:{content:"{\"ok\":true}"}}]}),"{\"ok\":true}");assert.equal(extractModelText({response:{ok:true}}),"{\"ok\":true}");assert.equal(extractModelText({choices:[]}),"")});
-test("accepts schema-valid German and English owned-website copy experiments",()=>{assert.equal(validateCampaignDraft(safe("de"),de).ok,true);assert.equal(validateCampaignDraft(safe("en"),en).ok,true)});
+test("accepts schema-valid German and English owned-website copy experiments",()=>{assert.equal(validateCampaignDraft(safe("de"),de).ok,true,JSON.stringify(validateCampaignDraft(safe("de"),de)));assert.equal(validateCampaignDraft(safe("en"),en).ok,true,JSON.stringify(validateCampaignDraft(safe("en"),en)))});
 test("rejects malformed JSON, language mismatch and third-party channels",()=>{assert.equal(validateCampaignDraft("{",de).reason,"invalid_json");assert.equal(validateCampaignDraft(safe("en"),de).reason,"language_mismatch");assert.equal(validateCampaignDraft(safe("de",{channel:"instagram"}),de).reason,"not_owned_channel")});
 test("rejects outreach, invented metrics and unsupported claims",()=>{assert.equal(validateCampaignDraft(safe("en",{experiment:"Send cold email to local firms."}),en).reason,"policy_or_channel_risk");assert.equal(validateCampaignDraft(safe("en",{success_signal:"A 20% increase in signups."}),en).reason,"unsupported_numeric_claim");assert.equal(validateCampaignDraft(safe("de",{experiment:"Die Plattform verbindet bereits Publisher aus Hamburg."}),de).reason,"unsupported_specific_claim")});
 test("requires analytics caveat and a concrete risk",()=>{assert.equal(validateCampaignDraft(safe("en",{success_signal:"Measure more signups."}),en).reason,"unmeasurable_success_signal");assert.equal(validateCampaignDraft(safe("en",{risk:"Nothing special to consider."}),en).reason,"risk_not_specific")});
@@ -27,7 +27,7 @@ test("rejects unsupported trust and performance claims",()=>{
 });
 test("accepts cautious Llama 3.1 output without claiming measured results",()=>{
  const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"Compare page views and referrers after the change; do not infer business outcomes.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
- assert.equal(validateCampaignDraft(JSON.stringify(value),en).ok,true);
+ assert.equal(validateCampaignDraft(JSON.stringify(value),en).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(value),en)));
 });
 
 test("rejects invented partner availability and perfect-match promises",()=>{
