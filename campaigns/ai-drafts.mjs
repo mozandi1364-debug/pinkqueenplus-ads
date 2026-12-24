@@ -13,6 +13,8 @@ function modelText(value,depth=0){
   for(const key of ["response","output_text","text","content","generated_text","completion","message","choices","output","result"]){
    if(value[key]!==undefined){const found=modelText(value[key],depth+1);if(found)return found}
   }
+  const meaningful=Object.keys(value).filter(key=>!["usage","model","id","created_at","timings","meta","prompt_tokens","completion_tokens","choices"].includes(key));
+  if(meaningful.length)return JSON.stringify(value);
  }
  return "";
 }
