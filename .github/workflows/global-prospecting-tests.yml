@@ -18,6 +18,7 @@ on:
       - global-prospecting-foundation
       - prospect-database-admin-integration
       - prospect-opt-in-handoff
+      - prospect-language-gate
     paths:
       - "outreach/prospecting.mjs"
       - "tests/global-prospecting.test.mjs"
