@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import worker from "../worker.js";
 
 const token = "a".repeat(64);
@@ -145,4 +146,11 @@ test("private conversation and publisher-listing queries are scoped to the authe
   assert.equal(listings.status, 200);
   const listingQuery = account.calls.find(x => x.sql.includes("FROM pp_listings WHERE owner_id=?"));
   assert.deepEqual(listingQuery.params, ["publisher-1"]);
+});
+
+test("PBKDF2 iterations stay within Cloudflare Web Crypto's 100,000-iteration limit", () => {
+  const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  const match = source.match(/iterations:\s*(\d+)/);
+  assert.ok(match, "PBKDF2 iteration setting must be explicit");
+  assert.ok(Number(match[1]) <= 100000, "Cloudflare Workers rejects PBKDF2 counts above 100,000");
 });

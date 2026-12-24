@@ -28,7 +28,7 @@ const H = async value => Array.from(new Uint8Array(await crypto.subtle.digest("S
 const R = size => { const bytes = new Uint8Array(size); crypto.getRandomValues(bytes); return Array.from(bytes, x => x.toString(16).padStart(2, "0")).join(""); };
 async function passwordHash(password, salt) {
   const key = await crypto.subtle.importKey("raw", E.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: E.encode(salt), iterations: 150000, hash: "SHA-256" }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: E.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
   return Array.from(new Uint8Array(bits), x => x.toString(16).padStart(2, "0")).join("");
 }
 async function userFor(request, env) {
