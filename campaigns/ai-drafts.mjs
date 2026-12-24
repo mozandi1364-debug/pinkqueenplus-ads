@@ -1,6 +1,6 @@
 // Free Workers AI ideation. Drafts remain private and are never published or sent.
 import { campaignMarkets } from "./operator.mjs";
-const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const MODEL="@cf/meta/llama-3.1-8b-instruct";
 const MAX_DAILY_REQUESTS=6,MAX_DAILY_NEURONS=9000,QUARANTINE_REJECTIONS=6;
 const hash=s=>Array.from(new Uint8Array(new TextEncoder().encode(s))).map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40);
 
@@ -33,6 +33,7 @@ export function validateCampaignDraft(raw,market){
  if(/create your free listing|create a free listing|kostenlosen eintrag erstellen|kostenloses inserat erstellen/i.test(value.experiment))return {ok:false,reason:"role_specific_cta_requires_review"};
  if(!/analytics|mess|tracking|instrument|erfassung|messsystem|measurement/i.test(success))return {ok:false,reason:"unmeasurable_success_signal"};
  if(!/kann|könnte|möglicherweis|führt|nicht|risk|may|could|reduz|verringer|missverständ|unklar|confus|lower|less/i.test(risk))return {ok:false,reason:"risk_not_specific"};
+ if(/\b(?:trusted|trustworthy|authentic|authenticity|verified|safe|proven|successful|increase|improve|boost|higher|more|conversion|engagement|signups?|traffic|revenue|reach)\b|vertrauenswürdig|authentisch|verifiziert|bewährt|erfolg|steiger|erhöh|reichweite|umsatz|mehr/i.test(combined))return {ok:false,reason:"unsupported_performance_or_trust_claim"};
  return {ok:true,value};
 }
 export async function runCampaignAiDrafts(env,limit=6){
@@ -51,15 +52,10 @@ export async function runCampaignAiDrafts(env,limit=6){
   requests++;
   let status="failed",draftText=null,used=0;
   try{
-   const jsonSchema={type:"object",additionalProperties:false,properties:{
-    language:{type:"string",enum:[market.language]},channel:{type:"string",enum:["owned_website"]},
-    hypothesis:{type:"string",minLength:1,maxLength:500},experiment:{type:"string",minLength:1,maxLength:500},
-    success_signal:{type:"string",minLength:1,maxLength:500},risk:{type:"string",minLength:1,maxLength:500}
-   },required:["language","channel","hypothesis","experiment","success_signal","risk"]};
    const result=await env.AI.run(MODEL,{messages:[
-    {role:"system",content:"Return only a JSON object matching the supplied schema. All natural-language text must be in the requested language. Suggest one copy-only experiment on an existing PinkQueenPlus Ads landing page; do not propose new features or code. Do not claim that advertisers, publishers, customers, listings or activity already exist in the target market. Address prospective audiences conditionally. Do not invent traffic, signups, conversions, percentages, numeric targets, companies, audience facts or results. The website has no verified analytics instrumentation yet; success_signal must explicitly say first-party measurement/analytics must be installed before impact can be assessed. risk must name one realistic downside of the wording experiment. Use only our owned website; never suggest third-party platforms, email, DMs, scraping, paid ads, fabricated facts, dated events, venues, testimonials or guarantees. Do not publish, contact anyone or create contacts. This is a private draft, not evidence."},
-    {role:"user",content:"Market: "+market.name+"; required language: "+market.language+". Verified product facts only: a new two-sided advertising marketplace; advertisers browse approved publisher media listings and can start direct conversations; publishers submit media listings for moderator review; advertisers do not create publisher media listings; basic listings are free; performance statistics and success stories are not independently verified; no outcomes are guaranteed. No claim that approved listings currently exist in this market. Suggest one concise text improvement for the existing geographic landing page, aimed at prospective advertisers and publishers. Prefer neutral account-onboarding wording that applies to both roles; never tell advertisers to create publisher media listings. Keep all fields short."}
-   ],max_tokens:400,temperature:0.1,response_format:{type:"json_schema",json_schema:jsonSchema}});
+    {role:"system",content:"Output JSON only, with exactly six properties: language, channel, hypothesis, experiment, success_signal, risk. Every value must be one plain string; never use arrays or nested objects. Use only the requested language. language must be the exact language code. channel must be owned_website. Propose only one wording change to an existing PinkQueenPlus Ads landing page, not a feature or code change. Do not claim or imply that advertisers, publishers, customers, approved listings or activity currently exist in the target market. Do not use claims or words meaning trusted, authentic, verified, safe, proven, successful, guaranteed, increase, improve, boost, more, higher, conversion, engagement, signups, traffic, revenue or reach. Do not invent statistics, outcomes, companies, events, venues, testimonials or guarantees. The website has no analytics installed. In English, success_signal must say: No impact can be assessed until first-party analytics is installed. In German, say the equivalent in natural German. risk must state that the wording may be less persuasive or may fail to clarify the roles. Use only our owned website. No email, DMs, scraping, paid ads or external social platforms. This is a private draft, not evidence; do not publish or contact anyone."},
+    {role:"user",content:"Market: "+market.name+"; required language code: "+market.language+". Verified facts: PinkQueenPlus Ads is a new two-sided advertising marketplace. Basic listings are free. Advertisers browse approved publisher media listings and can start direct conversations. Publishers submit media listings for moderator review. Advertisers do not create publisher media listings. Performance statistics and success stories are not independently verified. No claim that approved listings currently exist in this market. Suggest one neutral, concise headline wording experiment that explains the marketplace to prospective advertisers and publishers. Return the six exact string fields only."}
+   ],max_tokens:300,temperature:0.1,response_format:{type:"json_object"}});
    draftText=extractModelText(result);
    used=Number(result?.usage?.neurons??result?.usage?.total_neurons??result?.result?.usage?.neurons??0);
    const validation=validateCampaignDraft(draftText,market);

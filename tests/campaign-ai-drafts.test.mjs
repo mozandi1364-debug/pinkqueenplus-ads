@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {extractModelText,validateCampaignDraft,runCampaignAiDrafts} from "../campaigns/ai-drafts.mjs";
 const de={language:"de",name:"Hamburg"},en={language:"en",name:"Global"};
 const safe=(language,overrides={})=>JSON.stringify({language,channel:"owned_website",
- hypothesis:language==="de"?"Eine klarere Beschreibung kann die Orientierung auf der eigenen Website verbessern.":"A clearer description may improve orientation on our own website.",
+ hypothesis:language==="de"?"Eine klarere Beschreibung kann die Orientierung auf der eigenen Website verbessern.":"A neutral description may clarify orientation on our own website.",
  experiment:language==="de"?"Den Text der bestehenden Landingpage für interessierte Unternehmen und Publisher vereinfachen.":"Simplify the existing landing-page text for businesses and publishers who may be interested.",
  success_signal:language==="de"?"Erst nach Installation einer First-Party-Analytics-Messung kann die Wirkung bewertet werden.":"Impact can be assessed only after first-party analytics measurement is installed.",
  risk:language==="de"?"Ein längerer Text kann die Klarheit verringern.":"Longer copy may reduce clarity.",...overrides});
@@ -19,4 +19,13 @@ test("keeps one AI draft per market per UTC day",async()=>{
  let calls=0;const AI={async run(){calls++;return {choices:[{message:{content:"{}"}}]}}};
  const result=await runCampaignAiDrafts({DB,AI},6);
  assert.equal(result.status,"daily_budget_reached");assert.equal(calls,0);assert.equal(result.usedRequests,6);
+});
+
+test("rejects unsupported trust and performance claims",()=>{
+ assert.equal(validateCampaignDraft(safe("en",{experiment:"Discover listings from trusted publishers."}),en).reason,"unsupported_performance_or_trust_claim");
+ assert.equal(validateCampaignDraft(safe("en",{hypothesis:"Increase in advertiser engagement."}),en).reason,"unsupported_performance_or_trust_claim");
+});
+test("accepts cautious Llama 3.1 output without claiming measured results",()=>{
+ const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"No impact can be assessed until first-party analytics is installed.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
+ assert.equal(validateCampaignDraft(JSON.stringify(value),en).ok,true);
 });
