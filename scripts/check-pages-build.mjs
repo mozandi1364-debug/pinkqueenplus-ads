@@ -15,6 +15,10 @@ for (const file of [
 
 const index = await read("index.html");
 const worker = await read("sw.js");
+const sitemap = await read("sitemap.xml");
+assert.ok(index.includes("https://pinkqueenplus-ads-preview.pages.dev"), "Pages canonical host must be preserved.");
+assert.ok(sitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/"), "Pages sitemap URLs must use the Pages host.");
+assert.ok(!index.includes("https:/-preview.pages.dev") && !sitemap.includes("https:/-preview.pages.dev"), "Malformed canonical URLs must not be emitted.");
 const pagesWorker = await read("_worker.js");
 assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(request)"), "Pages advanced Worker must proxy API requests and serve static assets.");
 const responseHeaders = await read("_headers");
