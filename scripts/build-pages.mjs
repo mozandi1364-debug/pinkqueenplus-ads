@@ -70,6 +70,16 @@ async function collectHtml(directory) {
   }
 }
 await collectHtml(output);
+const analyticsSnippet = "<script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js\" data-cf-beacon='{\"token\":\"bf0a819036714138aa62b26dd74e0564\"}'></script>";
+for (const file of htmlFiles) {
+  let html = await readFile(file, "utf8");
+  if (!html.includes("static.cloudflareinsights.com/beacon.min.js")) {
+    const headEnd = html.toLowerCase().lastIndexOf("</head>");
+    if (headEnd < 0) throw new Error("Cannot install Web Analytics: missing closing head in " + path.relative(output, file));
+    html = html.slice(0, headEnd) + analyticsSnippet + "\n" + html.slice(headEnd);
+    await writeFile(file, html, "utf8");
+  }
+}
 const scriptHashes = new Set();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
@@ -84,11 +94,11 @@ const csp = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "script-src 'self' " + [...scriptHashes].join(" "),
+  "script-src 'self' https://static.cloudflareinsights.com " + [...scriptHashes].join(" "),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "upgrade-insecure-requests"
