@@ -919,7 +919,7 @@ export default {
         if (!["reviewed", "not_relevant"].includes(reviewStatus)) return response(request, { error: "reviewStatus must be reviewed or not_relevant." }, 400);
         const reviewNote = typeof body.reviewNote === "string" ? body.reviewNote.trim().slice(0,1000) : "";
         if (reviewStatus === "not_relevant" && !reviewNote) return response(request, { error: "A reason is required when marking a candidate not relevant." }, 400);
-        const result = await env.DB.prepare("UPDATE pp_prospect_candidates SET review_status=?,review_note=?,updated_at=CURRENT_TIMESTAMP WHERE prospect_id=? AND review_status IN ('new','qualified_for_human_review','reviewed')").bind(reviewStatus,reviewNote || null,prospectReviewMatch[1]).run();
+        const result = await env.DB.prepare("UPDATE pp_prospect_candidates SET review_status=?,review_note=?,updated_at=CURRENT_TIMESTAMP WHERE prospect_id=? AND review_status IN ('new','needs_more_evidence','qualified_for_human_review','reviewed')").bind(reviewStatus,reviewNote || null,prospectReviewMatch[1]).run();
         if (result.meta.changes) return response(request, { success: true, prospectId: prospectReviewMatch[1], reviewStatus, note: "Review recorded. This does not create a contact or authorize outreach." });
         return response(request, { error: "Prospect not found or no longer reviewable." }, 404);
       }
