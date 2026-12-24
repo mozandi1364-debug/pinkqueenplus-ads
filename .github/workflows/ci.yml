@@ -17,4 +17,18 @@ jobs:
       - name: Syntax validation
         run: node --check worker.js && node --check campaigns/operator.mjs && node --check campaigns/ai-drafts.mjs
       - name: Geographic campaign operator tests
-        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/pages-build-seo.test.mjs
+        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs
+
+  TwoAccountAuthIsolation:
+    if: github.event_name == 'pull_request' && github.head_ref == 'transactional-email-verification-reset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify email, password reset and two-account ownership isolation on staging D1
+        env:
+          STAGING_API_URL: https://pinkqueenplus-ads-staging.mo-zandi1364.workers.dev
+        run: node scripts/two-account-auth-isolation-smoke.mjs
