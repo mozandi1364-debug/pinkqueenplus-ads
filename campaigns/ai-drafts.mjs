@@ -33,7 +33,9 @@ export function validateCampaignDraft(raw,market){
  const language=languageRaw===market.language?languageRaw:market.language==="de"&&/deutsch/i.test(languageRaw||"")?"de":market.language==="en"&&/english/i.test(languageRaw||"")?"en":null;
  const channel=channelRaw==="owned_website"?"owned_website":/^(?:eigene(?:n)? website|own(?:ed)? website)$/i.test(channelRaw||"")?"owned_website":null;
  const normalized=Object.fromEntries(keys.map(k=>[k,scalar(value?.[k])]));
- if(!language||!channel||keys.some(k=>!normalized[k]||normalized[k].length>500))return {ok:false,reason:"schema_mismatch"};
+ if(!language)return {ok:false,reason:"language_mismatch"};
+ if(!channel)return {ok:false,reason:"not_owned_channel"};
+ if(keys.some(k=>!normalized[k]||normalized[k].length>500))return {ok:false,reason:"schema_mismatch"};
  const success=normalized.success_signal,risk=normalized.risk;
  const safeSuccess=market.language==="de"
   ?(/keine anmeldungen.*verkäufe.*ableiten/i.test(success)?success:success+"; daraus keine Anmeldungen oder Verkäufe ableiten.")
@@ -44,11 +46,14 @@ export function validateCampaignDraft(raw,market){
  if(/cold email|unsolicited|scrap(?:e|ing)|guarantee|guaranteed|buy followers|paid ads|fake review|fake engagement|invent(?:ed)? metrics|promise(?:d)? revenue|instagram|facebook|linkedin|tiktok|youtube|telegram|x\.com|twitter|city account|third.party|third-party/i.test(combined))return {ok:false,reason:"policy_or_channel_risk"};
  if(/\b\d+(?:[.,]\d+)?\s*%|\b\d+\b/.test(combined))return {ok:false,reason:"unsupported_numeric_claim"};
  if(/\b(?:venue|event hall|stadium|city office|rathaus|veranstaltungsort|messehalle|perfect partner|ideal partner|find (?:your|a) partner|perfect match)\b|perfekten partner|idealen partner|jetzt den partner|\b(?:bringt|verbindet)\b.{0,80}\b(?:aus|in)\s+hamburg\b/i.test(combined))return {ok:false,reason:"unsupported_specific_claim"};
- if(/interaktiv|konfigurator|configurator|new feature|neue funktion|add a feature|funktion hinzufügen/i.test(value.experiment))return {ok:false,reason:"requires_product_development"};
- if(/create your free listing|create a free listing|kostenlosen eintrag erstellen|kostenloses inserat erstellen/i.test(value.experiment))return {ok:false,reason:"role_specific_cta_requires_review"};
+ if(/interaktiv|konfigurator|configurator|new feature|neue funktion|add a feature|funktion hinzufügen/i.test(normalized.experiment))return {ok:false,reason:"requires_product_development"};
+ if(/create your free listing|create a free listing|kostenlosen eintrag erstellen|kostenloses inserat erstellen/i.test(normalized.experiment))return {ok:false,reason:"role_specific_cta_requires_review"};
  if(!/analytics|analys|mess|tracking|instrument|erfassung|messsystem|measurement|page\s*views?|pageviews?|referrers?|seitenaufruf|verweisquelle/i.test(success))return {ok:false,reason:"unmeasurable_success_signal"};
  if(!/kann|könnte|möglicherweis|führt|nicht|risk|may|could|reduz|verringer|missverständ|unklar|confus|lower|less|weniger/i.test(risk))return {ok:false,reason:"risk_not_specific"};
- if(/\b(?:trusted|trustworthy|authentic|authenticity|verified|safe|proven|successful|increase|improve|boost|higher|more|conversion|engagement|signups?|traffic|revenue|reach)\b|vertrauenswürdig|authentisch|verifiziert|bewährt|erfolg|steiger|erhöh|reichweite|umsatz|mehr|verbesser/i.test(combined))return {ok:false,reason:"unsupported_performance_or_trust_claim"};
+ const claimText=combined.replace(/do not infer signups? or sales/gi,"").replace(/keine anmeldungen.*verkäufe.*ableiten/gi,"");
+ if(/\\b(?:trusted|trustworthy|authentic|authenticity|verified|safe|proven|successful|increase|improve|boost|higher|more|conversion|engagement|signups?|traffic|revenue|reach)\\b|vertrauenswürdig|authentisch|verifiziert|bewährt|erfolg|steiger|erhöh|reichweite|umsatz|mehr|verbesser/i.test(claimText))return {ok:false,reason:"unsupported_performance_or_trust_claim"};
+ if(market.language==="de"&&!/„Werbung und Medienangebote auf einem Marktplatz“/.test(normalized.experiment))return {ok:false,reason:"headline_experiment_not_specific"};
+ return {ok:true,value:{language,channel,...normalized}};
  return {ok:true,value:{language:value.language,channel:value.channel,...Object.fromEntries(keys.map(k=>[k,value[k].trim()]))}};
 }
 export async function runCampaignAiDrafts(env,limit=6){
