@@ -91,3 +91,19 @@ Reported usage for these three requests: approximately 6.77 Neurons. Combined us
 ## Model lifecycle check
 
 A request to `@cf/meta/llama-3.2-3b-instruct` was rejected by the live API with HTTP 410 because Cloudflare deprecated that model on 2026-11-20. No inference was performed and no Neurons were consumed by this rejected request. This confirms that model catalogue references and older examples must be checked against the live model lifecycle before implementation.
+
+
+## Campaign-specialist task tests
+
+Further synthetic campaign tasks were run using Granite 4.0 H Micro and Llama 4 Scout.
+
+- Granite generated a publisher acquisition plan but invented paid upgrade options, revenue-growth opportunities, testimonials, case studies and auditor reviews that are not part of this product. Its advertiser plan invented pay-per-click and cost-per-impression models, dedicated support and guaranteed-quality traffic. Its geographic plan suggested paid advertising and email marketing despite explicit no-paid/no-cold-email constraints. These outputs were rejected.
+- Granite's draft for Hamburg was not actually written in German despite an explicit German-language requirement. Rejected.
+- Llama 4 Scout produced a short German draft, but the first version implied real results; a revised version renamed the brand to "PinkQueen+" and used imprecise product wording. Neither version is approved for publication.
+- Llama 4 Scout's broad organic growth plan proposed arbitrary engagement thresholds and community posting without enough platform-rule verification. Its KPI plan suggested gross transaction volume and an arbitrary 70% retention threshold despite the product having no payment processing and no baseline. Rejected.
+- A separate short micro-agent run suggested paid upgrades and used transaction-volume metrics, despite constraints. Rejected.
+- A short compliance review passed the explicit no-spam/no-fabrication policy, but this does not establish that the model can reliably generate a complete campaign.
+
+Additional reported usage for these campaign tasks and reviews was approximately 159 Neurons. Combined campaign and model-evaluation usage is approximately 208 Neurons, subject to provider rounding.
+
+**Operational conclusion:** use LLMs for bounded ideation and draft alternatives only. The existing deterministic geography, language/culture, industry, evidence and ethical-persuasion specialists must remain authoritative. Public copy must be manually fact-checked and localized; no model has been authorized to publish, send messages, change profiles, or spend money.
