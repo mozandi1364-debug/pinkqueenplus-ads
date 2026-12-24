@@ -29,7 +29,7 @@ export function validateMatchCriteria(input = {}) {
 export function scorePublisherMatch(listing, criteria) {
   const factors = [];
   const add = (name, weight, applicable, matched, detail) => {
-    if (applicable) factors.push({ factor: name, weight, matched: !!matched, detail });
+    if (applicable) factors.push({ factor: name, weight, matched: typeof matched === "number" ? matched : !!matched, detail });
   };
   const category = normalize(listing.category);
   const country = normalize(listing.country);
