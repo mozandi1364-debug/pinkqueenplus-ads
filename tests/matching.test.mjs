@@ -51,6 +51,11 @@ assert.equal(noCriteria.error, "MATCH_CRITERIA_REQUIRED");
 const sensitive = validateMatchCriteria({ category: "Technology", audienceKeywords: ["religion"] });
 assert.equal(sensitive.ok, false);
 assert.equal(sensitive.error, "SENSITIVE_TARGETING_NOT_SUPPORTED");
+const compoundSensitive = validateMatchCriteria({ category: "Fashion", audienceKeywords: ["women's fashion", "sexual orientation"] });
+assert.equal(compoundSensitive.ok, false);
+assert.equal(compoundSensitive.error, "SENSITIVE_TARGETING_NOT_SUPPORTED");
+const nullInput = validateMatchCriteria(null);
+assert.equal(nullInput.ok, false);
 
 const onlyCountry = validateMatchCriteria({ country: "Germany" });
 assert.equal(onlyCountry.ok, true);
