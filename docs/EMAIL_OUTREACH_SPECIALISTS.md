@@ -34,6 +34,9 @@ Prepare relevant, respectful, evidence-backed business email drafts. The current
 - Human approval is required for every outbound message.
 - No mass-mail defaults, hidden tracking pixels, fabricated urgency or manipulative psychological targeting.
 
+## Admin workflow
+The restricted admin console links to `admin/outreach.html`. It supports adding one business contact at a time, storing business-specific evidence, running the specialists, reviewing drafts and quality blockers, recording human approval/rejection, and adding opt-out/bounce/complaint/manual suppressions. The admin key is held only in page memory/input and is not written to local storage. All API routes are admin-key protected. The UI displays that approval is review-only and does not send mail.
+
 ## D1 storage
 Apply `migrations/20261224_email_outreach_specialists.sql` once. The migration is additive and creates only `pp_outreach_*` tables. It does not alter marketplace, user, campaign, Gmail bridge or existing Hive tables.
 
