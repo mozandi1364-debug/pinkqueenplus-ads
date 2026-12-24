@@ -137,7 +137,7 @@ test("opted-in reviewed prospect can be handed to email specialists without send
   });
   const response = await worker.fetch(request, state.env);
   const payload = await response.json();
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 200, JSON.stringify(payload));
   assert.equal(payload.handoff, "ready_for_existing_email_specialists");
   assert.equal(payload.dispatch, "disabled_human_approval_required");
   assert.equal(state.getContactWrites(), 1);
