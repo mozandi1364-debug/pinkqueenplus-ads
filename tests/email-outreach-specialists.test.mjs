@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runOutreachSpecialists, languageAgent, cultureContextAgent, localMarketAgent, communicationStyleAgent } from "../outreach/email-specialists.mjs";
+import { runOutreachSpecialists, languageAgent, cultureContextAgent, localMarketAgent, communicationStyleAgent, ethicalPersuasionAgent } from "../outreach/email-specialists.mjs";
 
 test("language selection uses explicit preference first and never a person's name", () => {
   assert.equal(languageAgent({ preferredLanguage: "fa" }).language, "fa");
@@ -88,4 +88,11 @@ test("legitimate-interest basis remains blocked until jurisdiction review and ev
   });
   assert.equal(result.quality.blockers.includes("permission_basis_not_cleared"), false);
   assert.equal(result.quality.maySendAutomatically, false);
+});
+
+test("ethical persuasion uses relevance and autonomy, never pressure", () => {
+  const agent = ethicalPersuasionAgent({ advertisingGoal: "Find newsletter sponsorships" }, { campaignCategoryFit: "potential_match" });
+  assert.equal(agent.relevance, "relevance_signal_present");
+  assert.ok(agent.allowedPrinciples.includes("recipient_autonomy"));
+  assert.ok(agent.prohibited.includes("false_urgency"));
 });
