@@ -56,6 +56,8 @@ assert.equal(compoundSensitive.ok, false);
 assert.equal(compoundSensitive.error, "SENSITIVE_TARGETING_NOT_SUPPORTED");
 const nullInput = validateMatchCriteria(null);
 assert.equal(nullInput.ok, false);
+assert.equal(validateMatchCriteria({ country: "Germany", minMonthlyReach: -1 }).error, "INVALID_MINIMUM_REACH");
+assert.equal(validateMatchCriteria({ country: "Germany", minMonthlyReach: 1000000001 }).error, "INVALID_MINIMUM_REACH");
 
 const onlyCountry = validateMatchCriteria({ country: "Germany" });
 assert.equal(onlyCountry.ok, true);
