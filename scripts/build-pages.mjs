@@ -11,7 +11,7 @@ const excluded = new Set([
   "docs", "migrations", "hive", "outreach", "google-apps-script"
 ]);
 const excludedFiles = new Set([
-  "README.md", "CONTRIBUTING.md", "SECURITY.md", "package.json", "package-lock.json"
+  "README.md", "CONTRIBUTING.md", "SECURITY.md", "package.json", "package-lock.json", "worker.js"
 ]);
 const textExtensions = new Set([".html", ".js", ".mjs", ".json", ".webmanifest", ".xml", ".txt", ".svg", ".css", ".md"]);
 
