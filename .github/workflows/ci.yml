@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     branches:
-      - geographic-campaign-operator-ci-2026-12-24
+      - main
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,6 @@ jobs:
         with:
           node-version: 22
       - name: Syntax validation
-        run: node --check worker.js && node --check campaigns/operator.mjs
+        run: node --check worker.js && node --check campaigns/operator.mjs && node --check campaigns/ai-drafts.mjs
       - name: Geographic campaign operator tests
-        run: node --test tests/geographic-campaign-operator.test.mjs
+        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs
