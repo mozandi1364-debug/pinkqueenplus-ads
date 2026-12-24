@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "worker.js"
+      - "matching.mjs"
+      - "tests/matching.test.mjs"
       - "index.html"
       - "scripts/check-inline-js.mjs"
       - "migrations/20261223_hive_ai_quality_agents.sql"
@@ -34,6 +36,10 @@ jobs:
         run: node --test tests/hive-orchestration.test.mjs
       - name: Check Worker syntax
         run: node --check worker.js
+      - name: Check publisher matching module syntax
+        run: node --check matching.mjs
+      - name: Test explainable publisher matching and sensitive-targeting guard
+        run: node tests/matching.test.mjs
       - name: Check live Hive dashboard syntax
         run: node scripts/check-hive-dashboard.mjs
       - name: Validate homepage inline JavaScript and listing recovery
