@@ -600,7 +600,7 @@ export default {
       if (path === "/api/register" && request.method === "POST") {
         if (!await limited(request, env, "register", 6)) return response(request, { error: "Too many registration attempts. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
-        if (!validText(body.email, 190) || !/^\\S+@\\S+\\.\\S+$/.test(body.email) || !validText(body.password, 128) || body.password.length < 10 || !validText(body.displayName, 80)) return response(request, { error: "Valid email, name and password (10+ characters) required." }, 400);
+        if (!validText(body.email, 190) || !/^\S+@\S+\.\S+$/.test(body.email) || !validText(body.password, 128) || body.password.length < 10 || !validText(body.displayName, 80)) return response(request, { error: "Valid email, name and password (10+ characters) required." }, 400);
         const role = ["advertiser", "publisher", "both"].includes(body.role) ? body.role : "advertiser";
         const id = R(16), salt = R(16), email = body.email.trim().toLowerCase();
         const hash = await passwordHash(body.password, salt);
@@ -616,7 +616,7 @@ export default {
       if (path === "/api/auth/resend-verification" && request.method === "POST") {
         if (!await limited(request, env, "resend_verification", 3)) return response(request, { notice: "If an unverified account matches that address, a verification link will be sent." }, 200);
         const body = await jsonBody(request);
-        if (validText(body.email,190) && /^\\S+@\\S+\\.\\S+$/.test(body.email)) {
+        if (validText(body.email,190) && /^\S+@\S+\.\S+$/.test(body.email)) {
           const user = await env.DB.prepare("SELECT id,email,display_name,role FROM pp_users WHERE email=? AND status='active' AND email_verified_at IS NULL").bind(body.email.trim().toLowerCase()).first();
           if (user) await issueAuthEmailToken(env,user,"verify_email");
         }
@@ -638,7 +638,7 @@ export default {
       if (path === "/api/auth/request-password-reset" && request.method === "POST") {
         if (!await limited(request,env,"password_reset_request",3)) return response(request,{notice:"If a verified account matches that address, a reset link will be sent."});
         const body = await jsonBody(request);
-        if (validText(body.email,190) && /^\\S+@\\S+\\.\\S+$/.test(body.email)) {
+        if (validText(body.email,190) && /^\S+@\S+\.\S+$/.test(body.email)) {
           const user = await env.DB.prepare("SELECT id,email,display_name,role FROM pp_users WHERE email=? AND status='active' AND email_verified_at IS NOT NULL").bind(body.email.trim().toLowerCase()).first();
           if (user) await issueAuthEmailToken(env,user,"password_reset");
         }
