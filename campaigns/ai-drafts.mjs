@@ -54,7 +54,7 @@ export function validateCampaignDraft(raw,market){
  if(/\b(?:trusted|trustworthy|authentic|authenticity|verified|safe|proven|successful|increase|improve|boost|higher|more|conversion|engagement|signups?|traffic|revenue|reach)\b|vertrauenswürdig|authentisch|verifiziert|bewährt|erfolg|steiger|erhöh|reichweite|umsatz|mehr|verbesser/i.test(claimText))return {ok:false,reason:"unsupported_performance_or_trust_claim"};
  if(market.language==="de"&&!/„Werbung und Medienangebote auf einem Marktplatz“/.test(normalized.experiment))return {ok:false,reason:"headline_experiment_not_specific"};
  return {ok:true,value:{language,channel,...normalized}};
- return {ok:true,value:{language:value.language,channel:value.channel,...Object.fromEntries(keys.map(k=>[k,value[k].trim()]))}};
+
 }
 export async function runCampaignAiDrafts(env,limit=6){
  if(!env.AI||typeof env.AI.run!=="function")return {status:"ai_binding_missing",requests:0};
