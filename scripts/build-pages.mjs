@@ -1,4 +1,5 @@
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -60,4 +61,51 @@ const pagesWorker = functionSource + `
 };
 `;
 await writeFile(path.join(output, "_worker.js"), pagesWorker, "utf8");
-console.log(JSON.stringify({ output: path.relative(root, output), siteUrl, mode: "Cloudflare Pages root-path build with advanced Worker", status: "complete" }));
+
+const htmlFiles = [];
+async function collectHtml(directory) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) await collectHtml(file);
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith(".html")) htmlFiles.push(file);
+  }
+}
+await collectHtml(output);
+const scriptHashes = new Set();
+for (const file of htmlFiles) {
+  const html = await readFile(file, "utf8");
+  for (const match of html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+    const digest = createHash("sha256").update(match[1], "utf8").digest("base64");
+    scriptHashes.add("'sha256-" + digest + "'");
+  }
+}
+const csp = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self' " + [...scriptHashes].join(" "),
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "upgrade-insecure-requests"
+].join("; ");
+const headersFile = [
+  "/*",
+  "  X-Content-Type-Options: nosniff",
+  "  X-Frame-Options: DENY",
+  "  Referrer-Policy: strict-origin-when-cross-origin",
+  "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
+  "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
+  "  Content-Security-Policy: " + csp,
+  "",
+  "/api/*",
+  "  Cache-Control: no-store",
+  ""
+].join("\\n");
+await writeFile(path.join(output, "_headers"), headersFile, "utf8");
+console.log(JSON.stringify({ output: path.relative(root, output), siteUrl, inlineScriptHashes: scriptHashes.size, mode: "Cloudflare Pages root-path build with advanced Worker and CSP", status: "complete" }));
