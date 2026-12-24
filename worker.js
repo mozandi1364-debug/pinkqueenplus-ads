@@ -653,6 +653,50 @@ export default {
           console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
           return response(request, { error: "ADMIN_GUARD_FAILED", detail }, 503);
         }
+        if (path === "/api/admin/gmail-test" && request.method === "POST") {
+          if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) {
+            return response(request, { ok: false, error: "GMAIL_BRIDGE_NOT_CONFIGURED" }, 503);
+          }
+          if (!await limited(request, env, "admin_gmail_test", 1)) {
+            return response(request, { ok: false, error: "GMAIL_TEST_RATE_LIMITED" }, 429);
+          }
+          const bridgeUrl = new URL(env.GMAIL_BRIDGE_URL);
+          if (bridgeUrl.protocol !== "https:" || !bridgeUrl.pathname.endsWith("/exec")) {
+            return response(request, { ok: false, error: "INVALID_GMAIL_BRIDGE_URL" }, 503);
+          }
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 15000);
+          try {
+            const bridgeResponse = await fetch(bridgeUrl.toString(), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "send",
+                secret: env.GMAIL_BRIDGE_SECRET,
+                to: "mo.zandi1364@gmail.com",
+                subject: "PinkQueenPlus Ads — Gmail connection test",
+                text: "This is a test email confirming that the PinkQueenPlus Ads Gmail bridge can send email successfully. No action is required."
+              }),
+              redirect: "follow",
+              signal: controller.signal
+            });
+            const payload = await bridgeResponse.json().catch(() => null);
+            if (!bridgeResponse.ok || !payload || payload.ok !== true || payload.accepted !== true) {
+              return response(request, {
+                ok: false,
+                status: "send_rejected",
+                httpStatus: bridgeResponse.status,
+                bridgeError: payload && typeof payload.error === "string" ? payload.error : "unexpected_response"
+              }, 502);
+            }
+            return response(request, { ok: true, status: "email_accepted", recipient: "mo.zandi1364@gmail.com" });
+          } catch (error) {
+            console.error("GMAIL_TEST_SEND_FAILED", String(error?.message || error || "unknown").slice(0,160));
+            return response(request, { ok: false, status: "send_unreachable" }, 502);
+          } finally {
+            clearTimeout(timeout);
+          }
+        }
         if (path === "/api/admin/users" && request.method === "GET") {
           const result = await env.DB.prepare("SELECT id,email,display_name,role,status,created_at FROM pp_users ORDER BY created_at DESC LIMIT 200").all();
           return response(request, { users: result.results });
