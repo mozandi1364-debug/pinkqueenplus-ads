@@ -115,7 +115,7 @@ jobs:
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
           HIVE_ADMIN_KEY: ${{ github.event_name == 'pull_request' && 'skip' || secrets.HIVE_ADMIN_KEY }}
         run: node scripts/browser-quality-smoke.mjs
-      - name: Test deployed Cloudflare Pages preview and HttpOnly proxy
+      - name: Test current Cloudflare Pages production alias and HttpOnly proxy
         env:
-          PAGES_PREVIEW_URL: https://2ffb2bdd.pinkqueenplus-ads-preview.pages.dev
+          PAGES_PREVIEW_URL: https://pinkqueenplus-ads-preview.pages.dev
         run: node scripts/pages-preview-smoke.mjs
