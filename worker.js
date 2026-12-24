@@ -234,6 +234,28 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
 const QUALITY_HANDOFF_STAGE_FACTORS = Object.freeze({evidence_review:"audit_trail",independent_verification:"output_validation",root_cause:"error_handling",remediation_proposal:"architecture",test_design:"regression_testing",independent_review:"ai_governance",report:"analytics"});
 const QUALITY_HANDOFF_PILOT_FACTORS = new Set(["api_health","database_connectivity","task_queue_health","retry_policy","error_handling","observability","rate_limits","authentication_sessions","authorization_boundaries","input_validation","output_validation","latency","throughput","caching","asset_optimization","regression_testing","cost_controls","backup_recovery","deployment_rollback","audit_trail"]);
 const QUALITY_HANDOFF_STAGES = Object.keys(QUALITY_HANDOFF_STAGE_FACTORS);
+const QUALITY_HANDOFF_TEST_PLANS = Object.freeze({
+  api_health:["GET /health returns 200","Worker returns database=connected","Repeat from a second region and record timestamp."],
+  database_connectivity:["Run SELECT 1 through the Worker D1 binding","Force an isolated test failure and verify fail-closed behavior","Record request ID and error class without secrets."],
+  task_queue_health:["Compare queued/running/done/failed counts","Detect tasks older than the lease window","Verify a completed predecessor releases only one successor."],
+  retry_policy:["Inject a controlled transient failure in staging","Verify bounded exponential backoff and max attempts","Confirm terminal failure is visible and not silently retried."],
+  error_handling:["Submit malformed JSON and boundary-sized inputs","Simulate D1 timeout in staging","Verify safe client errors and private diagnostic correlation."],
+  observability:["Trace one task from enqueue through completion","Verify event IDs and timestamps correlate","Check alert delivery separately; stored events alone are not alerting."],
+  rate_limits:["Repeat a permitted test request to the documented limit","Verify the next request is throttled","Confirm counters expire and do not leak across users."],
+  authentication_sessions:["Test valid, expired, revoked and logged-out sessions","Verify unauthenticated access returns 401","Check session revocation after password/security changes."],
+  authorization_boundaries:["Test guest, advertiser, publisher and admin roles","Attempt cross-account object access","Verify forbidden access returns 403 without data leakage."],
+  input_validation:["Test missing, malformed, oversized and Unicode payloads","Verify invalid fields are rejected before writes","Check safe error messages."],
+  output_validation:["Render untrusted text containing HTML/script-like strings","Verify response schema and sensitive-field redaction","Check UI uses text-safe rendering."],
+  latency:["Measure p50/p95/p99 over repeated mobile and desktop runs","Record region, payload size and cache state","Compare only with a documented baseline."],
+  throughput:["Run a bounded staging load test with fixed concurrency","Record error rate, queue age and D1 usage","Stop before quota or service thresholds are approached."],
+  caching:["Inspect Cache-Control on public and authenticated responses","Verify private responses are not shared","Test invalidation after a listing update."],
+  asset_optimization:["Measure transfer sizes and compression on mobile","Check responsive image sources and lazy loading","Record repeatable Core Web Vitals."],
+  regression_testing:["Run the full CI suite after a proposed fix","Add a test reproducing the original defect","Verify API, browser and migration compatibility."],
+  cost_controls:["Measure D1 reads/writes and Worker invocations per cycle","Verify bounded batch size and cooldowns","Stop scheduling when configured quota guard is reached."],
+  backup_recovery:["Restore a recent backup into an isolated database","Compare row counts and foreign-key integrity","Record recovery time and missing data."],
+  deployment_rollback:["Deploy a non-production test version","Verify health and compatibility","Rollback and confirm prior version recovers."],
+  audit_trail:["Perform a controlled admin action in staging","Verify actor, action, target and timestamp are recorded","Check sensitive values are not stored in audit payloads."]
+});
 async function enqueueQualityHandoff(env, sourceResult) {
   if (!sourceResult || sourceResult.scope !== "reliability" || !QUALITY_HANDOFF_PILOT_FACTORS.has(sourceResult.factor)) return null;
   const now=Math.floor(Date.now()/1000), day=Math.floor(now/86400), workflowId=("wf:"+sourceResult.agentId+":"+day).slice(0,160);
@@ -264,10 +286,10 @@ async function runQualityHandoffStage(env, workflowTaskId) {
   else if(task.stage_key==="independent_verification"){verdict=sourceStatus==="needs_external_probe"?"schema_checked_external_probe_still_required":source.evidence&&typeof source.evidence==="object"?"source_evidence_schema_checked":"source_evidence_incomplete";detail="The output-validation specialist checked the source result structure and allowed status; it did not independently reproduce external browser/device evidence.";}
   else if(task.stage_key==="root_cause"){verdict=sourceStatus==="needs_attention"?"root_cause_candidate":sourceStatus==="needs_external_probe"?"blocked_external_evidence":"no_confirmed_defect";detail=sourceStatus==="needs_attention"?recommendation:sourceStatus==="needs_external_probe"?"Root cause cannot be confirmed until the required external probe is supplied.":"No defect is asserted from observational or pass evidence alone.";}
   else if(task.stage_key==="remediation_proposal"){verdict=sourceStatus==="needs_attention"?"proposal_ready_for_human_review":"no_change_proposed";detail="Advisory proposal only; no source files, production settings, or user data are changed.";}
-  else if(task.stage_key==="test_design"){verdict="test_plan_created";detail="Regression test must cover the factor, its failure condition, expected safe behavior, and evidence capture.";}
+  else if(task.stage_key==="test_design"){verdict="test_plan_created";detail="A factor-specific regression plan was prepared; execution requires a controlled test environment."; }
   else if(task.stage_key==="independent_review"){verdict=sourceStatus==="pass"?"source_pass_claim_reviewed_not_externally_proven":"review_limited_no_automatic_pass";detail="The governance reviewer blocks unsupported pass claims and keeps external-probe requirements open.";}
   else if(task.stage_key==="report"){verdict=sourceStatus==="needs_external_probe"?"report_with_external_blocker":sourceStatus==="needs_attention"?"report_attention_required":sourceStatus==="pass"?"report_source_pass_unverified":"report_observation";detail="Workflow completed with evidence and limitations retained; production remediation still requires a reviewed PR and release approval.";}
-  const output={stage:task.stage_key,agentId:task.assigned_agent_id,agentFactor:stageAgent.factor_key,verdict,sourceAgentId:task.source_agent_id,sourceFactor:task.factor_key,sourceStatus,sourceEvidence:source.evidence||null,predecessorOutput,detail,recommendation,automationBoundary:"Audit and proposals only. No production code or marketplace records are modified."};
+  const output={stage:task.stage_key,agentId:task.assigned_agent_id,agentFactor:stageAgent.factor_key,verdict,sourceAgentId:task.source_agent_id,sourceFactor:task.factor_key,sourceStatus,sourceEvidence:source.evidence||null,predecessorOutput,testPlan:task.stage_key==="test_design"?(QUALITY_HANDOFF_TEST_PLANS[task.factor_key]||["Define reproducible input","Capture expected and actual output","Review evidence before closure"]):null,detail,recommendation,automationBoundary:"Audit and proposals only. No production code or marketplace records are modified."};
   const agentStatus=sourceStatus==="needs_attention"?"needs_attention":sourceStatus==="needs_external_probe"?"needs_external_probe":"observed";
   const now=Math.floor(Date.now()/1000);
   await env.DB.prepare("UPDATE pp_hive_ai_quality_agents SET last_run=?,next_run=?,last_status=?,last_result_json=?,updated_at=CURRENT_TIMESTAMP WHERE agent_id=?").bind(now,now+86400,agentStatus,JSON.stringify({check:"quality_handoff_stage",...output}),task.assigned_agent_id).run();
