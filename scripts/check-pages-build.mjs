@@ -5,7 +5,7 @@ import path from "node:path";
 const root = path.resolve("dist");
 const read = file => readFile(path.join(root, file), "utf8");
 for (const file of [
-  "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml", "_worker.js",
+  "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml", "_worker.js", "_headers",
   "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html",
   "admin/index.html", "admin/outreach.html", "admin/prospects.html", "admin/hive.html",
   ".well-known/security.txt"
@@ -17,6 +17,12 @@ const index = await read("index.html");
 const worker = await read("sw.js");
 const pagesWorker = await read("_worker.js");
 assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(request)"), "Pages advanced Worker must proxy API requests and serve static assets.");
+const responseHeaders = await read("_headers");
+assert.ok(responseHeaders.includes("Content-Security-Policy:"), "Pages output must include a CSP response header.");
+assert.ok(responseHeaders.includes("frame-ancestors 'none'"), "Pages CSP must block framing.");
+assert.ok(responseHeaders.includes("script-src 'self' 'sha256-"), "Pages CSP must authorize inline scripts with hashes, not unsafe-inline.");
+assert.ok(!/script-src[^\n]*unsafe-inline/.test(responseHeaders), "Pages script-src must not use unsafe-inline.");
+assert.ok(responseHeaders.includes("Strict-Transport-Security:"), "Pages output must include HSTS.");
 const manifest = JSON.parse(await read("manifest.webmanifest"));
 assert.ok(index.includes('navigator.serviceWorker.register("/sw.js",{scope:"/"})'), "Pages build must register the root-scope service worker.");
 assert.ok(worker.includes('const BASE="/";'), "Pages service worker must use root base path.");
