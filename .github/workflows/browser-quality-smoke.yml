@@ -91,6 +91,8 @@ jobs:
         run: node scripts/check-pages-build.mjs
       - name: Check Pages advanced Worker syntax
         run: node --check dist/_worker.js
+      - name: Test publisher role authorization
+        run: node --test tests/worker-role-authorization.test.mjs
       - name: Probe live API authorization, CORS and security headers
         env:
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
