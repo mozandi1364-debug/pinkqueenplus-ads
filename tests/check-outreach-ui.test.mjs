@@ -9,7 +9,7 @@ test("admin outreach page has syntactically valid inline JavaScript and no auto-
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
   assert.equal(scripts.length, 1);
   assert.doesNotThrow(() => new vm.Script(scripts[0]));
-  assert.match(html, /never sends email|never sends/i);
+  assert.match(html, /Automatic sending is disabled/i);
   assert.match(scripts[0], /dispatch|Automatic sending/);
   assert.doesNotMatch(scripts[0], /localStorage|sessionStorage/);
   assert.match(html, /Send this one approved email/);
