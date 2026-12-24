@@ -436,13 +436,13 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
 
 <script id="live-marketplace-client">
 (()=>{
- const API="https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
- const $=id=>document.getElementById(id), tokenKey="pp_ads_session";
- let token=localStorage.getItem(tokenKey)||"";
+ const API=location.hostname.endsWith(".pages.dev")?"":"https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
+ const $=id=>document.getElementById(id), tokenKey="pp_ads_session",cookieMode=location.hostname.endsWith(".pages.dev");
+ let token=cookieMode?"":(localStorage.getItem(tokenKey)||"");
  const request=async(path,options={})=>{
   const headers={"Content-Type":"application/json",...(options.headers||{})};
   if(token)headers.Authorization="Bearer "+token;
-  const response=await fetch(API+path,{...options,headers});
+  const response=await fetch(API+path,{...options,headers,credentials:"same-origin"});
   const data=await response.json().catch(()=>({error:"Unexpected server response."}));
   if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+").");
   return data;
@@ -450,9 +450,9 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  const message=(id,text)=>$(id).textContent=text;
  const formData=form=>Object.fromEntries(new FormData(form).entries());
  const account=async()=>{
-  if(!token){message("account-state","You are browsing as a guest.");$("logout-btn").hidden=true;message("my-listings","Sign in to view your submissions.");return}
+  if(!cookieMode&&!token){message("account-state","You are browsing as a guest.");$("logout-btn").hidden=true;message("my-listings","Sign in to view your submissions.");return}
   try{const d=await request("/api/me");message("account-state","Signed in as "+d.user.display_name+" ("+d.user.email+") · "+d.user.role);$("logout-btn").hidden=false;await loadMyListings()}
-  catch{token="";localStorage.removeItem(tokenKey);message("account-state","Your session expired. Please sign in again.");$("logout-btn").hidden=true}
+  catch{token="";if(!cookieMode)localStorage.removeItem(tokenKey);message("account-state","Your session expired. Please sign in again.");$("logout-btn").hidden=true}
  };
  const loadMyListings=async()=>{
   try{const d=await request("/api/my/listings"),root=$("my-listings");root.replaceChildren();
@@ -493,15 +493,15 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  };
  $("show-register").addEventListener("click",()=>{$("register-form").hidden=false;$("login-form").hidden=true;$("show-register").classList.add("active");$("show-login").classList.remove("active")});
  $("show-login").addEventListener("click",()=>{$("register-form").hidden=true;$("login-form").hidden=false;$("show-login").classList.add("active");$("show-register").classList.remove("active")});
- $("register-form").addEventListener("submit",async e=>{e.preventDefault();const b=formData(e.currentTarget);try{const d=await request("/api/register",{method:"POST",body:JSON.stringify(b)});token=d.token;localStorage.setItem(tokenKey,token);message("account-state","Your account is ready. You can advertise and publish with the same account. Email verification and email password recovery are not available yet. Listings are reviewed before publication.");e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
+ $("register-form").addEventListener("submit",async e=>{e.preventDefault();const b=formData(e.currentTarget);try{const d=await request("/api/register",{method:"POST",body:JSON.stringify(b)});token=cookieMode?"":d.token;if(!cookieMode)localStorage.setItem(tokenKey,token);message("account-state","Your account is ready. You can advertise and publish with the same account. Email verification and email password recovery are not available yet. Listings are reviewed before publication.");e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
  $("login-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/login",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});token=d.token;localStorage.setItem(tokenKey,token);e.currentTarget.reset();await account()}catch(err){message("account-state",err.message)}});
- $("logout-btn").addEventListener("click",async()=>{let revoked=false;try{await request("/api/logout",{method:"POST"});revoked=true}catch{}finally{token="";localStorage.removeItem(tokenKey);$("logout-btn").hidden=true;message("account-state",revoked?"Signed out. Your server session was revoked.":"Signed out on this device. Server-side revocation could not be confirmed.");message("my-listings","Sign in to view your submissions.")}});
+ $("logout-btn").addEventListener("click",async()=>{let revoked=false;try{await request("/api/logout",{method:"POST"});revoked=true}catch{}finally{token="";if(!cookieMode)localStorage.removeItem(tokenKey);$("logout-btn").hidden=true;message("account-state",revoked?"Signed out. Your server session was revoked.":"Signed out on this device. Server-side revocation could not be confirmed.");message("my-listings","Sign in to view your submissions.")}});
  $("listing-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/listings",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("listing-state",d.notice);e.currentTarget.reset();await loadMyListings()}catch(err){message("listing-state",err.message)}});
 
  const role=new URLSearchParams(location.search).get("role");if(role&&["advertiser","publisher","both"].includes(role))$("register-form").querySelector("[name=role]").value=role;
  account();loadListings();
 })();
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/pinkqueenplus-ads/sw.js",{scope:"/pinkqueenplus-ads/"}).catch(()=>{}))}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register(location.hostname.endsWith(".pages.dev")?"/sw.js":"/pinkqueenplus-ads/sw.js",{scope:location.hostname.endsWith(".pages.dev")?"/":"/pinkqueenplus-ads/"}).catch(()=>{}))}</script>
 </body>
 </html>
