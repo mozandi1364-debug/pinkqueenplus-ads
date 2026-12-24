@@ -643,6 +643,7 @@ export default {
       if (path === "/api/listings" && request.method === "POST") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Sign in required." }, 401);
+        if (!["publisher", "both"].includes(user.role)) return response(request, { error: "Only a publisher can submit an advertising listing." }, 403);
         if (!await limited(request, env, "listing_submit", 10)) return response(request, { error: "Too many listing submissions. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
         if (!validText(body.title, 120) || !validText(body.description, 3000) || !validText(body.category, 80) || !validText(body.country, 80) || !validText(body.contact, 190) || !validText(body.mediaFormat, 80) || !validText(body.language, 80) || !validText(body.audienceDescription, 1000)) return response(request, { error: "Title, description, category, country, media format, audience language, audience description and contact are required." }, 400);
