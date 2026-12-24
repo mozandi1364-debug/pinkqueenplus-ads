@@ -6,6 +6,9 @@ on:
       - "index.html"
       - "scripts/check-inline-js.mjs"
       - "migrations/20261223_hive_ai_quality_agents.sql"
+      - "hive/**"
+      - "tests/hive-orchestration.test.mjs"
+      - "migrations/20261224_hive_workflow_orchestration.sql"
       - ".github/workflows/ai-quality-validation.yml"
   push:
     branches: [main]
@@ -22,6 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check orchestration module syntax
+        run: node --check hive/orchestration.mjs
+      - name: Run handoff dependency tests
+        run: node --test tests/hive-orchestration.test.mjs
       - name: Check Worker syntax
         run: node --check worker.js
       - name: Validate homepage inline JavaScript and listing recovery
