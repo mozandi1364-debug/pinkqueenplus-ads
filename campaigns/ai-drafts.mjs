@@ -30,6 +30,7 @@ export function validateCampaignDraft(raw,market){
  const keys=["hypothesis","experiment","success_signal","risk"];
  const scalar=v=>typeof v==="string"?v.trim():Array.isArray(v)&&v.length===1&&typeof v[0]==="string"?v[0].trim():null;
  const languageRaw=scalar(value?.language),channelRaw=scalar(value?.channel);
+ if(!languageRaw||!channelRaw)return {ok:false,reason:"schema_mismatch"};
  const language=languageRaw===market.language?languageRaw:market.language==="de"&&/deutsch/i.test(languageRaw||"")?"de":market.language==="en"&&/english/i.test(languageRaw||"")?"en":null;
  const channel=channelRaw==="owned_website"?"owned_website":/^(?:eigene(?:n)? website|own(?:ed)? website)$/i.test(channelRaw||"")?"owned_website":null;
  const normalized=Object.fromEntries(keys.map(k=>[k,scalar(value?.[k])]));
