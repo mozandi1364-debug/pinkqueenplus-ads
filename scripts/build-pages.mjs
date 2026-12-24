@@ -74,7 +74,7 @@ await collectHtml(output);
 const scriptHashes = new Set();
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
-  for (const match of html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+  for (const match of html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
     const digest = createHash("sha256").update(match[1], "utf8").digest("base64");
     scriptHashes.add("'sha256-" + digest + "'");
   }
@@ -106,6 +106,6 @@ const headersFile = [
   "/api/*",
   "  Cache-Control: no-store",
   ""
-].join("\\n");
+].join("\n");
 await writeFile(path.join(output, "_headers"), headersFile, "utf8");
 console.log(JSON.stringify({ output: path.relative(root, output), siteUrl, inlineScriptHashes: scriptHashes.size, mode: "Cloudflare Pages root-path build with advanced Worker and CSP", status: "complete" }));
