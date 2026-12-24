@@ -4,6 +4,17 @@ on:
     paths:
       - "index.html"
       - "worker.js"
+      - "functions/**"
+      - "scripts/**"
+      - "tests/**"
+      - "admin/**"
+      - "**/index.html"
+      - "package.json"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "robots.txt"
+      - "sitemap.xml"
+      - ".well-known/**"
       - "functions/api/[[path]].js"
       - "tests/pages-cookie-proxy.test.mjs"
       - "scripts/check-pages-cookie-session.mjs"
@@ -75,6 +86,14 @@ jobs:
         run: node tests/pages-cookie-proxy.test.mjs
       - name: Validate Pages cookie-session client wiring
         run: node scripts/check-pages-cookie-session.mjs
+      - name: Test Pages HttpOnly cookie session proxy
+        run: node tests/pages-cookie-proxy.test.mjs
+      - name: Validate Pages cookie-session client wiring
+        run: node scripts/check-pages-cookie-session.mjs
+      - name: Build Cloudflare Pages preview output
+        run: node scripts/build-pages.mjs
+      - name: Validate Cloudflare Pages preview output
+        run: node scripts/check-pages-build.mjs
       - name: Install Playwright
         run: |
           npm init -y
