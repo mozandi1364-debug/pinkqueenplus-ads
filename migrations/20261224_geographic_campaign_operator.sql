@@ -13,3 +13,14 @@ CREATE TABLE IF NOT EXISTS pp_campaign_operator_assets (
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_pp_campaign_operator_assets_geo ON pp_campaign_operator_assets(geo_key,status);
+
+CREATE TABLE IF NOT EXISTS pp_campaign_operator_ai_drafts (
+ draft_id TEXT PRIMARY KEY, geo_key TEXT NOT NULL, usage_day TEXT NOT NULL,
+ provider TEXT NOT NULL, model TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('draft','rejected','failed')),
+ draft_text TEXT, neurons_used REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(geo_key,usage_day)
+);
+CREATE TABLE IF NOT EXISTS pp_campaign_operator_ai_daily (
+ usage_day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0,
+ neurons_used REAL NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
