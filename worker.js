@@ -52,7 +52,12 @@ async function jsonBody(request) {
 }
 
 const HIVE_BATCH_SIZE = 20;
+const HIVE_QUEUE_SOFT_LIMIT = 80;
 const HIVE_LEASE_SECONDS = 120;
+async function hiveQueueDepth(env) {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_hive_tasks WHERE status='queued'").first();
+  return Number(row?.count || 0);
+}
 const HIVE_LOGICAL_CAPACITY = 1000000;
 
 async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
@@ -345,6 +350,7 @@ async function runHiveBatch(env, requestedLimit = HIVE_BATCH_SIZE) {
 
 
 async function enqueueHiveCycle(env) {
+  if (await hiveQueueDepth(env) >= HIVE_QUEUE_SOFT_LIMIT) return;
   const bucket = Math.floor(Date.now() / 60000);
   const agents = ["api_health","publisher_supply","member_growth","campaign_activity","trust_queue"];
   for (let i = 0; i < agents.length; i++) {
@@ -381,6 +387,7 @@ async function registerHiveSiteAgent(env, listing, enqueueTask = true) {
 }
 
 async function enqueueHiveSiteCycle(env) {
+  if (await hiveQueueDepth(env) >= HIVE_QUEUE_SOFT_LIMIT) return;
   const rows = await env.DB.prepare("SELECT id,website,country,language,category,media_format,audience_description FROM pp_listings WHERE status='active' AND website IS NOT NULL AND website<>'' ORDER BY created_at DESC LIMIT 50").all();
   for (const listing of rows.results || []) await registerHiveSiteAgent(env,listing,false);
   const now = Math.floor(Date.now()/1000);
@@ -393,6 +400,7 @@ async function enqueueHiveSiteCycle(env) {
 }
 
 async function enqueueHiveQualityCycle(env) {
+  if (await hiveQueueDepth(env) >= HIVE_QUEUE_SOFT_LIMIT) return;
   const now = Math.floor(Date.now()/1000);
   const remaining = await env.DB.prepare("SELECT COUNT(*) AS count FROM pp_hive_ai_quality_agents WHERE status='active' AND last_run IS NULL").first();
   const batchLimit = (remaining?.count || 0) > 0 ? 15 : 5;
@@ -405,6 +413,7 @@ async function enqueueHiveQualityCycle(env) {
 }
 
 async function enqueueHiveGeoCycle(env) {
+  if (await hiveQueueDepth(env) >= HIVE_QUEUE_SOFT_LIMIT) return;
   const now = Math.floor(Date.now()/1000);
   const due = await env.DB.prepare("SELECT agent_id,geo_id FROM pp_hive_geo_agents WHERE status='active' AND next_run<=? ORDER BY next_run ASC,agent_id ASC LIMIT 5").bind(now).all();
   for (const agent of due.results || []) {
