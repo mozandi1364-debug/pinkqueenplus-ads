@@ -1,0 +1,80 @@
+const normalize = value => String(value ?? "").trim().toLocaleLowerCase("en-US");
+const number = value => Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : 0;
+
+export const DISALLOWED_AUDIENCE_TERMS = new Set([
+  "race", "ethnicity", "ethnic", "religion", "religious", "sex", "sexual", "sexuality",
+  "sexual-orientation", "gender", "men", "women", "male", "female", "health",
+  "medical", "disability", "disabled", "politics", "political", "union",
+  "criminal", "age", "children", "minors", "underage",
+  "frau", "frauen", "mann", "männer", "maenner", "geschlecht", "weiblich", "männlich",
+  "religionen", "religiös", "gesundheit", "medizin", "behinderung", "behindert", "politik",
+  "politisch", "gewerkschaft", "kriminell", "alter", "kinder", "minderjährige", "rasse",
+  "ethnizität", "ethnisch", "نژاد", "قومیت", "قوم", "دین", "مذهب", "مذهبی", "جنسیت",
+  "زن", "زنان", "مرد", "مردان", "سلامت", "پزشکی", "بیماری", "معلولیت", "معلول",
+  "سیاست", "سیاسی", "اتحادیه", "جرم", "سن", "کودک", "کودکان", "نوجوان", "نوجوانان",
+  "گرایش", "جنسی", "جنس", "زنانه", "مردانه"
+]);
+
+export function validateMatchCriteria(input = {}) {
+  input = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const clean = (value, max = 100) => typeof value === "string" && value.trim().length <= max ? value.trim() : "";
+  const category = clean(input.category, 80);
+  const country = clean(input.country, 80);
+  const language = clean(input.language, 40);
+  const mediaFormat = clean(input.mediaFormat, 80);
+  const audienceKeywords = Array.isArray(input.audienceKeywords)
+    ? input.audienceKeywords.slice(0, 8).map(value => clean(value, 40)).filter(Boolean)
+    : [];
+  const rawReach = input.minMonthlyReach;
+  const minMonthlyReach = rawReach === undefined || rawReach === null || rawReach === "" ? 0 : Number(rawReach);
+  if (!Number.isSafeInteger(minMonthlyReach) || minMonthlyReach < 0 || minMonthlyReach > 1000000000) return { ok: false, error: "INVALID_MINIMUM_REACH" };
+  if (!category && !country && !language && !mediaFormat && !audienceKeywords.length && !minMonthlyReach) {
+    return { ok: false, error: "MATCH_CRITERIA_REQUIRED" };
+  }
+  const sensitiveTerm = audienceKeywords.find(value => normalize(value).split(/[^\p{L}\p{N}]+/u).some(term => DISALLOWED_AUDIENCE_TERMS.has(term)));
+  if (sensitiveTerm) return { ok: false, error: "SENSITIVE_TARGETING_NOT_SUPPORTED" };
+  return { ok: true, criteria: { category, country, language, mediaFormat, audienceKeywords, minMonthlyReach } };
+}
+
+export function scorePublisherMatch(listing, criteria) {
+  const factors = [];
+  const add = (name, weight, applicable, matched, detail) => {
+    if (applicable) factors.push({ factor: name, weight, matched: typeof matched === "number" ? matched : !!matched, detail });
+  };
+  const category = normalize(listing.category);
+  const country = normalize(listing.country);
+  const language = normalize(listing.language);
+  const format = normalize(listing.media_format);
+  const title = normalize(listing.title);
+  const description = normalize(listing.description);
+  const audience = normalize(listing.audience_description);
+  const reach = number(listing.monthly_reach);
+
+  if (criteria.category) add("category", 30, true, category === normalize(criteria.category), category === normalize(criteria.category) ? "exact_category_match" : "category_mismatch");
+  if (criteria.country) add("country", 20, true, country === normalize(criteria.country), country === normalize(criteria.country) ? "exact_country_match" : "country_mismatch");
+  if (criteria.language) add("language", 15, true, language === normalize(criteria.language), language === normalize(criteria.language) ? "exact_language_match" : "language_mismatch");
+  if (criteria.mediaFormat) add("media_format", 15, true, format === normalize(criteria.mediaFormat), format === normalize(criteria.mediaFormat) ? "exact_format_match" : "format_mismatch");
+  if (criteria.audienceKeywords.length) {
+    const matches = criteria.audienceKeywords.filter(keyword => {
+      const term = normalize(keyword);
+      return title.includes(term) || description.includes(term) || audience.includes(term);
+    });
+    add("contextual_audience", 15, true, matches.length / criteria.audienceKeywords.length, matches.length ? "contextual_keywords_matched" : "no_contextual_keyword_match");
+    factors[factors.length - 1].matchedKeywords = matches;
+  }
+  if (criteria.minMonthlyReach > 0) {
+    const ratio = Math.min(1, reach / criteria.minMonthlyReach);
+    add("reach_fit", 5, true, ratio, reach >= criteria.minMonthlyReach ? "reach_target_met" : reach ? "reach_below_target" : "reach_not_declared");
+  }
+
+  const applicableWeight = factors.reduce((sum, factor) => sum + factor.weight, 0);
+  const earned = factors.reduce((sum, factor) => sum + factor.weight * (typeof factor.matched === "number" ? factor.matched : factor.matched ? 1 : 0), 0);
+  const score = applicableWeight ? Math.round((earned / applicableWeight) * 100) : 0;
+  return {
+    score,
+    matchedFactors: factors.filter(factor => factor.matched === true || (typeof factor.matched === "number" && factor.matched > 0)).map(factor => factor.factor),
+    factors,
+    monthlyReach: reach,
+    metricsStatus: listing.metrics_status || "not_declared"
+  };
+}

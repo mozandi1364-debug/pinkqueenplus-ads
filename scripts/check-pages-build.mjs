@@ -6,7 +6,7 @@ const root = path.resolve("dist");
 const read = file => readFile(path.join(root, file), "utf8");
 for (const file of [
   "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml", "_worker.js", "_headers",
-  "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html",
+  "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html", "matching/index.html",
   "admin/index.html", "admin/outreach.html", "admin/prospects.html", "admin/hive.html",
   ".well-known/security.txt"
 ]) {
@@ -35,6 +35,8 @@ assert.ok(sitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/"), "Pag
 assert.ok(!index.includes("https:/-preview.pages.dev") && !sitemap.includes("https:/-preview.pages.dev"), "Malformed canonical URLs must not be emitted.");
 const pagesWorker = await read("_worker.js");
 assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(request)"), "Pages advanced Worker must proxy API requests and serve static assets.");
+assert.ok(pagesWorker.includes('headers.set("Content-Security-Policy", CSP)'), "Pages Worker must apply the generated CSP to HTML responses.");
+assert.ok(pagesWorker.includes("https://static.cloudflareinsights.com") && pagesWorker.includes("https://cloudflareinsights.com"), "Pages Worker CSP must allow only the Web Analytics beacon endpoints.");
 const responseHeaders = await read("_headers");
 assert.ok(responseHeaders.includes("Content-Security-Policy:"), "Pages output must include a CSP response header.");
 assert.ok(responseHeaders.includes("frame-ancestors 'none'"), "Pages CSP must block framing.");

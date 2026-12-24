@@ -48,18 +48,23 @@ async function copyTree(source, destination, relative = "") {
 
 await copyTree(root, output);
 const functionSource = await readFile(path.join(root, "functions", "api", "[[path]].js"), "utf8");
-const pagesWorker = functionSource + `
-\nexport default {
+const makePagesWorker = csp => functionSource + `
+\nconst CSP = ${JSON.stringify(csp)};
+export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, ctx });
     }
-    return env.ASSETS.fetch(request);
+    const asset = await env.ASSETS.fetch(request);
+    const headers = new Headers(asset.headers);
+    if ((headers.get("content-type") || "").includes("text/html")) {
+      headers.set("Content-Security-Policy", CSP);
+    }
+    return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
   }
 };
 `;
-await writeFile(path.join(output, "_worker.js"), pagesWorker, "utf8");
 
 const htmlFiles = [];
 async function collectHtml(directory) {
@@ -103,6 +108,7 @@ const csp = [
   "manifest-src 'self'",
   "upgrade-insecure-requests"
 ].join("; ");
+await writeFile(path.join(output, "_worker.js"), makePagesWorker(csp), "utf8");
 const headersFile = [
   "/*",
   "  X-Content-Type-Options: nosniff",

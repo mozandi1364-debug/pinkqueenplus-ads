@@ -13,7 +13,14 @@ function check(name, ok, evidence) {
   if (!ok) failures.push(name + ": " + JSON.stringify(evidence));
 }
 
-const home = await request("/");
+let home;
+for (let attempt = 0; attempt < 12; attempt++) {
+  home = await request("/");
+  const currentCsp = home.response.headers.get("content-security-policy") || "";
+  const currentScript = currentCsp.split(";").map(x => x.trim()).find(x => x.startsWith("script-src")) || "";
+  if (home.response.status === 200 && (currentScript.match(/'sha256-/g) || []).length >= 20) break;
+  if (attempt < 11) await new Promise(resolve => setTimeout(resolve, 5000));
+}
 check("homepage", home.response.status === 200 && home.text.includes("PinkQueenPlus Ads"), {
   status: home.response.status, titlePresent: home.text.includes("PinkQueenPlus Ads")
 });
@@ -23,7 +30,9 @@ const scriptDirective = csp.split(";").map(x => x.trim()).find(x => x.startsWith
 check("strict_csp", !!scriptDirective && !scriptDirective.includes("unsafe-inline") &&
   (scriptDirective.match(/'sha256-/g) || []).length >= 20, {
   scriptHashes: (scriptDirective.match(/'sha256-/g) || []).length,
-  unsafeInline: scriptDirective.includes("unsafe-inline")
+  unsafeInline: scriptDirective.includes("unsafe-inline"),
+  scriptDirective,
+  contentSecurityPolicy: csp
 });
 
 const requiredHeaders = {
