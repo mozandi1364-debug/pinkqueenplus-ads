@@ -825,6 +825,27 @@ export default {
         }
         return response(request, { success: true, contactId: contact.contact_id, draftId, analysis: result.analysis, quality: result.quality, dispatch: "disabled_human_approval_required", note: "Draft saved for human review only; Gmail bridge was not called." });
       }
+      const outreachDraftMatch = path.match(/^\/api\/admin\/outreach\/drafts\/([A-Za-z0-9_-]+)$/);
+      if (outreachDraftMatch && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const draft = await env.DB.prepare("SELECT d.draft_id,d.contact_id,d.language,d.subject,d.body,d.personalization_evidence_json,d.quality_status,d.human_approval_status,d.send_status,d.created_at,c.business_name,c.email,c.permission_basis,c.suppression_status FROM pp_outreach_drafts d JOIN pp_outreach_contacts c ON c.contact_id=d.contact_id WHERE d.draft_id=?").bind(outreachDraftMatch[1]).first();
+        if (!draft) return response(request, { error: "Draft not found." }, 404);
+        return response(request, { draft, automaticSending: false });
+      }
+      if (outreachDraftMatch && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!["approved","rejected"].includes(body.decision)) return response(request, { error: "decision must be approved or rejected." }, 400);
+        const draft = await env.DB.prepare("SELECT d.draft_id,d.contact_id,d.quality_status,d.human_approval_status,c.email,c.suppression_status FROM pp_outreach_drafts d JOIN pp_outreach_contacts c ON c.contact_id=d.contact_id WHERE d.draft_id=?").bind(outreachDraftMatch[1]).first();
+        if (!draft) return response(request, { error: "Draft not found." }, 404);
+        if (body.decision === "approved") {
+          if (draft.quality_status !== "passed" || draft.suppression_status !== "clear") return response(request, { error: "Draft is not eligible for approval; quality or suppression gate is not clear." }, 409);
+          const suppressed = await env.DB.prepare("SELECT reason FROM pp_outreach_suppressions WHERE email_hash=?").bind(await H(draft.email.toLowerCase())).first();
+          if (suppressed) return response(request, { error: "Contact is suppressed and cannot be approved." }, 409);
+        }
+        await env.DB.prepare("UPDATE pp_outreach_drafts SET human_approval_status=?,approved_at=CASE WHEN ?='approved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE draft_id=? AND send_status='not_sent'").bind(body.decision,body.decision,draft.draft_id).run();
+        return response(request, { success: true, draftId: draft.draft_id, humanApprovalStatus: body.decision, sendStatus: "not_sent", note: "Approval records review only. No email was sent." });
+      }
       if (path === "/api/admin/outreach/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const contacts = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN suppression_status<>'clear' THEN 1 ELSE 0 END) AS suppressed FROM pp_outreach_contacts").first();
