@@ -20,3 +20,12 @@ test("keeps one AI draft per market per UTC day",async()=>{
  const result=await runCampaignAiDrafts({DB,AI},6);
  assert.equal(result.status,"daily_budget_reached");assert.equal(calls,0);assert.equal(result.usedRequests,6);
 });
+
+test("rejects unsupported trust and performance claims",()=>{
+ assert.equal(validateCampaignDraft(safe("en",{experiment:"Discover listings from trusted publishers."}),en).reason,"unsupported_performance_or_trust_claim");
+ assert.equal(validateCampaignDraft(safe("en",{success_signal:"Increase in advertiser engagement."}),en).reason,"unsupported_performance_or_trust_claim");
+});
+test("accepts cautious Llama 3.1 output without claiming measured results",()=>{
+ const value={language:"en",channel:"owned_website",hypothesis:"A neutral headline may help clarify the roles involved in our new marketplace.",experiment:"A headline that clearly states the purpose of our new marketplace.",success_signal:"No impact can be assessed until first-party analytics is installed.",risk:"Using a neutral headline may make our marketplace less persuasive or unclear about the roles involved."};
+ assert.equal(validateCampaignDraft(JSON.stringify(value),en).ok,true);
+});
