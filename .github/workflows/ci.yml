@@ -17,4 +17,4 @@ jobs:
       - name: Syntax validation
         run: node --check worker.js && node --check campaigns/operator.mjs && node --check campaigns/ai-drafts.mjs
       - name: Geographic campaign operator tests
-        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs
+        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/pages-build-seo.test.mjs
