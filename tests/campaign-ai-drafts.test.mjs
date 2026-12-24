@@ -57,3 +57,21 @@ test("processes one unattempted market per invocation without repeatedly selecti
  assert.equal(result.results[0].status,"draft");
  assert.equal(writes.filter(x=>x.sql.includes("INSERT INTO pp_campaign_operator_ai_drafts")).length,1);
 });
+
+test("normalizes the 70B JSON model's one-item arrays and German channel labels",()=>{
+ const value={language:["Fakten und Beschreibungen auf Deutsch"],channel:["Eigene Website"],hypothesis:["Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung"],risk:["Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"]};
+ const result=validateCampaignDraft(JSON.stringify(value),de);
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.equal(result.value.language,"de");
+ assert.equal(result.value.channel,"owned_website");
+ assert.match(result.value.success_signal,/keine Anmeldungen oder Verkäufe daraus ableiten/);
+});
+test("normalizes descriptive German metadata from the 70B JSON model",()=>{
+ const value={language:"Fakten und Beschreibungen auf Deutsch",channel:"Eigene Website",hypothesis:"Eine konkrete Überschrift könnte die Rollen von Werbetreibenden und Publishern klarer erklären",experiment:"Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift",success_signal:"Vergleich von Seitenaufrufen und Verweisquellen vor und nach der Textänderung",risk:"Die neue Formulierung könnte weniger überzeugend sein oder die Rollen unklar lassen"};
+ const result=validateCampaignDraft(JSON.stringify(value),de);
+ assert.equal(result.ok,true,JSON.stringify(result));
+});
+test("rejects multi-item arrays instead of guessing at model fields",()=>{
+ const value={language:["de","en"],channel:["owned_website"],hypothesis:["Eine klare Überschrift könnte Rollen erklären"],experiment:["Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift"],success_signal:["Seitenaufrufe und Verweisquellen vergleichen"],risk:["Die Formulierung könnte weniger überzeugend sein"]};
+ assert.equal(validateCampaignDraft(JSON.stringify(value),de).reason,"schema_mismatch");
+});
