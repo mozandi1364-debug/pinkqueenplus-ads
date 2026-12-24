@@ -133,7 +133,7 @@ test("opted-in reviewed prospect can be handed to email specialists without send
   const request = new Request("https://worker.test/api/admin/prospects/candidates/prospect-SG-test/handoff", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Admin-Key": state.adminKey },
-    body: JSON.stringify({ email: "hello@example.sg", permissionEvidence: "Business opted in through signup form on 2026-12-24; record ref OPTIN-001.", explicitOptInConfirmed: true, businessContactConfirmed: true, jurisdictionReview: "cleared" })
+    body: JSON.stringify({ email: "hello@example.sg", permissionEvidence: "Business opted in through signup form on 2026-12-24; record ref OPTIN-001.", explicitOptInConfirmed: true, preferredLanguage: "en", preferredLanguageConfirmed: true, businessContactConfirmed: true, jurisdictionReview: "cleared" })
   });
   const response = await worker.fetch(request, state.env);
   const payload = await response.json();
@@ -141,4 +141,18 @@ test("opted-in reviewed prospect can be handed to email specialists without send
   assert.equal(payload.handoff, "ready_for_existing_email_specialists");
   assert.equal(payload.dispatch, "disabled_human_approval_required");
   assert.equal(state.getContactWrites(), 1);
+});
+
+test("prospect handoff blocks inferred or unsupported language choices", async () => {
+  const state = handoffEnv();
+  const request = new Request("https://worker.test/api/admin/prospects/candidates/prospect-SG-test/handoff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Admin-Key": state.adminKey },
+    body: JSON.stringify({ email: "hello@example.sg", permissionEvidence: "Business opted in through signup form on 2026-12-24; record ref OPTIN-002.", explicitOptInConfirmed: true, preferredLanguage: "zh", preferredLanguageConfirmed: true, businessContactConfirmed: true, jurisdictionReview: "cleared" })
+  });
+  const response = await worker.fetch(request, state.env);
+  const payload = await response.json();
+  assert.equal(response.status, 409);
+  assert.ok(payload.blockers.includes("preferred_language_not_explicit_or_supported"));
+  assert.equal(state.getContactWrites(), 0);
 });
