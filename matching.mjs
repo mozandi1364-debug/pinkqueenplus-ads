@@ -2,7 +2,7 @@ const normalize = value => String(value ?? "").trim().toLocaleLowerCase("en-US")
 const number = value => Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : 0;
 
 export const DISALLOWED_AUDIENCE_TERMS = new Set([
-  "race", "ethnicity", "ethnic", "religion", "religious", "sex", "sexuality",
+  "race", "ethnicity", "ethnic", "religion", "religious", "sex", "sexual", "sexuality",
   "sexual-orientation", "gender", "men", "women", "male", "female", "health",
   "medical", "disability", "disabled", "politics", "political", "union",
   "criminal", "age", "children", "minors", "underage"
