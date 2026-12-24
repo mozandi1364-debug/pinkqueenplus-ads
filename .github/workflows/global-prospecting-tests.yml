@@ -17,6 +17,7 @@ on:
     branches:
       - global-prospecting-foundation
       - prospect-database-admin-integration
+      - prospect-opt-in-handoff
     paths:
       - "outreach/prospecting.mjs"
       - "tests/global-prospecting.test.mjs"

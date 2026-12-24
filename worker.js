@@ -1,5 +1,5 @@
 import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
-import { normalizeProspectCandidate, scoreProspectCandidate } from "./outreach/prospecting.mjs";
+import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -910,6 +910,53 @@ export default {
         }
         if (statements.length) await env.DB.batch(statements);
         return response(request, { success: true, submitted: body.candidates.length, saved: accepted.length, accepted, rejected, note: "Prospects are stored for human review only. No contact details are collected, no email is prepared or sent, and no marketplace listing is created." });
+      }
+      const prospectHandoffMatch = path.match(/^\/api\/admin\/prospects\/candidates\/([A-Za-z0-9_-]+)\/handoff$/);
+      if (prospectHandoffMatch && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        const permissionEvidence = typeof body.permissionEvidence === "string" ? body.permissionEvidence.trim().slice(0,1000) : "";
+        if (permissionEvidence.length < 20) return response(request, { error: "Evidence of explicit business opt-in is required (at least 20 characters)." }, 400);
+        const candidate = await env.DB.prepare("SELECT prospect_id,business_name,country_code,website_url,website_host,source_url,evidence_excerpt,industry,city,discovery_language_hint,review_status FROM pp_prospect_candidates WHERE prospect_id=?").bind(prospectHandoffMatch[1]).first();
+        if (!candidate) return response(request, { error: "Prospect not found." }, 404);
+        if (candidate.review_status !== "reviewed") return response(request, { error: "Review this candidate before handing it to email specialists." }, 409);
+        const suppression = await env.DB.prepare("SELECT reason FROM pp_outreach_suppressions WHERE email_hash=?").bind(await H(email)).first();
+        const suppressionStatus = !suppression ? "clear" : suppression.reason === "opt_out" ? "opted_out" : suppression.reason === "bounce" ? "bounced" : suppression.reason === "complaint" ? "complaint" : "blocked";
+        const gate = outreachHandoffGate(
+          { countryCode: candidate.country_code },
+          {
+            email,
+            permissionBasis: body.explicitOptInConfirmed === true ? "explicit_opt_in" : "unknown",
+            permissionEvidence,
+            suppressionStatus,
+            jurisdictionReview: body.jurisdictionReview,
+            businessContactConfirmed: body.businessContactConfirmed === true
+          }
+        );
+        if (gate.status !== "ready_for_existing_email_specialists") return response(request, { error: "Prospect handoff blocked.", blockers: gate.blockers }, 409);
+        const existing = await env.DB.prepare("SELECT contact_id FROM pp_outreach_contacts WHERE email=?").bind(email).first();
+        if (existing) return response(request, { error: "This email already exists in outreach contacts.", contactId: existing.contact_id }, 409);
+        const contactId = "outreach-" + R(16);
+        const context = {
+          website: candidate.website_url,
+          sourceUrl: candidate.source_url,
+          sourceExcerpt: candidate.evidence_excerpt,
+          prospectId: candidate.prospect_id,
+          industry: candidate.industry,
+          city: candidate.city
+        };
+        await env.DB.prepare("INSERT INTO pp_outreach_contacts(contact_id,business_name,email,website_host,country_code,city,preferred_language,industry,business_context_json,source_type,permission_basis,permission_evidence,suppression_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(
+          contactId,candidate.business_name,email,candidate.website_host,candidate.country_code,candidate.city,candidate.discovery_language_hint,candidate.industry,JSON.stringify(context),"user_supplied","explicit_opt_in",permissionEvidence,suppressionStatus
+        ).run();
+        return response(request, {
+          success: true,
+          contactId,
+          prospectId: candidate.prospect_id,
+          handoff: "ready_for_existing_email_specialists",
+          dispatch: "disabled_human_approval_required",
+          note: "The opted-in business contact is now available in the email-specialist workspace. No draft was sent and no email was sent."
+        });
       }
       const prospectReviewMatch = path.match(/^\/api\/admin\/prospects\/candidates\/([A-Za-z0-9_-]+)\/review$/);
       if (prospectReviewMatch && request.method === "POST") {
