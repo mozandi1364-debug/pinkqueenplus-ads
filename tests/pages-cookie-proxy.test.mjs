@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { onRequest } from "../functions/api/[[path]].js";
+import { readFileSync } from "node:fs";
+const proxySource = readFileSync(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
+const { onRequest } = await import("data:text/javascript;base64," + Buffer.from(proxySource).toString("base64"));
 
 const origin = "https://pinkqueenplus-ads-preview.pages.dev";
 const token = "a".repeat(64);
