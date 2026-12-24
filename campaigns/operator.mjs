@@ -1,5 +1,5 @@
 // Scheduled owned-channel geographic campaign operator. No cold outreach, scraping or paid spend.
-const DESTINATION="https://mozandi1364-debug.github.io/pinkqueenplus-ads/";
+const DESTINATION="https://pinkqueenplus-ads-preview.pages.dev/#choose-role";
 const MARKETS=[
 {key:"hamburg-de",name:"Hamburg, Germany",country:"DE",language:"de",title:"Werbemöglichkeiten in Hamburg entdecken",body:"PinkQueenPlus Ads bringt Werbetreibende und Publisher zusammen. Entdecken Sie Werbemöglichkeiten nach Thema, Format und Region. Basis-Einträge sind kostenlos. Die Plattform befindet sich im Aufbau; Reichweite, Traffic, Verkäufe und Kampagnenergebnisse werden nicht garantiert."},
 {key:"north-germany",name:"Northern Germany",country:"DE",language:"de",title:"Publisher und Werbetreibende in Norddeutschland",body:"Entdecken Sie passende Werbemöglichkeiten in Norddeutschland. Publisher können Website, Kanal, Sprache und Themengebiet vorstellen. Werbetreibende können verfügbare Angebote prüfen. Basis-Einträge sind kostenlos; Ergebnisse werden nicht garantiert."},
@@ -9,15 +9,15 @@ const MARKETS=[
 {key:"global",name:"Worldwide",country:"GLOBAL",language:"en",title:"Discover advertising opportunities worldwide",body:"Explore a growing marketplace where publishers can present advertising opportunities and advertisers can discover relevant formats, topics and markets. Basic listings are free. The platform is at an early stage; no reach, traffic, sales or campaign outcomes are guaranteed."}
 ];
 const hash=s=>Array.from(new Uint8Array(new TextEncoder().encode(s))).map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40);
-export function campaignMarkets(){return MARKETS.map(x=>({...x}));}
+export function campaignMarkets(){return MARKETS.map(x=>({...x,cta_url:DESTINATION}));}
 export async function runCampaignOperator(env,limit=3){
  const day=new Date().toISOString().slice(0,10),results=[];
  for(const m of MARKETS.slice(0,Math.max(1,Math.min(6,limit)))){
-  const action=day+":owned-landing-v1",prior=await env.DB.prepare("SELECT run_id FROM pp_campaign_operator_runs WHERE geo_key=? AND action_key=?").bind(m.key,action).first();
+  const action=day+":owned-landing-v2",prior=await env.DB.prepare("SELECT run_id FROM pp_campaign_operator_runs WHERE geo_key=? AND action_key=?").bind(m.key,action).first();
   if(prior){results.push({geo:m.key,status:"already_executed"});continue;}
   const old=await env.DB.prepare("SELECT asset_id FROM pp_campaign_operator_assets WHERE geo_key=?").bind(m.key).first(),assetId=old?.asset_id||"geo-"+hash(m.key),slug="market-"+m.key;
   await env.DB.prepare("INSERT INTO pp_campaign_operator_assets(asset_id,slug,geo_key,country_code,language,title,description,body,cta_url,status) VALUES(?,?,?,?,?,?,?,?,?,'published') ON CONFLICT(geo_key) DO UPDATE SET title=excluded.title,description=excluded.description,body=excluded.body,cta_url=excluded.cta_url,status='published',updated_at=CURRENT_TIMESTAMP").bind(assetId,slug,m.key,m.country,m.language,m.title,m.body.slice(0,180),m.body,DESTINATION).run();
-  const result={assetSlug:slug,channel:"owned_worker_landing_page",publicPath:"/campaign/market/"+slug,language:m.language,country:m.country,externalContact:false,aiDrafting:"disabled_pending_model_quality_gate"};
+  const result={assetSlug:slug,channel:"owned_worker_landing_page",publicPath:"/campaign/market/"+slug,language:m.language,country:m.country,externalContact:false,aiDrafting:"private_drafts_enabled_human_review_required"};
   await env.DB.prepare("INSERT INTO pp_campaign_operator_runs(run_id,geo_key,action_key,status,result_json) VALUES(?,?,?,'completed',?)").bind("run-"+hash(m.key+action),m.key,action,JSON.stringify(result)).run();
   results.push({geo:m.key,status:"published_owned_asset",...result});
  }
