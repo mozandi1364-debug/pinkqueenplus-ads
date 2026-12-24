@@ -93,3 +93,10 @@ test("validates representative 70B private drafts across all six geographic mark
  const enDraft={language:"en",channel:"owned_website",hypothesis:"A clear marketplace description may help prospective users understand the platform",experiment:"New marketplace for advertisers and publishers to connect",success_signal:"Compare page views and referrers after the wording change; do not infer business outcomes",risk:"The wording may be less persuasive or may fail to clarify the roles"};
  assert.equal(validateCampaignDraft(JSON.stringify(enDraft),en).ok,true,JSON.stringify(validateCampaignDraft(JSON.stringify(enDraft),en)));
 });
+
+test("replaces a model-generated German improvement claim with a neutral hypothesis",()=>{
+ const value={language:["de"],channel:"owned_website",hypothesis:"Eine neue Wortwahl kann die Beschreibung des Marktplatzes verbessern",experiment:"Werbung und Medienangebote auf einem Marktplatz",success_signal:"Vergleichen Sie die Seitenaufrufe und Verweisquellen nach der Wortwahländerung",risk:"Die Wortwahl könnte weniger überzeugend sein oder die Rollen nicht klar erklären"};
+ const result=validateCampaignDraft(JSON.stringify(value),de);
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.equal(result.value.hypothesis,"Eine neue Überschrift kann die Rollen von Werbetreibenden und Publishern klarer erklären.");
+});
