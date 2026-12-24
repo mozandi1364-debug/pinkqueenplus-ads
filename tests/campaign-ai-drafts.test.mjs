@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {extractModelText,validateCampaignDraft,runCampaignAiDrafts} from "../campaigns/ai-drafts.mjs";
 const de={language:"de",name:"Hamburg"},en={language:"en",name:"Global"};
 const safe=(language,overrides={})=>JSON.stringify({language,channel:"owned_website",
- hypothesis:language==="de"?"Eine klarere Beschreibung kann die Orientierung auf der eigenen Website verbessern.":"A clearer description may improve orientation on our own website.",
+ hypothesis:language==="de"?"Eine klarere Beschreibung kann die Orientierung auf der eigenen Website verbessern.":"A neutral description may clarify orientation on our own website.",
  experiment:language==="de"?"Den Text der bestehenden Landingpage für interessierte Unternehmen und Publisher vereinfachen.":"Simplify the existing landing-page text for businesses and publishers who may be interested.",
  success_signal:language==="de"?"Erst nach Installation einer First-Party-Analytics-Messung kann die Wirkung bewertet werden.":"Impact can be assessed only after first-party analytics measurement is installed.",
  risk:language==="de"?"Ein längerer Text kann die Klarheit verringern.":"Longer copy may reduce clarity.",...overrides});
