@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFile, readdir, stat } from "node:fs/promises";
+import path from "node:path";
+
+const root = path.resolve("dist");
+const read = file => readFile(path.join(root, file), "utf8");
+for (const file of [
+  "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml",
+  "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html",
+  "admin/index.html", "admin/outreach.html", "admin/prospects.html", "admin/hive.html",
+  ".well-known/security.txt"
+]) {
+  assert.ok((await stat(path.join(root, file))).isFile(), "Missing Pages output file: " + file);
+}
+
+const index = await read("index.html");
+const worker = await read("sw.js");
+const manifest = JSON.parse(await read("manifest.webmanifest"));
+assert.ok(index.includes('navigator.serviceWorker.register("/sw.js",{scope:"/"})'), "Pages build must register the root-scope service worker.");
+assert.ok(worker.includes('const BASE="/";'), "Pages service worker must use root base path.");
+assert.equal(manifest.scope, "/", "Pages manifest scope must be root.");
+assert.equal(manifest.start_url, "/", "Pages manifest start_url must be root.");
+
+async function scan(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) { await scan(file); continue; }
+    if (!/\.(html|js|mjs|json|webmanifest|xml|txt|svg|css|md)$/i.test(entry.name)) continue;
+    const source = await readFile(file, "utf8");
+    assert.ok(!source.includes("/pinkqueenplus-ads/"), "GitHub Pages base path leaked into " + path.relative(root, file));
+    assert.ok(!source.includes("mozandi1364-debug.github.io"), "GitHub Pages canonical host leaked into " + path.relative(root, file));
+  }
+}
+await scan(root);
+console.log("CLOUDFLARE PAGES ROOT-PATH BUILD: PASS");
