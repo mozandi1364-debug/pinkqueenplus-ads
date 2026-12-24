@@ -479,6 +479,15 @@ export default {
           return response(request,{ok:false,status:"bridge_unreachable"},502);
         } finally { clearTimeout(timeout); }
       }
+      
+      if (path === "/api/hive/agents/report" && request.method === "GET") {
+        const registry = await env.DB.prepare("SELECT COUNT(*) AS registered,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN last_run IS NOT NULL THEN 1 ELSE 0 END) AS executed,SUM(CASE WHEN last_run IS NULL THEN 1 ELSE 0 END) AS neverRun,MAX(last_run) AS latestRun FROM pp_hive_ai_quality_agents").first();
+        const results = await env.DB.prepare("SELECT COALESCE(last_status,'not_run') AS resultStatus,COUNT(*) AS agents FROM pp_hive_ai_quality_agents GROUP BY COALESCE(last_status,'not_run') ORDER BY resultStatus").all();
+        const queue = await env.DB.prepare("SELECT status,COUNT(*) AS tasks FROM pp_hive_tasks WHERE agent_kind IN ('ai_quality_factor_scan','ai_quality_handoff_stage') GROUP BY status ORDER BY status").all();
+        const workflows = await env.DB.prepare("SELECT status,COUNT(*) AS workflows FROM pp_hive_workflow_runs GROUP BY status ORDER BY status").all();
+        const stages = await env.DB.prepare("SELECT stage_key,status,COUNT(*) AS tasks FROM pp_hive_workflow_tasks GROUP BY stage_key,status ORDER BY stage_key,status").all();
+        return response(request,{system:"PinkQueenPlus quality-agent operations",registry,results:results.results||[],queue:queue.results||[],workflows:workflows.results||[],stages:stages.results||[],executionModel:"Deterministic evidence-based micro-agents, not 1,000 separate LLM models. Seven-stage handoffs are enabled for a bounded 20-factor reliability pilot. No production code is modified automatically."});
+      }
       if (path === "/health" && request.method === "GET") {
         await env.DB.prepare("SELECT 1 AS connected").first();
         return response(request, { status: "ok", database: "connected" });
