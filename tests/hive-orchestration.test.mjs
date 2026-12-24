@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildQualityHandoff,readyWorkflowTasks,canCompleteWorkflowTask,advanceWorkflowTask,QUALITY_HANDOFF_STAGES} from "../hive/orchestration.mjs";
+import {buildQualityHandoff,readyWorkflowTasks,canCompleteWorkflowTask,advanceWorkflowTask,QUALITY_HANDOFF_STAGES,deriveStageAgentIds} from "../hive/orchestration.mjs";
 const makePlan=()=>buildQualityHandoff({workflowId:"wf:test:001",sourceAgentId:"ai-quality:reliability:api_health",scopeKey:"reliability",factorKey:"api_health",evidence:{checked:true,source:"test-fixture"}});
+test("assigns seven distinct factors that exist in the reliability registry",()=>{const ids=deriveStageAgentIds("reliability");assert.deepEqual(Object.values(ids).map(id=>id.split(":").at(-1)),["audit_trail","output_validation","error_handling","deployment_rollback","regression_testing","privacy_controls","observability"]);assert.equal(new Set(Object.values(ids)).size,7);});
 test("creates seven serial stages with one initially runnable task",()=>{const tasks=makePlan();assert.equal(tasks.length,7);assert.deepEqual(tasks.map(t=>t.stageKey),QUALITY_HANDOFF_STAGES);assert.equal(tasks.filter(t=>t.status==="queued").length,1);assert.equal(tasks[0].dependsOn.length,0);assert.equal(tasks[1].dependsOn[0],tasks[0].workflowTaskId);assert.equal(new Set(tasks.map(t=>t.assignedAgentId)).size,7);});
 test("does not release tasks before prerequisites complete",()=>{assert.deepEqual(readyWorkflowTasks(makePlan(),20).map(t=>t.stageKey),["evidence_review"]);});
 test("blocks completion before dependencies",()=>{const tasks=makePlan().map((t,i)=>i===1?{...t,status:"running"}:t);assert.equal(canCompleteWorkflowTask(tasks[1],tasks),false);assert.throws(()=>advanceWorkflowTask(tasks,tasks[1].workflowTaskId,{verdict:"ok"}),/DEPENDENCY_NOT_SATISFIED/);});
