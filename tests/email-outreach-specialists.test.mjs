@@ -55,3 +55,37 @@ test("eligible draft still requires human approval and never dispatches", () => 
   assert.equal(result.dispatch, "disabled_human_approval_required");
   assert.ok(result.draft.body.includes("Example Publisher"));
 });
+
+test("draft uses observed formal style and only approved source claims", () => {
+  const recent = new Date(Date.now() - 86400000).toISOString();
+  const result = runOutreachSpecialists({
+    businessName: "Formal Publisher",
+    email: "hello@example.com",
+    preferredLanguage: "en",
+    permissionBasis: "explicit_opt_in",
+    suppressionStatus: "clear",
+    industry: "publishing",
+    businessDescription: "Publisher of trade newsletters",
+    publicBusinessCopy: "Kind regards, contact our editorial office",
+    culturalBusinessNotes: [
+      { claim: "Unapproved claim must not appear", sourceUrl: "https://example.com/about", observedAt: recent, approvedForPersonalization: false },
+      { claim: "The business asks partners to use email for proposals", sourceUrl: "https://example.com/contact", observedAt: recent, approvedForPersonalization: true }
+    ],
+    senderIdentityVerified: true,
+    jurisdictionReview: "cleared"
+  });
+  assert.ok(result.draft.body.startsWith("Dear Formal Publisher team,"));
+  assert.ok(result.draft.body.includes("The business asks partners to use email for proposals"));
+  assert.equal(result.draft.body.includes("Unapproved claim must not appear"), false);
+});
+
+test("legitimate-interest basis remains blocked until jurisdiction review and evidence are recorded", () => {
+  const result = runOutreachSpecialists({
+    businessName: "Publisher Ltd", email: "hello@example.com", preferredLanguage: "en",
+    permissionBasis: "legitimate_interest_review_required", permissionEvidence: "documented balancing assessment",
+    suppressionStatus: "clear", industry: "publishing", senderIdentityVerified: true,
+    jurisdictionReview: "cleared"
+  });
+  assert.equal(result.quality.blockers.includes("permission_basis_not_cleared"), false);
+  assert.equal(result.quality.maySendAutomatically, false);
+});
