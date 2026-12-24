@@ -126,7 +126,7 @@ export function qualityGate(contact = {}, analysis = {}, draft = {}) {
   const suppression = clean(contact.suppressionStatus || contact.suppression_status || "clear");
   if (!["explicit_opt_in", "existing_relationship"].includes(permission)) blockers.push("permission_basis_not_cleared");
   if (suppression !== "clear") blockers.push("contact_suppressed");
-  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(clean(contact.email))) blockers.push("valid_email_required");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(contact.email))) blockers.push("valid_email_required");
   if (analysis.language?.status !== "ready") blockers.push("language_not_verified_or_unsupported");
   if (analysis.industry?.confidence === "unknown") blockers.push("business_relevance_unknown");
   if (draft.status !== "drafted" || !draft.body || !draft.subject) blockers.push("draft_unavailable");
