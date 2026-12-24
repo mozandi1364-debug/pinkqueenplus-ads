@@ -11,7 +11,7 @@ const evidenceItems = (items, now = Date.now()) => arr(items).filter(x => x && t
   const observedAt = clean(x.observedAt || x.observed_at);
   const timestamp = Date.parse(observedAt);
   const ageDays = Number.isFinite(timestamp) ? Math.floor((now - timestamp) / 86400000) : null;
-  return { claim: safe(x.claim), sourceUrl, observedAt, validSource: validHttpUrl(sourceUrl), fresh: ageDays !== null && ageDays >= 0 && ageDays <= 180, ageDays };
+  return { claim: safe(x.claim), sourceUrl, observedAt, validSource: validHttpUrl(sourceUrl), fresh: ageDays !== null && ageDays >= 0 && ageDays <= 180, approvedForPersonalization: x.approvedForPersonalization === true || x.approved_for_personalization === true, ageDays };
 }).filter(x => x.claim);
 
 function detectScript(text) {
@@ -111,7 +111,7 @@ export function copywriterAgent(contact = {}, analysis = {}) {
     ...(analysis.localMarket?.facts || []).map(x => x.claim),
     ...(analysis.culture?.communicationGuidance || [])
   ];
-  const relevantClaim = verifiedClaims.find(x => x.length <= 180) || "";
+  const relevantClaim = [...(analysis.localMarket?.facts || []), ...(analysis.culture?.evidence || [])].find(x => x.approvedForPersonalization && x.claim.length <= 180)?.claim || "";
   const style = analysis.communication?.personalizationAllowed ? analysis.communication.style : "concise_professional_neutral";
   const subject = language === "fa" ? "معرفی PinkQueenPlus Ads و فرصت‌های تبلیغاتی" : "Introducing PinkQueenPlus Ads";
   const body = language === "fa"
@@ -124,7 +124,10 @@ export function qualityGate(contact = {}, analysis = {}, draft = {}) {
   const blockers = [];
   const permission = clean(contact.permissionBasis || contact.permission_basis || "unknown");
   const suppression = clean(contact.suppressionStatus || contact.suppression_status || "clear");
-  if (!["explicit_opt_in", "existing_relationship"].includes(permission)) blockers.push("permission_basis_not_cleared");
+  const jurisdiction = clean(contact.jurisdictionReview || contact.jurisdiction_review);
+  const permissionEvidence = clean(contact.permissionEvidence || contact.permission_evidence);
+  const permissionCleared = ["explicit_opt_in", "existing_relationship"].includes(permission) || (permission === "legitimate_interest_review_required" && jurisdiction === "cleared" && permissionEvidence.length >= 12);
+  if (!permissionCleared) blockers.push("permission_basis_not_cleared");
   if (suppression !== "clear") blockers.push("contact_suppressed");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(contact.email))) blockers.push("valid_email_required");
   if (analysis.language?.status !== "ready") blockers.push("language_not_verified_or_unsupported");
