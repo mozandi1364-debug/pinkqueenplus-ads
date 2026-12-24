@@ -1,24 +1,57 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runOutreachSpecialists, languageAgent, qualityGate } from "../outreach/email-specialists.mjs";
+import { runOutreachSpecialists, languageAgent, cultureContextAgent, localMarketAgent, communicationStyleAgent } from "../outreach/email-specialists.mjs";
 
-test("explicit Persian preference selects Persian without guessing from name", () => {
-  assert.equal(languageAgent({ businessName: "Example", preferredLanguage: "fa" }).language, "fa");
-  assert.equal(languageAgent({ businessName: "علی" }).needsHumanReview, true);
+test("language selection uses explicit preference first and never a person's name", () => {
+  assert.equal(languageAgent({ preferredLanguage: "fa" }).language, "fa");
+  assert.equal(languageAgent({ businessName: "علی رضایی" }).status, "needs_review");
+  assert.equal(languageAgent({ preferredLanguage: "de" }).status, "unsupported");
 });
 
-test("unknown permission and suppressed contacts cannot pass quality gate", () => {
-  const result = runOutreachSpecialists({ businessName: "Example", email: "hello@example.com", preferredLanguage: "en", permissionBasis: "unknown", suppressionStatus: "opted_out", industry: "publishing", verifiedBusinessContext: ["English site"] });
-  assert.notEqual(result.quality.status, "passed_to_human_approval_only");
+test("language can use verified website text script when no preference exists", () => {
+  assert.equal(languageAgent({ verifiedWebsiteText: "این یک متن فارسی برای معرفی کسب و کار است" }).language, "fa");
+  assert.equal(languageAgent({ verifiedWebsiteText: "This is a verified English business description and contact page" }).language, "en");
+});
+
+test("cultural and market agents require sourced, recent evidence and never infer from country", () => {
+  const now = Date.now();
+  const recent = new Date(now - 3 * 86400000).toISOString();
+  const culture = cultureContextAgent({ countryCode: "NL", culturalBusinessNotes: [{ claim: "Company requests formal written proposals", sourceUrl: "https://example.com/about", observedAt: recent }] });
+  assert.equal(culture.communicationGuidance.length, 1);
+  assert.equal(culture.status, "evidence_found_review_required");
+  assert.equal(culture.rule.includes("Never infer culture"), true);
+  const market = localMarketAgent({ countryCode: "NL" });
+  assert.equal(market.status, "insufficient_evidence");
+});
+
+test("communication style only uses visible business copy and stays neutral when ambiguous", () => {
+  assert.equal(communicationStyleAgent({ publicBusinessCopy: "Kind regards, contact our team" }).style, "formal_professional");
+  assert.equal(communicationStyleAgent({}).personalizationAllowed, false);
+});
+
+test("unknown permission and opted-out contact are blocked", () => {
+  const result = runOutreachSpecialists({ businessName: "Example", email: "hello@example.com", preferredLanguage: "en", permissionBasis: "unknown", suppressionStatus: "opted_out", industry: "publishing", businessDescription: "Publisher", senderIdentityVerified: true, jurisdictionReview: "cleared" });
   assert.ok(result.quality.blockers.includes("permission_basis_not_cleared"));
   assert.ok(result.quality.blockers.includes("contact_suppressed"));
   assert.equal(result.quality.maySendAutomatically, false);
 });
 
-test("approved evidence can only reach human approval, never automatic dispatch", () => {
-  const result = runOutreachSpecialists({ businessName: "Example Ltd", email: "hello@example.com", preferredLanguage: "en", permissionBasis: "explicit_opt_in", suppressionStatus: "clear", industry: "publishing", businessDescription: "Publisher", verifiedBusinessContext: ["Business states it prefers formal contact"], verifiedLocalMarketFacts: ["Fact supplied with source URL"], publicBusinessCopy: "Kind regards" });
+test("eligible draft still requires human approval and never dispatches", () => {
+  const result = runOutreachSpecialists({
+    businessName: "Example Publisher",
+    email: "hello@example.com",
+    preferredLanguage: "en",
+    permissionBasis: "explicit_opt_in",
+    suppressionStatus: "clear",
+    industry: "publishing",
+    businessDescription: "Publisher of industry newsletters",
+    senderIdentityVerified: true,
+    jurisdictionReview: "cleared",
+    marketplaceUrl: "https://example.com/marketplace"
+  });
   assert.equal(result.draft.status, "drafted");
-  assert.equal(result.quality.status, "passed_to_human_approval_only");
-  assert.equal(result.dispatch, "disabled_human_approval_required");
+  assert.equal(result.quality.status, "eligible_for_human_approval");
   assert.equal(result.quality.maySendAutomatically, false);
+  assert.equal(result.dispatch, "disabled_human_approval_required");
+  assert.ok(result.draft.body.includes("Example Publisher"));
 });
