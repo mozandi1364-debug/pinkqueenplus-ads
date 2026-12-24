@@ -6,7 +6,7 @@ const root = path.resolve("dist");
 const read = file => readFile(path.join(root, file), "utf8");
 for (const file of [
   "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml", "_worker.js", "_headers",
-  "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html",
+  "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html", "matching/index.html",
   "admin/index.html", "admin/outreach.html", "admin/prospects.html", "admin/hive.html",
   ".well-known/security.txt"
 ]) {
