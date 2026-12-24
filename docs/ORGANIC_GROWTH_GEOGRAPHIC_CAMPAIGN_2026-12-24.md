@@ -93,7 +93,7 @@ Record counts and rates by date, channel, geography, language, and role. Use UTM
 |---|---|---|---|
 | Organic reach | Unique accounts reached | Social platform insights | Report platform-reported reach, not estimated market reach |
 | Engagement rate | (likes + comments + saves + shares) / reach | Social insights | Separate paid and organic if paid media is ever enabled |
-| Qualified visits | Sessions that view a role/listing page or complete a meaningful action | Web analytics | Do not call all page loads qualified |
+| Qualified visits | Unique sessions with at least one intentional marketplace action: open a role-specific flow, browse/filter approved listings, open a listing detail, or start a listing submission | Web analytics + application events | Exclude bots, internal tests and passive page loads |
 | Outbound CTR | Website link taps / profile or post reach, where both are available | Social insights | Use the same time window and denominator |
 | Registration completion | Completed registrations / registration starts | Application events | Break down advertiser, publisher and both |
 | Publisher activation | Publishers with at least one approved listing / completed publisher registrations | D1 listing and user records | Pending/rejected listings are not activated |
@@ -124,7 +124,7 @@ Suggested daily budget ceiling, only after each task passes quality checks:
 - 10%: SEO/FAQ/content brief generation
 - 10%: KPI interpretation and experiment summaries
 
-Stop a model's workstream if it fabricates metrics, suggests paid services, recommends unsolicited outreach, confuses publisher/advertiser roles, or fails structured-output validation. Every public claim and campaign action must pass deterministic checks and human approval. Model outputs are drafts, not evidence.
+Stop a model's workstream if it fabricates metrics, suggests paid services, recommends unsolicited outreach, confuses publisher/advertiser roles, or fails structured-output validation. Every public claim and campaign action must pass deterministic checks and human approval. Model outputs are drafts, not evidence. Current live tests found that Granite produced valid JSON but misclassified core advertising-policy examples; Llama 4 Scout produced fluent drafts but inserted unsupported wording and made inaccurate suggestions in broader plans. Neither model is approved for autonomous campaign decisions or publication. About 208 Neurons have been used in this campaign and quality benchmark so far. The remaining daily allowance is not to be burned blindly: use it only for tasks that pass acceptance tests, and stop early when a model repeatedly fails.
 
 ## 8. Legal, privacy and reputation controls
 
@@ -142,6 +142,8 @@ Stop a model's workstream if it fabricates metrics, suggests paid services, reco
 - Current profile snapshot: 57 followers, 14 total media items.
 - The connected profile's website field currently points to `https://t.me/pinkqueenplus`.
 - The free Instagram connector returned no owned media rows for the last 30 days; this is a connector result, not proof that the account has never posted.
+- The profile website field currently points to Telegram rather than the marketplace, so the first conversion improvement is to make the marketplace link easy to find (subject to account-owner approval).
+- The Cloudflare Pages project currently has no Web Analytics tag/token configured; campaign KPIs requiring site sessions and attribution cannot be measured reliably until analytics/event instrumentation is enabled.
 - No paid promotion was detected or initiated by this work.
 - No Instagram post, Story, comment, DM, email, Telegram post, or community post was published by this plan.
 - The production Worker and production D1 were not modified.
