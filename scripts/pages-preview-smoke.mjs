@@ -77,6 +77,9 @@ check("root_manifest", manifest.response.status === 200 && manifestBody?.start_u
   status: manifest.response.status, startUrl: manifestBody?.start_url, scope: manifestBody?.scope
 });
 
+const matchingPage = await request("/matching/");
+check("matching_page", matchingPage.response.status === 200 && matchingPage.text.includes("Find publisher opportunities"), { status: matchingPage.response.status, headingPresent: matchingPage.text.includes("Find publisher opportunities") });
+
 const sitemap = await request("/sitemap.xml");
 check("pages_sitemap", sitemap.response.status === 200 &&
   sitemap.text.includes("pinkqueenplus-ads-preview.pages.dev") &&
