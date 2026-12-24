@@ -16,7 +16,12 @@ on:
       - email-outreach-specialists
     paths:
       - "outreach/**"
+      - "worker.js"
+      - "migrations/*email_outreach*"
+      - "admin/outreach.html"
+      - "admin/index.html"
       - "tests/email-outreach-specialists.test.mjs"
+      - "tests/check-outreach-ui.test.mjs"
       - ".github/workflows/email-outreach-tests.yml"
 
 permissions:
