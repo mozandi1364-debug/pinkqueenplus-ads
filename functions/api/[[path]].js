@@ -80,6 +80,8 @@ export async function onRequest({ request }) {
     if (data && typeof data.token === "string" && /^[a-f0-9]{64}$/i.test(data.token)) {
       responseHeaders.append("Set-Cookie", COOKIE_NAME + "=" + data.token + "; Max-Age=" + SESSION_MAX_AGE + "; Path=/; Secure; HttpOnly; SameSite=Lax");
       delete data.token;
+      responseHeaders.delete("Content-Length");
+      responseHeaders.delete("Content-Encoding");
       return new Response(JSON.stringify(data), { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
     }
     return new Response(JSON.stringify(data ?? { error: "Invalid authentication response." }), {
