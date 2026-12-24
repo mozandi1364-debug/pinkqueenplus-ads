@@ -786,7 +786,7 @@ export default {
         } catch (error) {
           const detail = String(error?.message || error || "unknown admin guard error").slice(0,240);
           console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
-          return response(request, { error: "ADMIN_GUARD_FAILED", detail }, 503);
+          return response(request, { error: "ADMIN_GUARD_FAILED" }, 503);
         }
         if (path === "/api/admin/gmail-test" && request.method === "POST") {
           if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) {
@@ -1186,7 +1186,7 @@ export default {
             } catch (error) {
               const detail = String(error?.message || error || "unknown D1 evidence batch error").slice(0,240);
               console.error("QUALITY_EVIDENCE_BATCH_FAILED", JSON.stringify({ detail, batchStart:i, batchSize:Math.min(80,statements.length-i), factors:[...seen] }));
-              return response(request,{error:"QUALITY_EVIDENCE_BATCH_FAILED",detail,batchStart:i},500);
+              return response(request,{error:"QUALITY_EVIDENCE_BATCH_FAILED",batchStart:i},500);
             }
           }
         }
@@ -1194,7 +1194,7 @@ export default {
         } catch (error) {
           const detail = String(error?.message || error || "unknown quality evidence handler error").slice(0,240);
           console.error("QUALITY_EVIDENCE_HANDLER_FAILED", JSON.stringify({ detail }));
-          return response(request,{error:"QUALITY_EVIDENCE_HANDLER_FAILED",detail},500);
+          return response(request,{error:"QUALITY_EVIDENCE_HANDLER_FAILED"},500);
         }
       }
       
@@ -1311,7 +1311,7 @@ if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
           } catch (error) {
             const detail = String(error?.message || error || "unknown D1 batch error").slice(0,240);
             console.error("GEO_IMPORT_BATCH_FAILED", JSON.stringify({ detail, statementCount: statements.length, inputUnits: body.units.length, insertedBeforeBatch: inserted, skippedParent, skippedInvalid }));
-            return response(request,{error:"GEO_IMPORT_BATCH_FAILED",detail},500);
+            return response(request,{error:"GEO_IMPORT_BATCH_FAILED"},500);
           }
           for (let i=0;i<results.length;i++) {
             if (results[i]?.meta?.changes) {
@@ -1324,7 +1324,7 @@ if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
         } catch (error) {
           const detail = String(error?.message || error || "unknown geography handler error").slice(0,240);
           console.error("GEO_IMPORT_HANDLER_FAILED", JSON.stringify({ detail }));
-          return response(request,{error:"GEO_IMPORT_HANDLER_FAILED",detail},500);
+          return response(request,{error:"GEO_IMPORT_HANDLER_FAILED"},500);
         }
       }
       return response(request, { service: "PinkQueenPlus Ads API", status: "running" }, 404);
