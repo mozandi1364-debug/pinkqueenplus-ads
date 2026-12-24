@@ -845,7 +845,7 @@ export default {
         }
         return response(request, { success: true, contactId: contact.contact_id, draftId, analysis: result.analysis, quality: result.quality, dispatch: "disabled_human_approval_required", note: "Draft saved for human review only; Gmail bridge was not called." });
       }
-      const outreachDraftMatch = path.match(/^\/api\/admin\/outreach\/drafts\/([A-Za-z0-9_-]+)$/);
+      const outreachDraftMatch = path.match(/^\/api\/admin\/outreach\/drafts\/([A-Za-z0-9_-]+)(\/send)?$/);
       if (outreachDraftMatch && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const draft = await env.DB.prepare("SELECT d.draft_id,d.contact_id,d.language,d.subject,d.body,d.personalization_evidence_json,d.quality_status,d.human_approval_status,d.send_status,d.created_at,c.business_name,c.email,c.permission_basis,c.suppression_status FROM pp_outreach_drafts d JOIN pp_outreach_contacts c ON c.contact_id=d.contact_id WHERE d.draft_id=?").bind(outreachDraftMatch[1]).first();
