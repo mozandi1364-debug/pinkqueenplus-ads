@@ -1,3 +1,4 @@
+import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -773,6 +774,105 @@ export default {
         }
       }
 
+      if (path === "/api/admin/outreach/contacts" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const rows = await env.DB.prepare("SELECT contact_id,business_name,email,country_code,preferred_language,industry,permission_basis,suppression_status,created_at FROM pp_outreach_contacts ORDER BY created_at DESC LIMIT 50").all();
+        return response(request, { contacts: rows.results || [] });
+      }
+      if (path === "/api/admin/outreach/contacts" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!Array.isArray(body.contacts) || body.contacts.length < 1 || body.contacts.length > 25) return response(request, { error: "Provide 1 to 25 business contacts." }, 400);
+        const allowedSources = new Set(["user_supplied","inbound","public_business_contact"]);
+        const allowedPermissions = new Set(["explicit_opt_in","existing_relationship","legitimate_interest_review_required","unknown"]);
+        const statements = [];
+        const seen = new Set();
+        const rejected = [];
+        const acceptedContacts = [];
+        for (let i = 0; i < body.contacts.length; i++) {
+          const item = body.contacts[i] || {};
+          const businessName = typeof item.businessName === "string" ? item.businessName.trim().slice(0,180) : "";
+          const email = typeof item.email === "string" ? item.email.trim().toLowerCase() : "";
+          const sourceType = allowedSources.has(item.sourceType) ? item.sourceType : "user_supplied";
+          const permissionBasis = allowedPermissions.has(item.permissionBasis) ? item.permissionBasis : "unknown";
+          const context = item.context && typeof item.context === "object" && !Array.isArray(item.context) ? item.context : {};
+          if (!businessName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || seen.has(email) || JSON.stringify(context).length > 8000) { rejected.push({ index: i, reason: "invalid_or_duplicate_contact_or_context_too_large" }); continue; }
+          seen.add(email);
+          const existing = await env.DB.prepare("SELECT contact_id FROM pp_outreach_contacts WHERE email=?").bind(email).first();
+          if (existing) { rejected.push({ index: i, reason: "contact_already_exists", contactId: existing.contact_id }); continue; }
+          const website = typeof context.website === "string" ? context.website.trim().slice(0,500) : "";
+          let websiteHost = null;
+          try { const parsed = new URL(website); if (["https:","http:"].includes(parsed.protocol)) websiteHost = parsed.hostname.toLowerCase(); } catch {}
+          const suppression = await env.DB.prepare("SELECT reason FROM pp_outreach_suppressions WHERE email_hash=?").bind(await H(email)).first();
+          const suppressionStatus = !suppression ? "clear" : suppression.reason === "opt_out" ? "opted_out" : suppression.reason === "bounce" ? "bounced" : suppression.reason === "complaint" ? "complaint" : "blocked";
+          const contactId = "outreach-" + R(16);
+          statements.push(env.DB.prepare("INSERT INTO pp_outreach_contacts(contact_id,business_name,email,website_host,country_code,region,city,preferred_language,industry,business_context_json,source_type,permission_basis,permission_evidence,suppression_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(contactId,businessName,email,websiteHost,typeof item.countryCode === "string" ? item.countryCode.toUpperCase().slice(0,2) : null,typeof item.region === "string" ? item.region.slice(0,120) : null,typeof item.city === "string" ? item.city.slice(0,120) : null,typeof item.preferredLanguage === "string" ? item.preferredLanguage.slice(0,20) : null,typeof item.industry === "string" ? item.industry.slice(0,120) : null,JSON.stringify(context),sourceType,permissionBasis,typeof item.permissionEvidence === "string" ? item.permissionEvidence.slice(0,1000) : null,suppressionStatus));
+          acceptedContacts.push({ contactId, businessName, email, suppressionStatus });
+        }
+        if (statements.length) await env.DB.batch(statements);
+        return response(request, { success: true, submitted: body.contacts.length, processed: statements.length, acceptedContacts, rejected, note: "Contacts are stored for review only. No emails are sent." });
+      }
+      if (path === "/api/admin/outreach/suppress" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        const reason = body.reason;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["opt_out","bounce","complaint","manual_block"].includes(reason)) return response(request, { error: "Valid email and suppression reason required." }, 400);
+        await env.DB.prepare("INSERT INTO pp_outreach_suppressions(email_hash,reason) VALUES(?,?) ON CONFLICT(email_hash) DO UPDATE SET reason=excluded.reason,created_at=CURRENT_TIMESTAMP").bind(await H(email),reason).run();
+        await env.DB.prepare("UPDATE pp_outreach_contacts SET suppression_status=?,updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(reason === "opt_out" ? "opted_out" : reason === "bounce" ? "bounced" : reason === "complaint" ? "complaint" : "blocked",email).run();
+        return response(request, { success: true, email, reason, note: "Contact is suppressed. No email was sent." });
+      }
+      if (path === "/api/admin/outreach/prepare" && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!validText(body.contactId, 120)) return response(request, { error: "A valid contactId is required." }, 400);
+        const contact = await env.DB.prepare("SELECT * FROM pp_outreach_contacts WHERE contact_id=?").bind(body.contactId.trim()).first();
+        if (!contact) return response(request, { error: "Outreach contact not found." }, 404);
+        let context = {};
+        try { context = JSON.parse(contact.business_context_json || "{}"); } catch { return response(request, { error: "Stored business context is invalid." }, 500); }
+        const suppressed = await env.DB.prepare("SELECT reason FROM pp_outreach_suppressions WHERE email_hash=?").bind(await H(contact.email.toLowerCase())).first();
+        const suppressionStatus = suppressed ? suppressed.reason === "opt_out" ? "opted_out" : suppressed.reason === "bounce" ? "bounced" : suppressed.reason === "complaint" ? "complaint" : "blocked" : contact.suppression_status;
+        const result = runOutreachSpecialists({ ...context, businessName: contact.business_name, email: contact.email, industry: contact.industry, countryCode: contact.country_code, region: contact.region, city: contact.city, preferredLanguage: contact.preferred_language, permissionBasis: contact.permission_basis, permissionEvidence: contact.permission_evidence, suppressionStatus });
+        const agents = [
+          ["language",result.analysis.language],["culture_context",result.analysis.culture],["local_market",result.analysis.localMarket],["industry_role",result.analysis.industry],["communication_style",result.analysis.communication],["ethical_persuasion",result.analysis.persuasion],["copywriter",result.draft],["quality_gate",result.quality]
+        ];
+        const statements = agents.map(([kind,value]) => env.DB.prepare("INSERT INTO pp_outreach_analyses(analysis_id,contact_id,agent_kind,status,evidence_json,result_json,completed_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)").bind("analysis-" + R(16),contact.contact_id,kind,kind === "quality_gate" && result.quality.blockers.length ? "blocked" : kind === "copywriter" && result.draft.status !== "drafted" ? "blocked" : kind === "language" && result.analysis.language.status !== "ready" ? "blocked" : "done",JSON.stringify({ source: "contact_record_and_business_context" }),JSON.stringify(value)));
+        await env.DB.batch(statements);
+        let draftId = null;
+        if (result.draft.status === "drafted") {
+          draftId = "draft-" + R(16);
+          await env.DB.prepare("INSERT INTO pp_outreach_drafts(draft_id,contact_id,language,subject,body,personalization_evidence_json,quality_status) VALUES(?,?,?,?,?,?,?)").bind(draftId,contact.contact_id,result.draft.language,result.draft.subject,result.draft.body,JSON.stringify({ claimsUsed: result.draft.claimsUsed, evidenceUsed: result.draft.evidenceUsed, style: result.draft.style }),result.quality.blockers.length ? "needs_human_review" : "passed").run();
+        }
+        return response(request, { success: true, contactId: contact.contact_id, draftId, analysis: result.analysis, quality: result.quality, dispatch: "disabled_human_approval_required", note: "Draft saved for human review only; Gmail bridge was not called." });
+      }
+      const outreachDraftMatch = path.match(/^\/api\/admin\/outreach\/drafts\/([A-Za-z0-9_-]+)$/);
+      if (outreachDraftMatch && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const draft = await env.DB.prepare("SELECT d.draft_id,d.contact_id,d.language,d.subject,d.body,d.personalization_evidence_json,d.quality_status,d.human_approval_status,d.send_status,d.created_at,c.business_name,c.email,c.permission_basis,c.suppression_status FROM pp_outreach_drafts d JOIN pp_outreach_contacts c ON c.contact_id=d.contact_id WHERE d.draft_id=?").bind(outreachDraftMatch[1]).first();
+        if (!draft) return response(request, { error: "Draft not found." }, 404);
+        return response(request, { draft, automaticSending: false });
+      }
+      if (outreachDraftMatch && request.method === "POST") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const body = await jsonBody(request);
+        if (!["approved","rejected"].includes(body.decision)) return response(request, { error: "decision must be approved or rejected." }, 400);
+        const draft = await env.DB.prepare("SELECT d.draft_id,d.contact_id,d.quality_status,d.human_approval_status,c.email,c.suppression_status FROM pp_outreach_drafts d JOIN pp_outreach_contacts c ON c.contact_id=d.contact_id WHERE d.draft_id=?").bind(outreachDraftMatch[1]).first();
+        if (!draft) return response(request, { error: "Draft not found." }, 404);
+        if (body.decision === "approved") {
+          if (draft.quality_status !== "passed" || draft.suppression_status !== "clear") return response(request, { error: "Draft is not eligible for approval; quality or suppression gate is not clear." }, 409);
+          const suppressed = await env.DB.prepare("SELECT reason FROM pp_outreach_suppressions WHERE email_hash=?").bind(await H(draft.email.toLowerCase())).first();
+          if (suppressed) return response(request, { error: "Contact is suppressed and cannot be approved." }, 409);
+        }
+        await env.DB.prepare("UPDATE pp_outreach_drafts SET human_approval_status=?,approved_at=CASE WHEN ?='approved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE draft_id=? AND send_status='not_sent'").bind(body.decision,body.decision,draft.draft_id).run();
+        return response(request, { success: true, draftId: draft.draft_id, humanApprovalStatus: body.decision, sendStatus: "not_sent", note: "Approval records review only. No email was sent." });
+      }
+      if (path === "/api/admin/outreach/status" && request.method === "GET") {
+        if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
+        const contacts = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN suppression_status<>'clear' THEN 1 ELSE 0 END) AS suppressed FROM pp_outreach_contacts").first();
+        const drafts = await env.DB.prepare("SELECT quality_status,human_approval_status,send_status,COUNT(*) AS count FROM pp_outreach_drafts GROUP BY quality_status,human_approval_status,send_status").all();
+        const recent = await env.DB.prepare("SELECT draft_id,contact_id,language,quality_status,human_approval_status,send_status,created_at FROM pp_outreach_drafts ORDER BY created_at DESC LIMIT 20").all();
+        return response(request, { system: "PinkQueenPlus Email Outreach Specialists", contacts: contacts || { total: 0, suppressed: 0 }, draftStatuses: drafts.results || [], recentDrafts: recent.results || [], automaticSending: false });
+      }
       if (path === "/api/admin/hive/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const counts = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_tasks GROUP BY status").all();
