@@ -493,7 +493,7 @@ export default {
     catch (error) { console.error("hive batch failed"); }
     try { await runCampaignOperator(env, 6); }
     catch (error) { console.error("geographic campaign operator failed:", String(error?.message || error).slice(0,160)); }
-    try { await runCampaignAiDrafts(env, 1); }
+    try { await runCampaignAiDrafts(env, 6); }
     catch (error) { console.error("campaign AI drafting failed:", String(error?.message || error).slice(0,160)); }
   },
   async fetch(request, env) {
