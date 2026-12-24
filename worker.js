@@ -231,7 +231,7 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
 }
 
 
-const QUALITY_HANDOFF_STAGE_FACTORS = Object.freeze({evidence_review:"audit_trail",independent_verification:"output_validation",root_cause:"error_handling",remediation_proposal:"architecture",test_design:"regression_testing",independent_review:"ai_governance",report:"analytics"});
+const QUALITY_HANDOFF_STAGE_FACTORS = Object.freeze({evidence_review:"audit_trail",independent_verification:"output_validation",root_cause:"error_handling",remediation_proposal:"deployment_rollback",test_design:"regression_testing",independent_review:"privacy_controls",report:"observability"});
 const QUALITY_HANDOFF_PILOT_FACTORS = new Set(["api_health","database_connectivity","task_queue_health","retry_policy","error_handling","observability","rate_limits","authentication_sessions","authorization_boundaries","input_validation","output_validation","latency","throughput","caching","asset_optimization","regression_testing","cost_controls","backup_recovery","deployment_rollback","audit_trail"]);
 const QUALITY_HANDOFF_STAGES = Object.keys(QUALITY_HANDOFF_STAGE_FACTORS);
 const QUALITY_HANDOFF_TEST_PLANS = Object.freeze({
