@@ -1,0 +1,33 @@
+name: Global prospecting tests
+
+on:
+  pull_request:
+    paths:
+      - "outreach/prospecting.mjs"
+      - "tests/global-prospecting.test.mjs"
+      - "docs/GLOBAL_PROSPECTING.md"
+      - ".github/workflows/global-prospecting-tests.yml"
+  push:
+    branches:
+      - global-prospecting-foundation
+    paths:
+      - "outreach/prospecting.mjs"
+      - "tests/global-prospecting.test.mjs"
+      - "docs/GLOBAL_PROSPECTING.md"
+      - ".github/workflows/global-prospecting-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  prospecting-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check prospecting module syntax
+        run: node --check outreach/prospecting.mjs
+      - name: Run prospecting and existing email specialist tests
+        run: node --test tests/global-prospecting.test.mjs tests/email-outreach-specialists.test.mjs
