@@ -15,7 +15,7 @@ for (const required of [
   'delete data.token;'
 ]) assert.ok(proxy.includes(required), "Missing Pages proxy safeguard: " + required);
 
-assert.ok(worker.includes('WHERE s.token_hash=? AND s.expires_at>datetime(\'now\') AND u.status=\'active\''), "Worker must validate hashed, unexpired sessions for active accounts.");
+assert.ok(worker.includes('WHERE s.token_hash=? AND julianday(s.expires_at)>julianday(\'now\') AND u.status=\'active\' AND u.email_verified_at IS NOT NULL'), "Worker must validate hashed, unexpired sessions for active, email-verified accounts.");
 
 const clientFiles = [
   "index.html",
