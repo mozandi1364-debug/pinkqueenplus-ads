@@ -1,38 +1,44 @@
 # Email Outreach Specialist Agents
 
 ## Purpose
-Create respectful, evidence-led business outreach for PinkQueenPlus Ads. This is a review-first preparation system, not an autonomous bulk-mailer.
+Prepare relevant, respectful, evidence-backed business email drafts. The current implementation is deterministic and review-first; it does not claim to be an autonomous LLM team and does not send email.
 
 ## Seven bounded specialists
-1. **Language agent** — select language from an explicit preference or reliable business/site signal; otherwise ask for review. It does not infer language from a person's name.
-2. **Culture/context agent** — check locally appropriate business etiquette using documented, non-sensitive public context. Never stereotype a country or infer religion, ethnicity, politics, health, income or personality.
-3. **Local-market agent** — summarize only evidenced public market context relevant to the business's location; attach source and date. No unsupported claims about local demand.
-4. **Industry/role agent** — identify the business's stated industry, audience and likely advertising fit from supplied/public business descriptions.
-5. **Communication-style agent** — choose concise/formal/direct/warm style from observable business communication (e.g. the business's own website), not psychological profiling of a person.
-6. **Copywriter agent** — draft a short, truthful, localized invitation explaining the free marketplace and a relevant reason for contact. No fake familiarity, fabricated metrics, urgency tricks or guaranteed outcomes.
-7. **Quality/compliance gate** — validate factual support, language consistency, personalization evidence, sender identity, contact permission, suppression/opt-out status and applicable jurisdiction review. Block uncertain cases.
+1. **Language** — prefer an explicit business language setting, then a site locale, then a script signal from verified website text. Currently only English and Persian are supported. Other or ambiguous languages stop for human translation/review. Never infer language from a person's name or nationality.
+2. **Culture and business context** — accept only business-specific notes with a valid source URL and observation date within 180 days. Country alone is never treated as cultural evidence. A human must review contextual claims.
+3. **Local market** — accept only dated, sourced facts (valid HTTP(S) URL; no older than 180 days). If no evidence exists, make no local demand, market-size or trend claim.
+4. **Industry and role** — preserve declared industry separately from low-confidence keyword suggestions. Candidate tags are not presented as verified facts. Category fit remains unknown unless there is evidence.
+5. **Communication style** — inspect only observable public business copy for a small set of explicit formal/warm/direct signals. Ambiguous or absent samples use a neutral professional style. No personality or psychological profiling.
+6. **Copywriter** — produce an English or Persian draft from verified inputs, avoid unsupported claims and fabricated familiarity, and include only a valid supplied marketplace URL. No guaranteed traffic, sales or results.
+7. **Quality/compliance gate** — block if permission basis, suppression status, address syntax, supported language, business relevance, sender identity or jurisdiction review is incomplete. Passing only makes a draft eligible for a human to review; it never sends.
+
+## Precision and confidence rules
+- Every sourced contextual claim retains its source URL and observation date.
+- Evidence older than 180 days, undated evidence and invalid URLs are excluded from personalization.
+- Inferred industry tags are explicitly low-confidence suggestions.
+- Missing evidence produces a neutral message or a review blocker, never an invented fact.
+- Do not infer religion, ethnicity, politics, health, income, personality or other sensitive traits.
+- The current rules are deterministic heuristics. They are a safe first implementation, not a substitute for human language/local-market review or future validated model evaluations.
 
 ## Orchestration and cost controls
-- Each specialist is a small, independent task with a strict input/output contract.
-- Run only agents relevant to the available evidence; reuse cached analyses until source data changes.
-- Use deterministic checks first. Any later model inference must be bounded, logged, and must not invent facts.
-- Batch work with explicit per-run ceilings, retry limits and idempotency keys.
-- Store evidence references and timestamps, not speculative personal profiles.
+- Each specialist is a small pure function with a bounded input/output contract.
+- No network calls, scraping, paid AI inference or background loops are performed by this module.
+- Future model-backed analysis must be separately budgeted, evidence-grounded, logged, cached by source version and tested against a human-labelled evaluation set before activation.
 
 ## Contact and sending safeguards
-- Accept contacts from user-supplied lists, inbound enquiries, or reviewed public business contact sources; do not scrape or harvest personal addresses.
-- A public email address is not, by itself, proof of permission to send marketing. Require a recorded permission basis and jurisdiction review before any send eligibility decision.
-- Respect opt-outs, bounces and complaints globally; suppress before drafting and again immediately before sending.
+- Accept contacts from user-supplied lists, inbound enquiries, or reviewed business-contact sources; do not scrape/harvest personal addresses.
+- A public email address alone is not proof of permission to send marketing. Require a recorded permission basis and jurisdiction review before any send eligibility decision.
+- Respect opt-outs, bounces and complaints; suppress before drafting and again before any future send.
 - Initial release creates analyses and drafts only. It never sends mail automatically.
-- Human approval is required for every outbound message until a separately reviewed policy and explicit owner authorization enable a narrowly scoped send workflow.
-- No sensitive-trait inference, manipulative psychological targeting, mass-mail defaults, or hidden tracking pixels.
+- Human approval is required for every outbound message.
+- No mass-mail defaults, hidden tracking pixels, fabricated urgency or manipulative psychological targeting.
 
 ## D1 storage
-Apply `migrations/20261224_email_outreach_specialists.sql` once. The migration is additive and creates only `pp_outreach_*` tables. It does not alter marketplace, user, campaign, Gmail bridge, or existing Hive tables.
+Apply `migrations/20261224_email_outreach_specialists.sql` once. The migration is additive and creates only `pp_outreach_*` tables. It does not alter marketplace, user, campaign, Gmail bridge or existing Hive tables.
 
 ## Release plan
-1. Schema and contracts (this branch).
-2. Implement deterministic specialist functions and unit tests.
-3. Add admin-only review UI/API and evidence display.
-4. Test with synthetic contacts only; verify suppression and approval gates.
+1. Schema and specialist contracts.
+2. Deterministic specialist functions and unit tests.
+3. Admin-only review API/UI with evidence and source display.
+4. Synthetic-contact tests for suppression, jurisdiction and approval gates.
 5. Deploy only after test results and owner review. Gmail bridge remains disconnected from automated campaign dispatch.
