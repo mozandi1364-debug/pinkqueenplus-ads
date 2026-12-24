@@ -629,7 +629,7 @@ export default {
         const body = await jsonBody(request);
         if (!/^[a-f0-9]{64}$/i.test(String(body.token||""))) return response(request,{error:"Verification link is invalid or expired."},400);
         const tokenHash = await H(body.token);
-        const record = await env.DB.prepare("SELECT t.user_id,u.email,u.display_name,u.role FROM pp_auth_tokens t JOIN pp_users u ON u.id=t.user_id WHERE t.token_hash=? AND t.purpose='verify_email' AND t.used_at IS NULL AND t.julianday(expires_at)>julianday('now') AND u.status='active' AND u.email_verified_at IS NULL").bind(tokenHash).first();
+        const record = await env.DB.prepare("SELECT t.user_id,u.email,u.display_name,u.role FROM pp_auth_tokens t JOIN pp_users u ON u.id=t.user_id WHERE t.token_hash=? AND t.purpose='verify_email' AND t.used_at IS NULL AND julianday(t.expires_at)>julianday('now') AND u.status='active' AND u.email_verified_at IS NULL").bind(tokenHash).first();
         if (!record) return response(request,{error:"Verification link is invalid or expired."},400);
         const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='verify_email' AND used_at IS NULL AND julianday(expires_at)>julianday('now')").bind(tokenHash).run();
         if (!claimed.meta?.changes) return response(request,{error:"Verification link is invalid or expired."},400);
