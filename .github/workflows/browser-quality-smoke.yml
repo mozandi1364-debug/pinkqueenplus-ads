@@ -4,6 +4,13 @@ on:
     paths:
       - "index.html"
       - "worker.js"
+      - "functions/api/[[path]].js"
+      - "tests/pages-cookie-proxy.test.mjs"
+      - "scripts/check-pages-cookie-session.mjs"
+      - "messages/index.html"
+      - "campaigns/index.html"
+      - "listing/index.html"
+      - "listings/index.html"
       - "scripts/security-error-redaction.mjs"
       - "scripts/browser-quality-smoke.mjs"
       - "404.html"
@@ -64,6 +71,10 @@ jobs:
           PY
       - name: Verify admin API error details are redacted
         run: node scripts/security-error-redaction.mjs
+      - name: Test Pages HttpOnly cookie session proxy
+        run: node tests/pages-cookie-proxy.test.mjs
+      - name: Validate Pages cookie-session client wiring
+        run: node scripts/check-pages-cookie-session.mjs
       - name: Install Playwright
         run: |
           npm init -y
