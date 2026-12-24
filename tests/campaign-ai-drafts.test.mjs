@@ -4,7 +4,7 @@ import {extractModelText,validateCampaignDraft,runCampaignAiDrafts} from "../cam
 const de={language:"de",name:"Hamburg"},en={language:"en",name:"Global"};
 const safe=(language,overrides={})=>JSON.stringify({language,channel:"owned_website",
  hypothesis:language==="de"?"Eine klare Rollenbeschreibung kann das Angebot verständlicher machen.":"A neutral description may clarify orientation on our own website.",
- experiment:language==="de"?"Den Text der bestehenden Landingpage für interessierte Unternehmen und Publisher vereinfachen.":"Simplify the existing landing-page text for businesses and publishers who may be interested.",
+ experiment:language==="de"?"Die neue Überschrift „Werbung und Medienangebote auf einem Marktplatz“ ersetzt die bisherige Überschrift.":"Simplify the existing landing-page text for businesses and publishers who may be interested.",
  success_signal:language==="de"?"Seitenaufrufe und Verweisquellen nach der Änderung vergleichen; daraus keine Geschäftsergebnisse ableiten.":"Compare page views and referrers after the change; do not infer business outcomes.",
  risk:language==="de"?"Ein längerer Text kann die Klarheit verringern.":"Longer copy may reduce clarity.",...overrides});
 test("parses Workers AI choices content and object response",()=>{assert.equal(extractModelText({choices:[{message:{content:"{\"ok\":true}"}}]}),"{\"ok\":true}");assert.equal(extractModelText({response:{ok:true}}),"{\"ok\":true}");assert.equal(extractModelText({choices:[]}),"")});
