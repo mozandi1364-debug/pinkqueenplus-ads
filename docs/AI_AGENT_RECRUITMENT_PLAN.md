@@ -96,6 +96,10 @@ Add queue-based execution with per-task limits, deduplication, audit events, ret
 ### Phase 4 — Promotion
 Open a PR, run CI and security checks, inspect the diff, and request human approval. Deploy only after explicit approval and a verified rollback point.
 
+## First live benchmark outcome (2026-12-24)
+
+A live, synthetic-only inference benchmark was run through the Cloudflare account REST API. Four requests across GLM-4.7-Flash, Gemma 4 26B, and Llama 3.1 8B were accepted, but none produced a valid, usable structured response for the test contract. The two reasoning-oriented responses exposed long reasoning text with empty assistant content; the Llama response was malformed and irrelevant. Total reported usage was approximately 42.17 Neurons. Therefore **no tested model is approved for integration**. The account's existing production Worker currently has no AI binding; no binding was added. Full details are in [AI_PROVIDER_BENCHMARK_2026-12-24.md](./AI_PROVIDER_BENCHMARK_2026-12-24.md).
+
 ## Current execution record
 
 - Confirmed main branch head: `8231d702d547ca156c1a181d18ea4add6e4b2543`.
