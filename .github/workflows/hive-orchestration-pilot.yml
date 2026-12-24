@@ -1,0 +1,26 @@
+name: Hive Orchestration Pilot
+on:
+  pull_request:
+    paths:
+      - "hive/**"
+      - "tests/hive-orchestration.test.mjs"
+      - "migrations/20261224_hive_workflow_orchestration.sql"
+      - ".github/workflows/hive-orchestration-pilot.yml"
+  push:
+    branches: [main]
+    paths:
+      - "hive/**"
+      - "tests/hive-orchestration.test.mjs"
+      - "migrations/20261224_hive_workflow_orchestration.sql"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check orchestration module syntax
+        run: node --check hive/orchestration.mjs
+      - name: Run handoff dependency tests
+        run: node --test tests/hive-orchestration.test.mjs
