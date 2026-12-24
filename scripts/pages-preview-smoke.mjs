@@ -83,7 +83,8 @@ check("pages_sitemap", sitemap.response.status === 200 &&
   !sitemap.text.includes("mozandi1364-debug.github.io"), {
   status: sitemap.response.status,
   pagesCanonicalPresent: sitemap.text.includes("pinkqueenplus-ads-preview.pages.dev"),
-  githubHostPresent: sitemap.text.includes("mozandi1364-debug.github.io")
+  githubHostPresent: sitemap.text.includes("mozandi1364-debug.github.io"),
+  snippet: sitemap.text.slice(0, 500)
 });
 
 console.log(JSON.stringify({ preview: base, checks, failures }, null, 2));
