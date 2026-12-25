@@ -27,6 +27,26 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements-publisher-discovery.txt
       - run: python -m unittest discover -s tests -p 'test_publisher_discovery_pipeline.py' -v
+  public-web-egress-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-publisher-discovery.txt
+      - name: Probe public publisher websites without AI or writes
+        run: |
+          mkdir -p egress-smoke
+          python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 3 --delay 1 --max-retries 0 --no-ai --db egress-smoke/state.sqlite3 --jsonl egress-smoke/prospects.jsonl --csv egress-smoke/prospects.csv | tee egress-smoke/summary.json
+      - name: Upload egress evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publisher-discovery-egress-smoke
+          path: egress-smoke/
+          if-no-files-found: warn
   bounded-live-pilot:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -49,7 +69,14 @@ jobs:
           ollama pull qwen2.5:0.5b
       - name: Run bounded live public-web pilot (3 domains, no outreach)
         run: |
+          set -o pipefail
+          mkdir -p pilot-output
           python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 3 --delay 1 --max-retries 0 --model qwen2.5:0.5b --db pilot-output/state.sqlite3 --jsonl pilot-output/prospects.jsonl --csv pilot-output/prospects.csv | tee pilot-output/summary.json
+      - name: Preserve runner diagnostic log
+        if: always()
+        run: |
+          mkdir -p pilot-output
+          cp /tmp/ollama.log pilot-output/ollama.log 2>/dev/null || true
       - name: Upload measured pilot outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,5 +84,4 @@ jobs:
           name: publisher-discovery-live-pilot
           path: |
             pilot-output/
-            /tmp/ollama.log
           if-no-files-found: warn
