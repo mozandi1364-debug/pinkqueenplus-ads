@@ -22,5 +22,5 @@ jobs:
           node-version: "22"
       - name: Run isolated participant and non-participant message access checks
         env:
-          STAGING_API_URL: https://pinkqueenplus-ads-staging.mo-zandi1364.workers.dev
+          STAGING_API_URL: https://pinkqueenplus-ads-message-test.mo-zandi1364.workers.dev
         run: node scripts/private-message-isolation-smoke.mjs
