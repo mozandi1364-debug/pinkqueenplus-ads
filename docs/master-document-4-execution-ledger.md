@@ -1,6 +1,6 @@
 # PinkQueenPlus Ads — Execution ledger for Master Document 4
 Date: 2026-12-25
-Source of truth: GitHub main commit `8c5884dfff942916621aed320ee2e9266952163a`, Cloudflare Worker version 97, Cloudflare Pages production deployment `4b21e650`.
+Source of truth: GitHub main commit `7ebf1dce73d2418bd4c53bf876c9decefb598b55`, Cloudflare Worker version 97, Cloudflare Pages production deployment `90584fcb-90a0-40ce-afa4-2d2da56b0174`.
 
 This ledger distinguishes code merged, deployment confirmed, live endpoint checks and tasks that still need real user data or owner approval. A code change alone is not marked complete.
 
@@ -19,8 +19,8 @@ This ledger distinguishes code merged, deployment confirmed, live endpoint check
 | D4-SEO-003 | 404 and sitemap | Campaigns missing; market pages missing | Branded script-free 404 exists. Six Markets pages and Status page are in sitemap. Campaigns is restored in the follow-up change with a real last-modified date. | Verified Complete after follow-up CI |
 | D4-LEGAL-001 | Capability registry and public status | No single public capability registry | `/status/capabilities.json` is the shared source; `/status/` renders capability statements and separately checks live API/D1 health. It reports MFA unavailable and payment processing disabled. | Verified Complete |
 | D4-LEGAL-002 | Privacy, Cookies, Trust and About alignment | Statements did not fully distinguish hosts and delivery dependencies | Documents describe email verification/reset as delivery-dependent, MFA unavailable, GitHub Pages localStorage, Cloudflare Pages HttpOnly/Secure/SameSite cookie, and no platform payment processing. | Verified Complete |
-| D4-QUAL-001 | Automated build and browser checks | Existing tests needed regression coverage | PR 122 passed CI, browser smoke, role authorization and Pages build/security checks. GitHub Pages production deployment succeeded for merge commit. Follow-up adds sitemap/language/free-navigation regression assertions. | Verified Complete after follow-up checks |
-| D4-DEP-001 | Production deployment | Changes only in feature branch | PR 122 merged to main; GitHub Pages deployment succeeded; Cloudflare Pages production deployment succeeded; Worker version 97 is deployed at 100%. | Verified Complete |
+| D4-QUAL-001 | Automated build and browser checks | Existing tests needed regression coverage | PRs 122–125 passed CI, browser smoke, role authorization, Pages build/security checks and the free-only public-copy assertions. GitHub Pages and Cloudflare Pages production deployment succeeded for main commit `7ebf1dce`. Two-account isolation remains skipped because no isolated test accounts are configured. | Verified Complete for available checks; two-account E2E blocked |
+| D4-DEP-001 | Production deployment | Changes only in feature branch | PRs 122–125 merged to main; GitHub Pages deployment for `7ebf1dce` completed successfully; Cloudflare Pages project `pinkqueenplus-ads-preview` deployment `90584fcb` is in the `production` environment and succeeded; Worker version 97 remains deployed at 100%. GitHub Pages remains the canonical public URL; Cloudflare Pages is a separate pages.dev production hostname pending owner-approved cutover. | Verified Complete for both deployments; canonical cutover blocked |
 
 ## Blocked / Not yet verifiable
 
@@ -31,8 +31,16 @@ This ledger distinguishes code merged, deployment confirmed, live endpoint check
 | D4-MKT-002 | Signup → listing submit → moderator approve → public detail → private message E2E | Production D1 currently contains zero user accounts, zero listings and zero campaigns; no fabricated records were inserted. | Use isolated staging data or owner-approved test users. | Blocked |
 | D4-ACCESS-001 | Cloudflare Access for operator console | No Access application/policy has been configured or verified. Public admin pages are safely disabled instead. | Decide operator identity and verify Access support for the Pages hostname before restoring any operator UI. | Blocked |
 | D4-ARCH-001 | GitHub Pages to Cloudflare Pages cutover | Cloudflare Pages production is live on its pages.dev hostname, but the canonical public URL remains GitHub Pages. No custom domain is owned. | Owner approval of the pages.dev canonical URL; keep GitHub Pages as rollback until all auth and browser tests pass. | Blocked |
-| D4-SEO-004 | Server-rendered listing metadata | Listing details are API-backed and shareable; GitHub Pages fallback is client-rendered. Cloudflare Pages currently rewrites readable slugs to the client detail page. | Add and test Worker-rendered metadata/HTML before claiming SSR/SSG. | Pending |
+| D4-SEO-004 | Server-rendered listing metadata and HTTP status | Previously client-rendered detail route | PR 124 merged the Pages Worker route: validates the 32-character listing ID, fetches only the public approved-listing API, renders escaped title/description/canonical/Open Graph/Twitter/Service JSON-LD, excludes private and financial fields, returns 404 for malformed/missing/unapproved IDs and 503 for upstream failures. Runtime tests cover 200/404/503, escaping and privacy. Cloudflare Pages production deployment `90584fcb` includes this route. Live malformed and nonexistent listing probes return 404. | Implementation and negative paths verified in production; valid-listing metadata awaits first approved listing (D1 inventory is empty) |
 | D4-MON-001 | Alerting and incident response | Worker Observability is enabled with sampled persisted logs, but no verified alert destination or incident workflow is configured. | Configure a free alert destination and test a synthetic alert. | Pending |
+
+## Free-only public copy follow-up (PR 125)
+
+- Updated homepage navigation and footer labels from “Pricing” to “Free access”.
+- Removed the stale “advertising terms” phrase from publisher-page metadata.
+- Added regression checks for the homepage label, publisher metadata, publisher guide and the free-only access page.
+- CI, browser smoke, validation and Cloudflare Pages deployment checks passed. PR 125 was merged as `7ebf1dce73d2418bd4c53bf876c9decefb598b55`.
+- Live GitHub Pages and Cloudflare Pages responses show the free-only access copy; the publisher guide states that listings and platform services are free and that the platform does not sell placements or collect payments.
 
 ## Not implemented / deliberately not fabricated
 
@@ -44,8 +52,9 @@ This ledger distinguishes code merged, deployment confirmed, live endpoint check
 
 ## Deployment and rollback references
 
-- GitHub main commit: `8c5884dfff942916621aed320ee2e9266952163a`
-- Cloudflare Pages production deployment: `4b21e650-2bcc-4878-8bfc-167c895ea532`
+- GitHub main commit: `7ebf1dce73d2418bd4c53bf876c9decefb598b55`
+- Cloudflare Pages production deployment: `90584fcb-90a0-40ce-afa4-2d2da56b0174` (`https://90584fcb.pinkqueenplus-ads-preview.pages.dev`)
 - Cloudflare Worker current version: `97` (`3c739b3f-e2cb-46c2-b25c-ab2d5e927747`)
 - Previous Worker version retained for rollback: `96` (`5e27a78c-0be3-4a78-ae5a-0aaaa764792a`)
-- D1 database rows were not modified by the filter-index migration.
+- Production D1 database: `pinkqueenplus-ads-db` (`7841b300-3ecd-4454-b44c-906ef7677e5e`). Read-only counts on 2026-12-25: `pp_users=0`, `pp_listings=0`, `pp_campaigns=0`.
+- `PRAGMA index_list('pp_listings')` confirms all four composite indexes plus the two pre-existing indexes. No user/listing/campaign rows were modified by the index migration.
