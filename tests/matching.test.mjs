@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { scorePublisherMatch, validateMatchCriteria } from "../matching.mjs";
+import { scorePublisherMatch, validateMatchCriteria, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "../matching.mjs";
 
 const criteria = validateMatchCriteria({
   category: "Technology",
@@ -81,4 +81,29 @@ assert.ok(route.includes("validateMatchCriteria(body)"), "Route must validate ad
 assert.ok(!/\b(?:INSERT|UPDATE|DELETE)\b/i.test(route), "Matching preview must remain read-only.");
 assert.ok(route.includes("audiences may overlap") && route.includes("not a promise"), "Reach estimate must carry overlap and no-guarantee caveats.");
 
-console.log("EXPLAINABLE PUBLISHER MATCHING: PASS");
+
+const semanticQuery = semanticQueryText({
+  category: "Technology",
+  country: "Germany",
+  language: "German",
+  mediaFormat: "Website",
+  audienceKeywords: ["AI", "startup founders"]
+});
+assert.ok(semanticQuery.includes("technology") && semanticQuery.includes("germany") && semanticQuery.includes("startup founders"));
+const semanticDocument = semanticTextForListing({
+  title: "AI tools for women founders",
+  description: "Technology software for startups and women.",
+  category: "Technology",
+  country: "Germany",
+  media_format: "Website",
+  language: "German",
+  audience_description: "Women and men founders"
+});
+assert.ok(semanticDocument.includes("technology") && semanticDocument.includes("germany"));
+assert.ok(!/women|men|female|male/i.test(semanticDocument), "Semantic document text must exclude sensitive audience terms.");
+assert.equal(cosineSimilarity([1,0,0],[1,0,0]), 1);
+assert.equal(cosineSimilarity([1,0],[0,1]), 0);
+assert.equal(cosineSimilarity([1,2],[1]), 0);
+assert.deepEqual(combineSemanticMatch(80,0.5), { semanticScore: 50, matchScore: 62 });
+
+console.log("EXPLAINABLE AND MULTILINGUAL SEMANTIC PUBLISHER MATCHING: PASS");
