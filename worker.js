@@ -635,6 +635,12 @@ export default {
         await env.DB.prepare("INSERT INTO pp_auth_tokens(token_hash,user_id,purpose,expires_at) VALUES(?,?,?,?)").bind(await H(token),user.id,body.purpose,expiresAt).run();
         return response(request,{token,expiresAt});
       }
+      if (path === "/api/auth/mfa/status" && request.method === "GET") {
+        const user = await userFor(request,env);
+        if (!user) return response(request,{error:"Authentication required."},401);
+        const row = await env.DB.prepare("SELECT enabled_at FROM pp_user_mfa WHERE user_id=?").bind(user.id).first();
+        return response(request,{enabled:!!row?.enabled_at,setupRequired:!row?.enabled_at});
+      }
       if (path === "/api/auth/mfa/enroll/start" && request.method === "POST") {
         const user = await userFor(request,env);
         if (!user) return response(request,{error:"Authentication required."},401);
@@ -672,14 +678,14 @@ export default {
       if (path === "/api/auth/mfa/verify" && request.method === "POST") {
         if (!await limited(request,env,"mfa_verify",8)) return response(request,{error:"Too many MFA attempts. Sign in again later."},429);
         const body=await jsonBody(request),challenge=String(body.challenge||""),code=String(body.code||"");
-        if (!/^[a-f0-9]{64}$/i.test(challenge) || !/^(?:\\d{6}|[A-F0-9]{16})$/.test(code)) return response(request,{error:"A valid challenge and authenticator or recovery code are required."},400);
+        if (!/^[a-f0-9]{64}$/i.test(challenge) || !/^(?:\d{6}|[A-F0-9]{16})$/.test(code)) return response(request,{error:"A valid challenge and authenticator or recovery code are required."},400);
         const challengeHash=await H(challenge);
         const claim=await env.DB.prepare("UPDATE pp_mfa_challenges SET attempts=attempts+1 WHERE challenge_hash=? AND used_at IS NULL AND julianday(expires_at)>julianday('now') AND attempts<5 RETURNING user_id,attempts").bind(challengeHash).first();
         if (!claim) return response(request,{error:"MFA challenge is invalid, expired or locked. Sign in again."},401);
         const user=await env.DB.prepare("SELECT id,email,display_name,role FROM pp_users WHERE id=? AND status='active' AND email_verified_at IS NOT NULL").bind(claim.user_id).first();
         if (!user) return response(request,{error:"MFA challenge is invalid."},401);
         let verified=false;
-        if (/^\\d{6}$/.test(code)) {
+        if (/^\d{6}$/.test(code)) {
           if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"MFA verification is temporarily unavailable."},503);
           const mfa=await env.DB.prepare("SELECT secret_ciphertext,last_counter FROM pp_user_mfa WHERE user_id=? AND enabled_at IS NOT NULL").bind(user.id).first();
           if (!mfa?.secret_ciphertext) return response(request,{error:"MFA is not configured for this account."},401);
