@@ -64,6 +64,58 @@ export default {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, ctx });
     }
+    if (url.pathname === "/sitemap.xml" && request.method === "GET") {
+      const asset = await env.ASSETS.fetch(new Request(new URL("/sitemap.xml", url), request));
+      if (!asset.ok) return asset;
+      let xml = await asset.text();
+      let apiResponse;
+      try {
+        apiResponse = await fetch("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/listings", {
+          headers: { Accept: "application/json", "Cache-Control": "no-cache" }
+        });
+      } catch {
+        return new Response("Sitemap temporarily unavailable.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" }
+        });
+      }
+      if (!apiResponse.ok) {
+        return new Response("Sitemap temporarily unavailable.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" }
+        });
+      }
+      const payload = await apiResponse.json().catch(() => null);
+      if (!Array.isArray(payload?.listings)) {
+        return new Response("Sitemap temporarily unavailable.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" }
+        });
+      }
+      const escapeXml = value => String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
+      })[character]);
+      const slugFor = listing => {
+        const base = String(listing.title || "listing").normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "listing";
+        return base + "-" + String(listing.id || "").toLowerCase();
+      };
+      const entries = payload.listings
+        .filter(listing => /^[a-f0-9]{32}$/i.test(String(listing.id || "")))
+        .map(listing => {
+          const loc = escapeXml(url.origin + "/listing/" + slugFor(listing) + "/");
+          const date = String(listing.created_at || "").slice(0, 10);
+          const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(date) ? "<lastmod>" + date + "</lastmod>" : "";
+          return "<url><loc>" + loc + "</loc>" + lastmod + "</url>";
+        }).join("");
+      xml = xml.replace(/<\/urlset>\s*$/i, entries + "</urlset>");
+      const headers = new Headers(asset.headers);
+      headers.set("Content-Type", "application/xml; charset=utf-8");
+      headers.set("Cache-Control", "public, max-age=300");
+      headers.set("X-Content-Type-Options", "nosniff");
+      return new Response(xml, { status: 200, headers });
+    }
     const listingMatch = url.pathname.match(/^\\/listing\\/([a-z0-9-]{1,100})\\/?$/);
     if (listingMatch && request.method === "GET") {
       const slug = listingMatch[1];
