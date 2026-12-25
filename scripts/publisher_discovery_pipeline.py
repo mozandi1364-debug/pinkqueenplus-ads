@@ -248,7 +248,7 @@ def process_domain(db, domain, args, counters):
         if not TERMS.search(page_text) and not links: continue
         if args.no_ai: continue
         try:
-            extracted=ollama_extract(page_text,page_url,args.model,args.ollama_url,args.timeout)
+            extracted=ollama_extract(page_text,page_url,args.model,args.ollama_url,args.ollama_timeout)
         except Exception as exc:
             counters["ai_errors"]+=1
             raise RuntimeError("ollama_error:"+type(exc).__name__) from exc
@@ -292,11 +292,11 @@ def main():
     p.add_argument("seeds",type=Path); p.add_argument("--db",type=Path,default=Path("publisher-discovery.sqlite3"))
     p.add_argument("--jsonl",type=Path,default=Path("publisher-prospects.jsonl")); p.add_argument("--csv",type=Path,default=Path("publisher-prospects.csv"))
     p.add_argument("--limit",type=int,default=10); p.add_argument("--delay",type=float,default=1.0); p.add_argument("--timeout",type=int,default=20)
-    p.add_argument("--max-pages-per-domain",type=int,default=len(PATHS))
+    p.add_argument("--max-pages-per-domain",type=int,default=len(PATHS)); p.add_argument("--ollama-timeout",type=int,default=120)
     p.add_argument("--max-retries",type=int,default=2); p.add_argument("--model",default="qwen2.5:3b")
     p.add_argument("--ollama-url",default="http://127.0.0.1:11434"); p.add_argument("--no-ai",action="store_true",help="crawl and measure only; does not create prospect records")
     args=p.parse_args()
-    if args.limit<1 or args.max_pages_per_domain<1 or args.delay<0 or args.max_retries<0: p.error("limit and max-pages-per-domain must be positive; delay/retries cannot be negative")
+    if args.limit<1 or args.max_pages_per_domain<1 or args.delay<0 or args.max_retries<0 or args.timeout<1 or args.ollama_timeout<1: p.error("limit and max-pages-per-domain must be positive; delay/retries cannot be negative")
     db=init_db(args.db); ingestion=ingest(db,args.seeds)
     counters={k:0 for k in ["robots_fetched","robots_not_found","robots_disallowed","http_requests","pages_fetched","page_not_found","page_errors","ai_errors","invalid_or_unsupported_facts","duplicate_records","evidence_quotes","prospects_added"]}
     counters["page_error_reasons"]={}
