@@ -470,7 +470,7 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  const formData=form=>Object.fromEntries(new FormData(form).entries());
  const account=async()=>{
   if(!cookieMode&&!token){message("account-state","You are browsing as a guest.");$("logout-btn").hidden=true;message("my-listings","Sign in to view your submissions.");return}
-  try{const d=await request("/api/me");message("account-state","Signed in as "+d.user.display_name+" ("+d.user.email+") · "+d.user.role);$("logout-btn").hidden=false;await loadMyListings()}
+  try{const d=await request("/api/me");message("account-state","Signed in as "+d.user.display_name+" ("+d.user.email+") · "+d.user.role);$("logout-btn").hidden=false;try{const mfa=await request("/api/auth/mfa/status");$("mfa-setup-details").hidden=mfa.enabled;$("mfa-start-btn").hidden=mfa.enabled;message("mfa-setup-state",mfa.enabled?"Two-step verification is enabled on this account.":"Two-step verification is not enabled.");}catch{$("mfa-setup-state").textContent="Two-step verification status could not be loaded.";}$("mfa-setup-details").open=false;await loadMyListings()}
   catch{token="";if(!cookieMode)localStorage.removeItem(tokenKey);message("account-state","Your session expired. Please sign in again.");$("logout-btn").hidden=true}
  };
  const loadMyListings=async()=>{
