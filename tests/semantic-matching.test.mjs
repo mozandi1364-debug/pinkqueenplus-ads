@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { semanticVectorsForListings } from "../worker.js";
+import worker, { semanticVectorsForListings } from "../worker.js";
 
 const criteria = { category: "technology", country: "Germany", language: "English", mediaFormat: "website", audienceKeywords: ["AI"] };
 const listings = [{ id: "a".repeat(32), title: "AI tools", description: "Technology software", category: "technology", country: "Germany", media_format: "website", language: "English" }];
@@ -50,4 +50,58 @@ test("semantic inference gracefully falls back when the model is unavailable", a
   const env = { DB: fakeDb(1), AI: { async run() { throw new Error("model unavailable"); } } };
   const vectors = await semanticVectorsForListings(env, criteria, listings);
   assert.equal(vectors, null);
+});
+
+test("semantic preview rejects anonymous POST requests", async () => {
+  const request = new Request("https://api.test/api/matching/semantic-preview", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ category: "technology" })
+  });
+  const response = await worker.fetch(request, {}, {});
+  assert.equal(response.status, 401);
+});
+
+test("semantic preview rejects publisher-only roles", async () => {
+  const db = {
+    prepare(sql) {
+      assert.match(sql, /SELECT u\.id,u\.email,u\.display_name,u\.role/);
+      return { bind() { return { first: async () => ({ id: "publisher-1", role: "publisher" }) }; } };
+    }
+  };
+  const request = new Request("https://api.test/api/matching/semantic-preview", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer valid-test-session" },
+    body: JSON.stringify({ category: "technology" })
+  });
+  const response = await worker.fetch(request, { DB: db }, {});
+  assert.equal(response.status, 403);
+});
+
+test("advertiser with empty inventory gets a truthful no-inventory result", async () => {
+  const db = {
+    prepare(sql) {
+      if (sql.includes("SELECT u.id,u.email,u.display_name,u.role")) {
+        return { bind() { return { first: async () => ({ id: "advertiser-1", role: "advertiser" }) }; } };
+      }
+      if (sql.includes("INSERT INTO pp_rate_limits")) {
+        return { bind() { return { first: async () => ({ count: 1 }) }; } };
+      }
+      if (sql.includes("FROM pp_listings WHERE status='active'")) {
+        return { all: async () => ({ results: [] }) };
+      }
+      throw new Error("Unexpected SQL in semantic preview test: " + sql);
+    }
+  };
+  const request = new Request("https://api.test/api/matching/semantic-preview", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer valid-test-session", "CF-Connecting-IP": "192.0.2.1" },
+    body: JSON.stringify({ category: "technology", country: "Germany" })
+  });
+  const response = await worker.fetch(request, { DB: db, AI: { run: async () => { throw new Error("AI must not run for empty inventory"); } } }, {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.matchingMode, "no_inventory");
+  assert.deepEqual(body.matches, []);
+  assert.match(body.notice, /No sample or fabricated listings/);
 });

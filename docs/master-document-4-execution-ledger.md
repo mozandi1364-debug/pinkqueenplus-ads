@@ -1,60 +1,79 @@
-# PinkQueenPlus Ads — Execution ledger for Master Document 4
+# PinkQueenPlus Ads — Master Document 4 execution ledger
 Date: 2026-12-25
-Source of truth: GitHub main commit `7ebf1dce73d2418bd4c53bf876c9decefb598b55`, Cloudflare Worker version 97, Cloudflare Pages production deployment `90584fcb-90a0-40ce-afa4-2d2da56b0174`.
 
-This ledger distinguishes code merged, deployment confirmed, live endpoint checks and tasks that still need real user data or owner approval. A code change alone is not marked complete.
+This ledger records verified implementation and live deployment evidence separately from work that needs real users, owner approval, or additional assets. No fabricated users, listings, reviews, campaign results, or performance metrics were inserted.
 
-## Verified Complete
+## Verified and deployed
 
-| ID | Task | Previous state | Operation / evidence | Final state |
-|---|---|---|---|---|
-| D4-SEC-001 | Public moderator UI exposure | Public GitHub Pages served Moderator console, Hive and Outreach HTML | Replaced public routes with static restricted notices. Fresh cache-busted GETs of `/admin/`, `/admin/hive.html` and `/admin/outreach.html` show only the restricted notice. Cloudflare Pages production `/admin/` returns 404. | Verified Complete |
-| D4-SEC-002 | Server-side admin authorization | Admin APIs require a privileged header | Live unauthenticated GET to `/api/admin/listings` returns HTTP 403. No admin credential is embedded in the public replacement pages. | Verified Complete |
-| D4-OPS-001 | Worker source alignment and release | Production Worker version 96 | Uploaded all six main-module files from merged main as version 97; preserved AI, D1 and secret-text bindings; deployed version 97 at 100%. Version 96 remains available for rollback. | Verified Complete |
-| D4-OPS-002 | API and D1 health | Existing API health route | Live Worker and Cloudflare Pages API health return `operational` and `database: connected`. | Verified Complete |
-| D4-DATA-001 | D1 listing filter indexes | No dedicated country/category/language/format composite indexes | Added four additive indexes. `EXPLAIN QUERY PLAN` confirms all four queries use the corresponding index. No rows were changed. | Verified Complete |
-| D4-MKT-001 | Server-side listing filters | Some filters ran in browser | Worker now accepts parameterized category, country, language, media format, minimum reach and bounded text search filters. Live filtered API request returns HTTP 200; no approved listings currently exist to test matching rows. | Verified Complete for implementation; result matching awaits inventory |
-| D4-SEO-001 | Six Markets pages | Hamburg and Germany were 404; six links needed verification | Created six dedicated pages with canonical URLs, WebPage and BreadcrumbList structured data, no fabricated ratings/offers. All six pages return successfully on GitHub Pages and Cloudflare Pages. | Verified Complete |
-| D4-SEO-002 | Listing detail route | No stable shareable route | Full-ID title slugs are generated; Cloudflare Pages Worker rewrites `/listing/{slug}/` to the detail page. API only returns active approved listings; missing/unavailable IDs return not found. | Verified Complete on Cloudflare Pages; GitHub Pages uses query-string fallback |
-| D4-SEO-003 | 404 and sitemap | Campaigns missing; market pages missing | Branded script-free 404 exists. Six Markets pages and Status page are in sitemap. Campaigns is restored in the follow-up change with a real last-modified date. | Verified Complete after follow-up CI |
-| D4-LEGAL-001 | Capability registry and public status | No single public capability registry | `/status/capabilities.json` is the shared source; `/status/` renders capability statements and separately checks live API/D1 health. It reports MFA unavailable and payment processing disabled. | Verified Complete |
-| D4-LEGAL-002 | Privacy, Cookies, Trust and About alignment | Statements did not fully distinguish hosts and delivery dependencies | Documents describe email verification/reset as delivery-dependent, MFA unavailable, GitHub Pages localStorage, Cloudflare Pages HttpOnly/Secure/SameSite cookie, and no platform payment processing. | Verified Complete |
-| D4-QUAL-001 | Automated build and browser checks | Existing tests needed regression coverage | PRs 122–125 passed CI, browser smoke, role authorization, Pages build/security checks and the free-only public-copy assertions. GitHub Pages and Cloudflare Pages production deployment succeeded for main commit `7ebf1dce`. Two-account isolation remains skipped because no isolated test accounts are configured. | Verified Complete for available checks; two-account E2E blocked |
-| D4-DEP-001 | Production deployment | Changes only in feature branch | PRs 122–125 merged to main; GitHub Pages deployment for `7ebf1dce` completed successfully; Cloudflare Pages project `pinkqueenplus-ads-preview` deployment `90584fcb` is in the `production` environment and succeeded; Worker version 97 remains deployed at 100%. GitHub Pages remains the canonical public URL; Cloudflare Pages is a separate pages.dev production hostname pending owner-approved cutover. | Verified Complete for both deployments; canonical cutover blocked |
+| ID | Workstream | Delivered implementation | Verification / current state |
+|---|---|---|---|
+| D4-SEC-001 | Public admin exposure | Public moderator, Hive and outreach pages are removed from the current public build. | Cache-busted production request to `/admin/` returns 404. Older deployment URLs checked also return 404. |
+| D4-SEC-002 | API authorization | Admin API remains protected; public replacement pages contain no admin credential. | Production monitor confirms unauthenticated `/api/admin/listings` returns 403. |
+| D4-OPS-001 | Worker release | Worker version 98 deployed at 100% traffic. AI and D1 bindings preserved; both Gmail bridge secret bindings preserved without exposing values. Version 97 and 96 remain available for rollback. | Version 98 ID: `7a27fed3-b8b5-4773-8f37-5f73dbe63911`; deployment ID: `11c58d19-1258-4f1f-9914-797556b20884`. |
+| D4-OPS-002 | API / database health | Public API health endpoint checks D1 connectivity. | Live response: `status=operational`, `database=connected`. |
+| D4-DATA-001 | Listing query performance | Four additive composite indexes for status+country/category/language/format+created date. | D1 index list and query-plan evidence previously confirmed all four indexes. No listing/user/campaign rows were changed. |
+| D4-MKT-001 | Listing filters | Server-side parameterized filters for category, country, language, media format, minimum reach and bounded text search. | Live API responds successfully. No approved listings currently exist, so result quality with real inventory is not yet testable. |
+| D4-SEO-001 | Geographic pages | Six market landing pages: Hamburg, Northern Germany, Germany, DACH, Europe and Worldwide. | Live pages and metadata verified on GitHub Pages and Cloudflare Pages. |
+| D4-SEO-002 | Listing detail routes | Cloudflare Pages Worker serves readable title+full-ID listing routes, escaped metadata, canonical, Open Graph, Twitter and Service JSON-LD. | Runtime tests cover valid, malformed, missing, upstream-failure, escaping and private-field exclusion. Live invalid/missing listing IDs return 404. |
+| D4-SEO-003 | Dynamic sitemap | Cloudflare Pages `/sitemap.xml` combines the static geographic/product URLs with public active listing detail URLs. It rejects malformed IDs and returns 503 rather than silently serving stale inventory if the listing API fails. | Live production sitemap returns XML with 21 static URLs. No dynamic listing URLs are expected because there are currently zero approved listings. |
+| D4-SEO-004 | 404 and metadata | Branded script-free 404, canonical metadata, Open Graph/Twitter and structured data are included. | Cloudflare Pages production route checks pass. GitHub Pages remains the canonical public host pending owner approval. |
+| D4-LEGAL-001 | Public capability registry | `/status/capabilities.json` is the shared source for service capability statements; live API/D1 health is separate. | Registry now includes optional multilingual semantic matching, its daily budget and rules-only fallback. MFA unavailable and payment processing disabled remain explicit. |
+| D4-LEGAL-002 | Free-only marketplace | No platform listing fees, paid placement prices, paid visibility, upgrades, commissions, wallet, escrow or payment processing. | Trust page states all platform accounts/listings/discovery/messaging are free and publisher listings must not include prices, rates or payment requests. Live copy verified with cache-busted requests. |
+| D4-LEGAL-003 | Privacy / AI disclosure | Privacy and Trust pages disclose optional multilingual semantic matching, Cloudflare Workers AI use, zero stored embeddings, strict daily budget, sensitive-targeting restrictions and deterministic fallback. | Live cache-busted production pages verified. |
+| D4-AI-001 | Multilingual semantic matching | New advertiser-only `/api/matching/semantic-preview` uses Cloudflare Workers AI EmbeddingGemma 2 (256 dimensions), combined 60% semantic / 40% explainable rules. Reads at most 30 active public listings, excludes sensitive audience terms from embedding text, stores no embeddings, and falls back to rules-only if AI or the daily budget is unavailable. | Worker v98 deployed. Model smoke test returned two 256-dimensional vectors for 38 input tokens and used 0.00584 Neurons. CI covers helper inference, quota denial, model failure, role restrictions, active-only reads, sensitive-term filtering and fallback. Real account/listing end-to-end remains blocked by empty inventory. |
+| D4-AI-002 | Pinky Intelligence / geographic orchestration | Cloudflare Worker Cron runs every 30 minutes. Existing logical quality/geographic agent system continues to process bounded tasks. | Read-only D1 counts: 1,000 quality agents; 44,850 geographic agents; 7,007 tasks total (7,004 done, 3 queued); 34 workflow runs completed. These are logical agents/tasks, not tens of thousands of independent LLM instances. |
+| D4-GROW-001 | Prospecting / campaign drafts | Existing pipeline holds domain candidates, human-review prospects and private campaign AI drafts. | D1: 10,000 domain candidates; 18 prospect candidates; 7 campaign AI drafts (1 draft, 6 rejected). These are not approved publisher listings. No outreach emails were sent. |
+| D4-MON-001 | Production monitoring | Free GitHub Actions monitor runs every 15 minutes and after main pushes. Six read-only checks cover Worker/D1 health, anonymous admin denial, public admin 404, malformed listing 404, dynamic sitemap and capability registry. Failure creates/updates one deduplicated GitHub issue; recovery comments and closes it. | First post-release monitor run `51800249017` completed successfully. All six checks passed; no incident issue was opened. |
+| D4-QUAL-001 | Automated quality checks | CI, browser smoke, role authorization, Pages build, security and regression tests extended for the free-only copy, dynamic sitemap and semantic matching. | PR #129 and #130 checks passed. The dedicated two-account staging test remains skipped because isolated test accounts are not configured. |
+| D4-DEP-001 | Production deployment | Application release merged to GitHub main and Cloudflare Pages production; Worker v98 independently deployed. | Application commit `8661e2d269f1fe4e5fb9d87dd77ff4630f39908e`; Cloudflare Pages production deployment `bb6ff64a-d9f7-49ec-abd3-b9fadfeae896` succeeded; Worker v98 at 100%. |
 
-## Blocked / Not yet verifiable
+## Production data inventory — read-only snapshot
 
-| ID | Task | Why it is not complete | Required evidence or next safe step | State |
-|---|---|---|---|---|
-| D4-AUTH-001 | Full signup → email verification → password reset delivery | Email bridge connection was previously confirmed, but delivery to a real mailbox has not been tested end-to-end. | Owner-controlled test mailbox and explicit consent for a test message. | Blocked |
-| D4-AUTH-002 | Two-account ownership isolation | CI's dedicated two-account staging test is skipped unless the PR branch is exactly `transactional-email-verification-reset`; production D1 has no test accounts. | Isolated staging credentials or owner-approved test accounts. | Blocked |
-| D4-MKT-002 | Signup → listing submit → moderator approve → public detail → private message E2E | Production D1 currently contains zero user accounts, zero listings and zero campaigns; no fabricated records were inserted. | Use isolated staging data or owner-approved test users. | Blocked |
-| D4-ACCESS-001 | Cloudflare Access for operator console | No Access application/policy has been configured or verified. Public admin pages are safely disabled instead. | Decide operator identity and verify Access support for the Pages hostname before restoring any operator UI. | Blocked |
-| D4-ARCH-001 | GitHub Pages to Cloudflare Pages cutover | Cloudflare Pages production is live on its pages.dev hostname, but the canonical public URL remains GitHub Pages. No custom domain is owned. | Owner approval of the pages.dev canonical URL; keep GitHub Pages as rollback until all auth and browser tests pass. | Blocked |
-| D4-SEO-004 | Server-rendered listing metadata and HTTP status | Previously client-rendered detail route | PR 124 merged the Pages Worker route: validates the 32-character listing ID, fetches only the public approved-listing API, renders escaped title/description/canonical/Open Graph/Twitter/Service JSON-LD, excludes private and financial fields, returns 404 for malformed/missing/unapproved IDs and 503 for upstream failures. Runtime tests cover 200/404/503, escaping and privacy. Cloudflare Pages production deployment `90584fcb` includes this route. Live malformed and nonexistent listing probes return 404. | Implementation and negative paths verified in production; valid-listing metadata awaits first approved listing (D1 inventory is empty) |
-| D4-MON-001 | Alerting and incident response | Worker Observability is enabled with sampled persisted logs, but no verified alert destination or incident workflow is configured. | Configure a free alert destination and test a synthetic alert. | Pending |
+| Table / entity | Current count |
+|---|---:|
+| User accounts | 0 |
+| Approved/pending listings | 0 |
+| Campaigns | 0 |
+| Domain candidates | 10,000 |
+| Prospect candidates | 18 |
+| Logical quality agents | 1,000 |
+| Logical geographic agents | 44,850 |
+| Hive tasks | 7,007 |
+| Completed Hive tasks | 7,004 |
+| Queued Hive tasks | 3 |
+| Completed workflow runs | 34 |
+| Semantic matching daily usage rows | 0 |
 
-## Free-only public copy follow-up (PR 125)
+No synthetic listing, user, review, campaign or performance data was added. The new semantic usage table exists and is empty.
 
-- Updated homepage navigation and footer labels from “Pricing” to “Free access”.
-- Removed the stale “advertising terms” phrase from publisher-page metadata.
-- Added regression checks for the homepage label, publisher metadata, publisher guide and the free-only access page.
-- CI, browser smoke, validation and Cloudflare Pages deployment checks passed. PR 125 was merged as `7ebf1dce73d2418bd4c53bf876c9decefb598b55`.
-- Live GitHub Pages and Cloudflare Pages responses show the free-only access copy; the publisher guide states that listings and platform services are free and that the platform does not sell placements or collect payments.
+## Remaining blockers — not represented as completed
 
-## Not implemented / deliberately not fabricated
+| ID | Work not yet complete | Why it remains blocked | Required next evidence / owner action |
+|---|---|---|---|
+| D4-AUTH-001 | Real email verification and password-reset delivery | Gmail bridge secrets are present, but a real delivery to an owner-controlled mailbox has not been confirmed. | Owner-controlled test mailbox and explicit consent for a test message. |
+| D4-AUTH-002 | Two-account ownership isolation E2E | No isolated staging accounts are configured; production has zero users. | Isolated staging credentials or owner-approved test accounts. |
+| D4-MKT-002 | Full signup → listing submit → moderation → public detail → private message E2E | Production has zero users, listings and campaigns. | Real owner-approved test users and publisher data. |
+| D4-ACCESS-001 | Cloudflare Access operator policy | No verified Access application or allowlist policy exists. Public admin routes stay disabled. | Owner-approved operator identity and explicit Access policy approval. |
+| D4-ARCH-001 | Canonical host cutover / custom domain | No custom domain is owned. GitHub Pages remains canonical; Cloudflare Pages is live at its pages.dev production hostname. | Owner approval to make the pages.dev hostname canonical, or purchase/verify a domain. |
+| D4-SEC-003 | MFA | MFA enrollment and challenge flow are not implemented. | A separately tested MFA implementation; public status currently says unavailable. |
+| D4-GROW-002 | 20 real publisher listings / first 100 genuine listings | 18 prospects are research candidates, not publishers who consented to publish. D1 has zero listings. | Publisher consent, accurate listing details and moderation approval. |
+| D4-GROW-003 | Email acquisition campaign | No approved recipient list or explicit permission to send promotional outreach. No emails were sent. | Consent-backed recipients and owner approval of the campaign. |
+| D4-UX-001 | Full Persian/English localization | Current public routes are English; a complete Persian route set and language-switch flow are not present. | Approved Persian translations and a tested locale/navigation design. |
+| D4-PINKY-001 | Interactive 3D Pinky character | The 3D reference branch was not changed; no production-ready character model/asset is available in this release. | Approved 3D character asset and separate implementation/testing pass. |
+| D4-ANALYTICS-001 | End-to-end conversion measurement | Aggregate redirect counts exist, but they are not unique-human clicks and do not prove visits, leads or sales. | Real campaign traffic and consent-aware conversion events/integration. |
 
-- MFA is not available; the public capability registry states this plainly.
-- No `ads.txt` or `sellers.json` was created: the platform does not currently act as an advertising exchange/reseller with valid seller identifiers to publish.
-- No fake listings, users, reviews, campaign results or metrics were inserted. Production inventory remains empty.
-- No payment, wallet, commission, escrow or paid placement capability was introduced.
-- Semantic vector search, BGE-M3/Vectorize matching, the Pinky Intelligence roadmap, 3D Pinky and the first 100 genuine listings remain separate future work after security and real-user testing.
+## Deliberate exclusions
 
-## Deployment and rollback references
+- No `ads.txt` or `sellers.json`: PinkQueenPlus Ads is a free discovery marketplace, not currently an ad exchange/reseller with valid seller identifiers.
+- No payment, wallet, escrow, commission, paid placement or price-list feature was introduced.
+- No fabricated inventory, ratings, reviews, reach, conversions or outreach activity was created.
+- The semantic feature uses Cloudflare Workers AI only as an optional embedding step; rules-only matching remains available when the model or free daily budget is unavailable.
 
-- GitHub main commit: `7ebf1dce73d2418bd4c53bf876c9decefb598b55`
-- Cloudflare Pages production deployment: `90584fcb-90a0-40ce-afa4-2d2da56b0174` (`https://90584fcb.pinkqueenplus-ads-preview.pages.dev`)
-- Cloudflare Worker current version: `97` (`3c739b3f-e2cb-46c2-b25c-ab2d5e927747`)
-- Previous Worker version retained for rollback: `96` (`5e27a78c-0be3-4a78-ae5a-0aaaa764792a`)
-- Production D1 database: `pinkqueenplus-ads-db` (`7841b300-3ecd-4454-b44c-906ef7677e5e`). Read-only counts on 2026-12-25: `pp_users=0`, `pp_listings=0`, `pp_campaigns=0`.
-- `PRAGMA index_list('pp_listings')` confirms all four composite indexes plus the two pre-existing indexes. No user/listing/campaign rows were modified by the index migration.
+## Current rollback references
+
+- GitHub application release: `8661e2d269f1fe4e5fb9d87dd77ff4630f39908e`
+- Cloudflare Pages production deployment: `bb6ff64a-d9f7-49ec-abd3-b9fadfeae896` (`https://bb6ff64a.pinkqueenplus-ads-preview.pages.dev`)
+- Cloudflare Worker v98: `7a27fed3-b8b5-4773-8f37-5f73dbe63911` (100% traffic)
+- Previous Worker v97: `3c739b3f-e2cb-46c2-b25c-ab2d5e927747`
+- Previous Worker v96: `5e27a78c-0be3-4a78-ae5a-0aaaa764792a`
+- Production D1: `pinkqueenplus-ads-db` (`7841b300-3ecd-4454-b44c-906ef7677e5e`)

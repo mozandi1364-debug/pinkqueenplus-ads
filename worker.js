@@ -8,7 +8,7 @@ const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 export async function semanticVectorsForListings(env, criteria, listings) {
   if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
   const inputs = [semanticQueryText(criteria), ...listings.map(semanticTextForListing)];
-  const estimatedTokens = Math.ceil(inputs.reduce((total, value) => total + value.length, 0) / 3.2);
+  const estimatedTokens = inputs.reduce((total, value) => total + value.length, 0);
   if (!estimatedTokens || estimatedTokens > 7000) return null;
   const estimatedNeurons = Math.max(0.1, estimatedTokens * 154 / 1000000 * 2);
   const usageDay = new Date().toISOString().slice(0, 10);
