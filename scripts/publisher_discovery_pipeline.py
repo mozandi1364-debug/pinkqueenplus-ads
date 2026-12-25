@@ -291,7 +291,8 @@ def main():
     if args.limit<1 or args.max_pages_per_domain<1 or args.delay<0 or args.max_retries<0: p.error("limit and max-pages-per-domain must be positive; delay/retries cannot be negative")
     db=init_db(args.db); ingestion=ingest(db,args.seeds)
     counters={k:0 for k in ["robots_fetched","robots_not_found","robots_disallowed","http_requests","pages_fetched","page_not_found","page_errors","ai_errors","invalid_or_unsupported_facts","duplicate_records","evidence_quotes","prospects_added"]}
-    counters["page_error_reasons"]={}\n    started_at=utcnow(); started=time.monotonic(); processed=failed=attempted=0
+    counters["page_error_reasons"]={}
+    started_at=utcnow(); started=time.monotonic(); processed=failed=attempted=0
     while attempted<args.limit:
         row=db.execute("SELECT * FROM jobs WHERE status IN ('pending','retry') AND next_attempt<=? ORDER BY created_at,domain LIMIT 1",(time.time(),)).fetchone()
         if not row: break
