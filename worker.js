@@ -2,8 +2,33 @@ import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
-import { validateMatchCriteria, scorePublisherMatch } from "./matching.mjs";
+import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
+
+async function semanticVectorsForListings(env, criteria, listings) {
+  if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
+  const inputs = [semanticQueryText(criteria), ...listings.map(semanticTextForListing)];
+  const estimatedTokens = Math.ceil(inputs.reduce((total, value) => total + value.length, 0) / 3.2);
+  if (!estimatedTokens || estimatedTokens > 7000) return null;
+  const estimatedNeurons = Math.max(0.1, estimatedTokens * 154 / 1000000 * 2);
+  const usageDay = new Date().toISOString().slice(0, 10);
+  try {
+    const reservation = await env.DB.prepare(
+      "INSERT INTO pp_semantic_match_daily(usage_day,requests,neurons_reserved) VALUES(?,1,?) " +
+      "ON CONFLICT(usage_day) DO UPDATE SET requests=requests+1,neurons_reserved=neurons_reserved+excluded.neurons_reserved,updated_at=CURRENT_TIMESTAMP " +
+      "WHERE requests<100 AND neurons_reserved+excluded.neurons_reserved<=500"
+    ).bind(usageDay, estimatedNeurons).run();
+    if (!reservation.meta || reservation.meta.changes !== 1) return null;
+    const result = await env.AI.run("@cf/google/embeddinggemma-2", { input: inputs, dimensions: 256 });
+    if (!Array.isArray(result?.data) || result.data.length !== inputs.length) return null;
+    const vectors = result.data.map(item => item?.embedding);
+    if (vectors.some(vector => !Array.isArray(vector) || vector.length !== 256)) return null;
+    return vectors;
+  } catch {
+    console.warn("SEMANTIC_MATCH_INFERENCE_UNAVAILABLE");
+    return null;
+  }
+}
 const baseHeaders = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -772,6 +797,83 @@ export default {
             disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
           },
           notice: "Explainable contextual matching only. No campaign, payment, contact or ad placement is created."
+        });
+      }
+      if (path === "/api/matching/semantic-preview" && request.method === "POST") {
+        const user = await userFor(request, env);
+        if (!user) return response(request, { error: "Sign in as an advertiser to preview semantic publisher matches." }, 401);
+        if (!["advertiser","both"].includes(user.role)) return response(request, { error: "Publisher matching previews are available to advertiser accounts." }, 403);
+        if (!await limited(request, env, "publisher_semantic_match_preview", 5)) return response(request, { error: "Too many semantic matching previews. Try again later." }, 429);
+        const body = await jsonBody(request);
+        const parsed = validateMatchCriteria(body);
+        if (!parsed.ok) return response(request, { error: parsed.error }, 400);
+        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 30").all();
+        const listings = result.results || [];
+        if (!listings.length) {
+          return response(request, {
+            criteria: parsed.criteria,
+            matches: [],
+            matchingMode: "no_inventory",
+            semanticAvailable: !!env.AI,
+            reachEstimate: { selectedListings: 0, estimatedCombinedMonthlyReach: 0, verifiedMonthlyReach: 0, selfReportedOrUnverifiedMonthlyReach: 0 },
+            notice: "No approved active publisher listings are available yet. No sample or fabricated listings are shown."
+          });
+        }
+        const vectors = await semanticVectorsForListings(env, parsed.criteria, listings);
+        const semanticAvailable = Array.isArray(vectors);
+        const matches = listings.map((listing, index) => {
+          const scored = scorePublisherMatch(listing, parsed.criteria);
+          let matchScore = scored.score;
+          let semanticScore = null;
+          let factors = scored.factors;
+          let matchedFactors = scored.matchedFactors;
+          if (semanticAvailable) {
+            const similarity = cosineSimilarity(vectors[0], vectors[index + 1]);
+            const combined = combineSemanticMatch(scored.score, similarity);
+            matchScore = combined.matchScore;
+            semanticScore = combined.semanticScore;
+            factors = [
+              ...scored.factors.map(factor => ({ ...factor, weight: Math.round(factor.weight * 0.4) })),
+              { factor: "semantic_similarity", weight: 60, matched: similarity, detail: "multilingual_embedding_similarity" }
+            ];
+            matchedFactors = [...scored.matchedFactors, ...(similarity > 0.25 ? ["semantic_similarity"] : [])];
+          }
+          return {
+            listingId: listing.id,
+            title: listing.title,
+            category: listing.category,
+            country: listing.country,
+            city: listing.city || null,
+            mediaFormat: listing.media_format,
+            language: listing.language,
+            matchScore,
+            semanticScore,
+            matchedFactors,
+            factors,
+            monthlyReach: scored.monthlyReach,
+            metricsStatus: scored.metricsStatus
+          };
+        }).filter(item => item.matchScore > 0)
+          .sort((a,b) => b.matchScore-a.matchScore || b.monthlyReach-a.monthlyReach)
+          .slice(0,20);
+        const reachCandidates = matches.filter(item => item.matchScore >= 40).slice(0,10);
+        const estimatedCombinedMonthlyReach = reachCandidates.reduce((sum,item) => sum + item.monthlyReach, 0);
+        const verifiedMonthlyReach = reachCandidates.filter(item => item.metricsStatus === "verified").reduce((sum,item) => sum + item.monthlyReach, 0);
+        return response(request, {
+          criteria: parsed.criteria,
+          matches,
+          matchingMode: semanticAvailable ? "multilingual_semantic_plus_explainable_rules" : "explainable_rules_fallback",
+          semanticAvailable,
+          semanticModel: semanticAvailable ? "@cf/google/embeddinggemma-2" : null,
+          reachEstimate: {
+            selectedListings: reachCandidates.length,
+            estimatedCombinedMonthlyReach,
+            verifiedMonthlyReach,
+            selfReportedOrUnverifiedMonthlyReach: estimatedCombinedMonthlyReach - verifiedMonthlyReach,
+            basis: "Publisher-declared monthly reach; audiences may overlap and are not deduplicated.",
+            disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
+          },
+          notice: "Multilingual text similarity is combined with explainable listing criteria. Sensitive audience targeting is excluded. No campaign, payment, contact or ad placement is created."
         });
       }
       if (path === "/api/listings" && request.method === "GET") {
