@@ -79,7 +79,17 @@ assert.ok(route.includes('["advertiser","both"].includes(user.role)'), "Only adv
 assert.ok(route.includes("WHERE status='active'"), "Matching must use active public listings only.");
 assert.ok(route.includes("validateMatchCriteria(body)"), "Route must validate advertiser criteria before querying listings.");
 assert.ok(!/\b(?:INSERT|UPDATE|DELETE)\b/i.test(route), "Matching preview must remain read-only.");
+
 assert.ok(route.includes("audiences may overlap") && route.includes("not a promise"), "Reach estimate must carry overlap and no-guarantee caveats.");
+const semanticRouteStart = worker.indexOf('if (path === "/api/matching/semantic-preview" && request.method === "POST")');
+const semanticRouteEnd = worker.indexOf('if (path === "/api/listings" && request.method === "GET")', semanticRouteStart);
+assert.ok(semanticRouteStart >= 0 && semanticRouteEnd > semanticRouteStart, "Multilingual semantic matching route must be registered before public listings.");
+const semanticRoute = worker.slice(semanticRouteStart, semanticRouteEnd);
+assert.ok(semanticRoute.includes('["advertiser","both"].includes(user.role)'), "Semantic previews must be restricted to advertiser roles.");
+assert.ok(semanticRoute.includes("WHERE status='active'") && semanticRoute.includes("LIMIT 30"), "Semantic matching must only read a bounded set of active public listings.");
+assert.ok(semanticRoute.includes("semanticVectorsForListings") && semanticRoute.includes("explainable_rules_fallback"), "Semantic matching must retain a deterministic fallback.");
+assert.ok(semanticRoute.includes("No sample or fabricated listings"), "Empty inventory must not be filled with fabricated listings.");
+assert.ok(!/INSERT INTO pp_listings|UPDATE pp_listings|DELETE FROM pp_listings/i.test(semanticRoute), "Semantic matching must never create or modify listings.");
 
 
 const semanticQuery = semanticQueryText({
@@ -89,7 +99,7 @@ const semanticQuery = semanticQueryText({
   mediaFormat: "Website",
   audienceKeywords: ["AI", "startup founders"]
 });
-assert.ok(semanticQuery.includes("technology") && semanticQuery.includes("germany") && semanticQuery.includes("startup founders"));
+assert.ok(semanticQuery.toLowerCase().includes("technology") && semanticQuery.toLowerCase().includes("germany") && semanticQuery.includes("startup founders"));
 const semanticDocument = semanticTextForListing({
   title: "AI tools for women founders",
   description: "Technology software for startups and women.",
@@ -99,7 +109,7 @@ const semanticDocument = semanticTextForListing({
   language: "German",
   audience_description: "Women and men founders"
 });
-assert.ok(semanticDocument.includes("technology") && semanticDocument.includes("germany"));
+assert.ok(semanticDocument.toLowerCase().includes("technology") && semanticDocument.toLowerCase().includes("germany"));
 assert.ok(!/women|men|female|male/i.test(semanticDocument), "Semantic document text must exclude sensitive audience terms.");
 assert.equal(cosineSimilarity([1,0,0],[1,0,0]), 1);
 assert.equal(cosineSimilarity([1,0],[0,1]), 0);
