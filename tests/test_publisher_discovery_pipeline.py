@@ -1,7 +1,7 @@
 import tempfile, unittest
 from pathlib import Path
 from scripts.publisher_discovery_pipeline import (
-    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls
+    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence
 )
 
 class PipelineTests(unittest.TestCase):
@@ -36,6 +36,11 @@ class PipelineTests(unittest.TestCase):
         facts,rejected=validate_extraction(obj,source)
         self.assertEqual(len(facts),1)
         self.assertEqual(rejected,1)
+
+    def test_confidence_percentage_is_normalized(self):
+        self.assertEqual(normalize_confidence({"confidence":100})["confidence"],1.0)
+        self.assertEqual(normalize_confidence({"confidence":0.75})["confidence"],0.75)
+        self.assertEqual(normalize_confidence({"confidence":120})["confidence"],120)
 
     def test_schema_validation_rejects_missing_required_fields(self):
         with self.assertRaises(Exception):
