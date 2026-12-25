@@ -1,6 +1,6 @@
 # PinkQueenPlus Ads — Execution ledger for Master Document 4
 Date: 2026-12-25
-Source of truth: GitHub main commit `e635f375f7300f2db260a1bafe54a2cb7fbb0386`, Cloudflare Worker version 97, Cloudflare Pages production deployment `c6530222-f317-4b82-b8ce-6fd30d30056c` (deployment in progress at ledger update; production health checks will verify the completed release).
+Source of truth: GitHub main commit `e635f375f7300f2db260a1bafe54a2cb7fbb0386`, Cloudflare Worker version 97, Cloudflare Pages production deployment `c6530222-f317-4b82-b8ce-6fd30d30056c` (completed successfully; canonical pages.dev alias checked with cache-busted live requests).
 
 This ledger distinguishes code merged, deployment confirmed, live endpoint checks and tasks that still need real user data or owner approval. A code change alone is not marked complete.
 
@@ -32,7 +32,7 @@ This ledger distinguishes code merged, deployment confirmed, live endpoint check
 | D4-ACCESS-001 | Cloudflare Access for operator console | No Access application/policy has been configured or verified. Public admin pages are safely disabled instead. | Decide operator identity and verify Access support for the Pages hostname before restoring any operator UI. | Blocked |
 | D4-ARCH-001 | GitHub Pages to Cloudflare Pages cutover | Cloudflare Pages production is live on its pages.dev hostname, but the canonical public URL remains GitHub Pages. No custom domain is owned. | Owner approval of the pages.dev canonical URL; keep GitHub Pages as rollback until all auth and browser tests pass. | Blocked |
 | D4-SEO-004 | Server-rendered listing metadata and HTTP status | Previously client-rendered detail route | PR 124 merged the Pages Worker route: validates the 32-character listing ID, fetches only the public approved-listing API, renders escaped title/description/canonical/Open Graph/Twitter/Service JSON-LD, excludes private and financial fields, returns 404 for malformed/missing/unapproved IDs and 503 for upstream failures. Runtime tests cover 200/404/503, escaping and privacy. Cloudflare Pages production deployment `90584fcb` includes this route. Live malformed and nonexistent listing probes return 404. | Implementation and negative paths verified in production; valid-listing metadata awaits first approved listing (D1 inventory is empty) |
-| D4-MON-001 | Alerting and incident response | Worker Observability existed without a verified alert destination or incident workflow. | PR 127 adds a no-secret GitHub Actions production monitor every 15 minutes plus manual dispatch. Read-only checks cover Worker/D1 health, unauthenticated admin API denial, public admin route 404, malformed listing 404 and the public capability registry. On failure it creates or updates one deduplicated GitHub issue; on recovery it comments and closes the incident. Deterministic success/failure tests pass in CI; the workflow is merged on main. The first scheduled production run must still be observed before this is marked fully operational. | Implemented and merged; initial scheduled run pending |
+| D4-MON-001 | Alerting and incident response | Worker Observability existed without a verified alert destination or incident workflow. | PR 127 adds a no-secret GitHub Actions production monitor every 15 minutes plus manual dispatch. Read-only checks cover Worker/D1 health, unauthenticated admin API denial, public admin route 404, malformed listing 404 and the public capability registry. On failure it creates or updates one deduplicated GitHub issue; on recovery it comments and closes the incident. Deterministic success/failure tests pass in CI; the workflow is merged on main. The first scheduled production run must still be observed before this is marked fully operational. The exact live checks that the workflow will run have been manually exercised successfully against the production project alias. | Implemented and merged; initial scheduled run pending |
 
 ## Free-only public copy follow-up (PR 125)
 
@@ -53,7 +53,7 @@ This ledger distinguishes code merged, deployment confirmed, live endpoint check
 ## Deployment and rollback references
 
 - GitHub main commit: `e635f375f7300f2db260a1bafe54a2cb7fbb0386`
-- Cloudflare Pages production deployment: `c6530222-f317-4b82-b8ce-6fd30d30056c` (`https://c6530222.pinkqueenplus-ads-preview.pages.dev`; production deploy status was active at ledger edit)
+- Cloudflare Pages production deployment: `c6530222-f317-4b82-b8ce-6fd30d30056c` (`https://c6530222.pinkqueenplus-ads-preview.pages.dev`; deploy success)
 - Cloudflare Worker current version: `97` (`3c739b3f-e2cb-46c2-b25c-ab2d5e927747`)
 - Previous Worker version retained for rollback: `96` (`5e27a78c-0be3-4a78-ae5a-0aaaa764792a`)
 - Production D1 database: `pinkqueenplus-ads-db` (`7841b300-3ecd-4454-b44c-906ef7677e5e`). Read-only counts on 2026-12-25: `pp_users=0`, `pp_listings=0`, `pp_campaigns=0`.
