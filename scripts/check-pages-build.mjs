@@ -7,6 +7,9 @@ const read = file => readFile(path.join(root, file), "utf8");
 for (const file of [
   "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml", "_worker.js", "_headers",
   "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html", "matching/index.html",
+  "status/index.html", "status/capabilities.json",
+  "markets/index.html", "markets/hamburg-germany/index.html", "markets/northern-germany/index.html",
+  "markets/germany/index.html", "markets/dach/index.html", "markets/europe/index.html", "markets/worldwide/index.html",
   ".well-known/security.txt"
 ]) {
   assert.ok((await stat(path.join(root, file))).isFile(), "Missing Pages output file: " + file);
