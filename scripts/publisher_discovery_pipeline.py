@@ -39,8 +39,12 @@ def public_host(host):
         return False
 
 def same_origin(url, origin):
-    a, b = urlparse(url), urlparse(origin)
-    return a.scheme == "https" and a.hostname == b.hostname and a.port in (None, 443) and not a.username and not a.password
+    try:
+        a, b = urlparse(url), urlparse(origin)
+        host_match = a.hostname == b.hostname or a.hostname == "www." + (b.hostname or "") or b.hostname == "www." + (a.hostname or "")
+        return a.scheme == "https" and host_match and a.port in (None, 443) and not a.username and not a.password
+    except ValueError:
+        return False
 
 class PageParser(HTMLParser):
     def __init__(self):
@@ -120,7 +124,9 @@ def ingest(db, seed_file):
 def safe_get(session, url, origin, timeout, max_bytes=1500000):
     current=url
     for _ in range(4):
+        current_host=urlparse(current).hostname
         if not same_origin(current,origin): return None,"cross_origin_redirect"
+        if not current_host or not public_host(current_host): return None,"redirect_host_not_public"
         try:
             response=session.get(current,timeout=timeout,allow_redirects=False,stream=True)
             if response.is_redirect or response.is_permanent_redirect:
