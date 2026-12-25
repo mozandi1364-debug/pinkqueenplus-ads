@@ -1,0 +1,29 @@
+name: AI publisher discovery tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/ai_publisher_discovery.py"
+      - "tests/test_ai_publisher_discovery.py"
+      - ".github/workflows/ai-publisher-discovery-tests.yml"
+  push:
+    branches:
+      - ai-publisher-discovery
+    paths:
+      - "scripts/ai_publisher_discovery.py"
+      - "tests/test_ai_publisher_discovery.py"
+      - ".github/workflows/ai-publisher-discovery-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline unit tests (no web or AI credentials)
+        run: python -m unittest discover -s tests -p "test_ai_publisher_discovery.py" -v
