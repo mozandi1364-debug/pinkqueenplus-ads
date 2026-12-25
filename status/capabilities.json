@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-25.1",
+  "revision": "2026-12-25.2",
   "reviewedAt": "2026-12-25",
   "capabilities": [
     {
@@ -31,6 +31,11 @@
       "name": "Listing moderation",
       "state": "Available",
       "note": "New listings require human moderation before public publication; users can report listings."
+    },
+    {
+      "name": "Multilingual semantic publisher matching",
+      "state": "Available · optional",
+      "note": "Advertiser-only matching combines Cloudflare Workers AI EmbeddingGemma 2 with explainable criteria, a strict 500 estimated-neuron daily budget and automatic rules-only fallback. Embeddings are not stored and sensitive audience targeting is blocked. Results require active approved listings."
     },
     {
       "name": "API availability",
