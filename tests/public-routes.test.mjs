@@ -25,8 +25,11 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   assert.match(cards, /detail\.href=location\.hostname\.endsWith\("\.pages\.dev"\)\?"\.\.\/listing\/"\+slugFor\(x\)\+/);
   assert.match(detail, /requestedSlug/);
   assert.match(detail, /location\.hostname\.endsWith\("\.pages\.dev"\)/);
-  assert.match(detail, /find\(x=>slugFor\(x\)===requestedSlug\)/);
+  assert.match(detail, /requestedSlug\.split\("-"\)\.pop\(\)/);
+  assert.match(cards, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
+  assert.match(detail, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
   assert.match(detail, /slugFor\(x\)/);
+  assert.doesNotMatch(detail, /price_text|pricing_model|Payment terms|Pricing:/i);
 });
 
 test("branded 404 page remains script-free for static-host security", async () => {
