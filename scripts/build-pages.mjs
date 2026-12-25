@@ -64,7 +64,7 @@ export default {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, ctx });
     }
-    const listingMatch = url.pathname.match(/^\\\\/listing\\\\/([a-z0-9-]{1,100})\\\\/?$/);
+    const listingMatch = url.pathname.match(/^\\/listing\\/([a-z0-9-]{1,100})\\/?$/);
     if (listingMatch && request.method === "GET") {
       const slug = listingMatch[1];
       const listingId = slug.split("-").pop();
