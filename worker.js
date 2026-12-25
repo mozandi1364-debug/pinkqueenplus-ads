@@ -1,4 +1,5 @@
 import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
+import { encodeBase32, generateTotp, verifyTotp, encryptTotpSecret, decryptTotpSecret } from "./auth/totp.mjs";
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
@@ -634,6 +635,76 @@ export default {
         await env.DB.prepare("INSERT INTO pp_auth_tokens(token_hash,user_id,purpose,expires_at) VALUES(?,?,?,?)").bind(await H(token),user.id,body.purpose,expiresAt).run();
         return response(request,{token,expiresAt});
       }
+      if (path === "/api/auth/mfa/enroll/start" && request.method === "POST") {
+        const user = await userFor(request,env);
+        if (!user) return response(request,{error:"Authentication required."},401);
+        if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"MFA enrollment is temporarily unavailable."},503);
+        const existing = await env.DB.prepare("SELECT enabled_at FROM pp_user_mfa WHERE user_id=?").bind(user.id).first();
+        if (existing?.enabled_at) return response(request,{error:"MFA is already enabled."},409);
+        const secret = encodeBase32(crypto.getRandomValues(new Uint8Array(20)));
+        const encrypted = await encryptTotpSecret(secret,env.MFA_ENCRYPTION_KEY);
+        await env.DB.prepare("INSERT INTO pp_user_mfa(user_id,pending_secret_ciphertext,secret_ciphertext,enabled_at,last_counter) VALUES(?,?,NULL,NULL,-1) ON CONFLICT(user_id) DO UPDATE SET pending_secret_ciphertext=excluded.pending_secret_ciphertext,updated_at=CURRENT_TIMESTAMP WHERE pp_user_mfa.enabled_at IS NULL").bind(user.id,encrypted).run();
+        const uri = "otpauth://totp/"+encodeURIComponent("PinkQueenPlus Ads:"+user.email)+"?secret="+secret+"&issuer=PinkQueenPlus%20Ads&algorithm=SHA1&digits=6&period=30";
+        return response(request,{setupRequired:true,manualEntryKey:secret,otpauthUri:uri,notice:"Add this key to your authenticator, then confirm a current six-digit code. Do not share the key."});
+      }
+      if (path === "/api/auth/mfa/enroll/confirm" && request.method === "POST") {
+        const user = await userFor(request,env);
+        if (!user) return response(request,{error:"Authentication required."},401);
+        if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"MFA enrollment is temporarily unavailable."},503);
+        if (!await limited(request,env,"mfa_enroll_confirm",5)) return response(request,{error:"Too many MFA attempts. Try again later."},429);
+        const body=await jsonBody(request);
+        const row=await env.DB.prepare("SELECT pending_secret_ciphertext,enabled_at FROM pp_user_mfa WHERE user_id=?").bind(user.id).first();
+        if (!row?.pending_secret_ciphertext || row.enabled_at) return response(request,{error:"No pending MFA enrollment was found."},409);
+        let secret;
+        try { secret=await decryptTotpSecret(row.pending_secret_ciphertext,env.MFA_ENCRYPTION_KEY); } catch { return response(request,{error:"MFA enrollment could not be verified."},503); }
+        const counter=await verifyTotp(secret,String(body.code||""),{window:1,lastCounter:-1});
+        if (counter===null) return response(request,{error:"The authenticator code is invalid or expired."},400);
+        const codes=Array.from({length:10},()=>R(8).toUpperCase());
+        const statements=[
+          env.DB.prepare("UPDATE pp_user_mfa SET secret_ciphertext=pending_secret_ciphertext,pending_secret_ciphertext=NULL,enabled_at=CURRENT_TIMESTAMP,last_counter=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND enabled_at IS NULL AND pending_secret_ciphertext=?").bind(counter,user.id,row.pending_secret_ciphertext),
+          env.DB.prepare("DELETE FROM pp_mfa_recovery_codes WHERE user_id=?").bind(user.id),
+          ...await Promise.all(codes.map(async code=>env.DB.prepare("INSERT INTO pp_mfa_recovery_codes(code_hash,user_id) VALUES(?,?)").bind(await H(code),user.id)))
+        ];
+        await env.DB.batch(statements);
+        const active=await env.DB.prepare("SELECT enabled_at FROM pp_user_mfa WHERE user_id=? AND secret_ciphertext IS NOT NULL").bind(user.id).first();
+        if (!active?.enabled_at) return response(request,{error:"MFA activation did not complete. Retry enrollment."},409);
+        return response(request,{enabled:true,recoveryCodes:codes,notice:"MFA is enabled. Save these recovery codes now; they will not be shown again."});
+      }
+      if (path === "/api/auth/mfa/verify" && request.method === "POST") {
+        if (!await limited(request,env,"mfa_verify",8)) return response(request,{error:"Too many MFA attempts. Sign in again later."},429);
+        const body=await jsonBody(request),challenge=String(body.challenge||""),code=String(body.code||"");
+        if (!/^[a-f0-9]{64}$/i.test(challenge) || !/^(?:\\d{6}|[A-F0-9]{16})$/.test(code)) return response(request,{error:"A valid challenge and authenticator or recovery code are required."},400);
+        const challengeHash=await H(challenge);
+        const claim=await env.DB.prepare("UPDATE pp_mfa_challenges SET attempts=attempts+1 WHERE challenge_hash=? AND used_at IS NULL AND julianday(expires_at)>julianday('now') AND attempts<5 RETURNING user_id,attempts").bind(challengeHash).first();
+        if (!claim) return response(request,{error:"MFA challenge is invalid, expired or locked. Sign in again."},401);
+        const user=await env.DB.prepare("SELECT id,email,display_name,role FROM pp_users WHERE id=? AND status='active' AND email_verified_at IS NOT NULL").bind(claim.user_id).first();
+        if (!user) return response(request,{error:"MFA challenge is invalid."},401);
+        let verified=false;
+        if (/^\\d{6}$/.test(code)) {
+          if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"MFA verification is temporarily unavailable."},503);
+          const mfa=await env.DB.prepare("SELECT secret_ciphertext,last_counter FROM pp_user_mfa WHERE user_id=? AND enabled_at IS NOT NULL").bind(user.id).first();
+          if (!mfa?.secret_ciphertext) return response(request,{error:"MFA is not configured for this account."},401);
+          const secret=await decryptTotpSecret(mfa.secret_ciphertext,env.MFA_ENCRYPTION_KEY);
+          const counter=await verifyTotp(secret,code,{window:1,lastCounter:Number(mfa.last_counter??-1)});
+          if (counter!==null) {
+            const updated=await env.DB.prepare("UPDATE pp_user_mfa SET last_counter=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND enabled_at IS NOT NULL AND last_counter<?").bind(counter,user.id,counter).run();
+            verified=!!updated.meta?.changes;
+          }
+        } else {
+          const codeHash=await H(code);
+          const consumed=await env.DB.prepare("UPDATE pp_mfa_recovery_codes SET used_at=CURRENT_TIMESTAMP WHERE code_hash=? AND user_id=? AND used_at IS NULL RETURNING code_hash").bind(codeHash,user.id).first();
+          verified=!!consumed;
+        }
+        if (!verified) {
+          if (claim.attempts>=5) await env.DB.prepare("UPDATE pp_mfa_challenges SET used_at=CURRENT_TIMESTAMP WHERE challenge_hash=? AND used_at IS NULL").bind(challengeHash).run();
+          return response(request,{error:"The authenticator or recovery code is invalid, expired or already used."},401);
+        }
+        const used=await env.DB.prepare("UPDATE pp_mfa_challenges SET used_at=CURRENT_TIMESTAMP WHERE challenge_hash=? AND used_at IS NULL").bind(challengeHash).run();
+        if (!used.meta?.changes) return response(request,{error:"MFA challenge was already used. Sign in again."},401);
+        const token=R(32),expires=new Date(Date.now()+604800000).toISOString();
+        await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token),user.id,expires).run();
+        return response(request,{token,expiresAt:expires,user:{id:user.id,email:user.email,displayName:user.display_name,role:user.role}});
+      }
       if (path === "/api/register" && request.method === "POST") {
         if (!await limited(request, env, "register", 6)) return response(request, { error: "Too many registration attempts. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
@@ -702,6 +773,12 @@ export default {
         const user = await env.DB.prepare("SELECT * FROM pp_users WHERE email=?").bind(body.email.trim().toLowerCase()).first();
         if (!user || user.status !== "active" || await passwordHash(body.password, user.password_salt) !== user.password_hash) return response(request, { error: "Invalid email or password." }, 401);
         if (!user.email_verified_at) return response(request,{error:"Please verify your email address before signing in.",code:"EMAIL_VERIFICATION_REQUIRED"},403);
+        const mfa = await env.DB.prepare("SELECT enabled_at FROM pp_user_mfa WHERE user_id=?").bind(user.id).first();
+        if (mfa?.enabled_at) {
+          const challenge = R(32), expiresAt = new Date(Date.now()+300000).toISOString();
+          await env.DB.prepare("INSERT INTO pp_mfa_challenges(challenge_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(challenge),user.id,expiresAt).run();
+          return response(request,{mfaRequired:true,challenge,expiresAt});
+        }
         const token = R(32), expires = new Date(Date.now() + 604800000).toISOString();
         await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token), user.id, expires).run();
         return response(request, { token, expiresAt: expires, user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role } });
