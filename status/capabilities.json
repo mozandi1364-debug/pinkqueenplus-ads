@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-25.2",
+  "revision": "2026-12-25.3",
   "reviewedAt": "2026-12-25",
   "capabilities": [
     {
@@ -14,13 +14,13 @@
     },
     {
       "name": "Multi-factor authentication (MFA)",
-      "state": "Not available",
-      "note": "No second-factor enrollment or challenge flow is currently provided."
+      "state": "Available · account enrollment required",
+      "note": "Authenticated users can enroll a time-based authenticator (TOTP), verify a second factor at sign-in and use one-time recovery codes. Enrollment must be completed by each account owner; MFA is not automatically enabled for existing accounts."
     },
     {
       "name": "Authentication",
       "state": "Available",
-      "note": "Email-verified accounts, password hashing and expiring sessions are implemented. Session storage differs by host; see the Privacy and Cookies policies."
+      "note": "Email-verified accounts, password hashing, expiring sessions and optional MFA are implemented. Session storage differs by host; see the Privacy and Cookies policies."
     },
     {
       "name": "Messaging",
