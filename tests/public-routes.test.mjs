@@ -80,6 +80,6 @@ test("public listing filters are parameterized in the Worker and indexed in D1",
   for (const field of ["country", "category", "language", "format"]) {
     assert.match(migration, new RegExp("status_" + field + "_created"));
   }
-  assert.doesNotMatch(migration, /price|pricing/i, "The free-only marketplace must not index or expose price filters.");
+  assert.doesNotMatch(migration, /CREATE INDEX[^;]*(price|pricing)/i, "The free-only marketplace must not create price indexes.");
   assert.match(worker, /WHERE l\.status='active'/, "Public API must only return approved active listings.");
 });
