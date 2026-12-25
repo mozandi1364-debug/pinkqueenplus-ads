@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse, urldefrag
 import requests
+import jsonschema
 from requests.exceptions import RequestException
 from urllib.robotparser import RobotFileParser
 
@@ -77,6 +78,7 @@ def evidence_present(quote, source):
     return len(q)>=12 and q.casefold() in s.casefold()
 
 def init_db(path):
+    path.parent.mkdir(parents=True,exist_ok=True)
     db=sqlite3.connect(path)
     db.row_factory=sqlite3.Row
     db.execute("PRAGMA journal_mode=WAL")
@@ -169,51 +171,65 @@ def ollama_extract(text, page_url, model, ollama_url, timeout):
     return json.loads(payload["message"]["content"])
 
 def validate_extraction(obj, source_text):
-    if not isinstance(obj,dict) or not isinstance(obj.get("facts"),list): raise ValueError("invalid_schema")
+    schema={"type":"object","properties":{
+      "facts":{"type":"array","items":{"type":"object","properties":{
+        "field":{"type":"string","enum":sorted(FIELDS)},"value":{"type":"string"},
+        "evidence_quote":{"type":"string"}},
+        "required":["field","value","evidence_quote"],"additionalProperties":False}},
+      "confidence":{"type":"number","minimum":0,"maximum":1}},
+      "required":["facts","confidence"],"additionalProperties":False}
+    jsonschema.validate(instance=obj,schema=schema)
     accepted=[]; rejected=0
     for fact in obj["facts"]:
-        if not isinstance(fact,dict) or fact.get("field") not in FIELDS or not isinstance(fact.get("value"),str):
-            rejected+=1; continue
-        quote=fact.get("evidence_quote","")
-        if evidence_present(quote,source_text) and fact["value"].strip() and evidence_present(fact["value"],quote):
-            accepted.append({"field":fact["field"],"value":fact["value"].strip(),"evidence_quote":" ".join(quote.split())})
+        quote=fact["evidence_quote"]
+        value=fact["value"].strip()
+        if evidence_present(quote,source_text) and value and evidence_present(value,quote):
+            accepted.append({"field":fact["field"],"value":value,"evidence_quote":" ".join(quote.split())})
         else: rejected+=1
     return accepted,rejected
-
 def process_domain(db, domain, args, counters):
+    domain_page_errors=counters["page_errors"]
     origin="https://"+domain
     if not public_host(domain): raise RuntimeError("dns_not_public_or_unresolved")
     session=requests.Session(); session.trust_env=False
     session.headers.update({"User-Agent":USER_AGENT,"Accept":"text/html,application/xhtml+xml"})
     robots,status,reason=robots_for(session,origin,args.timeout)
+    counters["http_requests"]+=1
     if robots is None: raise RuntimeError("robots_"+status+":"+str(reason))
     counters["robots_"+status]+=1
+    host_delay=max(args.delay,robots.crawl_delay(BOT) or 0)
     pages=[]
     for path in PATHS:
         url=origin+path
         if not robots.can_fetch(BOT,url):
             counters["robots_disallowed"]+=1; continue
-        time.sleep(args.delay)
+        time.sleep(host_delay)
         data,err=safe_get(session,url,origin,args.timeout)
         counters["http_requests"]+=1
         if err:
-            counters["page_errors"]+=1; continue
+            if err!="not_found": counters["page_errors"]+=1
+            continue
         final,html=data
-        text,links=parse_html(html,final,origin)
-        if text: pages.append((final,text,links,hashlib.sha256(text.encode()).hexdigest()))
+        page_text,links=parse_html(html,final,origin)
+        if page_text:
+            pages.append((final,page_text,links,hashlib.sha256(page_text.encode()).hexdigest()))
         counters["pages_fetched"]+=1
+    if not pages and counters["page_errors"]>domain_page_errors:
+        raise RuntimeError("publisher_pages_unreachable")
     candidate_count=0
-    for page_url,text,links,digest in pages:
-        if not TERMS.search(text) and not links: continue
+    for page_url,page_text,links,digest in pages:
+        if not TERMS.search(page_text) and not links: continue
         if args.no_ai: continue
-        try: extracted=ollama_extract(text,page_url,args.model,args.ollama_url,args.timeout)
+        try:
+            extracted=ollama_extract(page_text,page_url,args.model,args.ollama_url,args.timeout)
         except Exception as exc:
-            counters["ai_errors"]+=1; continue
-        facts,rejected=validate_extraction(extracted,text)
+            counters["ai_errors"]+=1
+            raise RuntimeError("ollama_error:"+type(exc).__name__) from exc
+        facts,rejected=validate_extraction(extracted,page_text)
         counters["invalid_or_unsupported_facts"]+=rejected
         verified_urls=[u for u in links if TERMS.search(u)]
-        if not verified_urls or not facts: continue
-        # A publisher advertising offer is only a prospect needing human review.
+        if not verified_urls or not any(f["field"] in ("advertising_product","format") for f in facts):
+            continue
         for ad_url in verified_urls:
             before=db.total_changes
             db.execute("""INSERT OR IGNORE INTO results
@@ -223,14 +239,19 @@ def process_domain(db, domain, args, counters):
               (domain,page_url,ad_url,utcnow(),
                next((f["value"] for f in facts if f["field"]=="publisher_name"),None),
                next((f["value"] for f in facts if f["field"]=="publisher_type"),None),
-               json.dumps(facts,ensure_ascii=False),json.dumps([f["evidence_quote"] for f in facts],ensure_ascii=False),digest))
-            if db.total_changes==before: counters["duplicate_records"]+=1
-            else: candidate_count+=1; counters["evidence_quotes"]+=len(facts)
+               json.dumps(facts,ensure_ascii=False),
+               json.dumps([f["evidence_quote"] for f in facts],ensure_ascii=False),digest))
+            if db.total_changes==before:
+                counters["duplicate_records"]+=1
+            else:
+                candidate_count+=1
+                counters["evidence_quotes"]+=len(facts)
     db.commit()
     counters["prospects_added"]+=candidate_count
     session.close()
-
 def export_results(db, jsonl_path, csv_path):
+    jsonl_path.parent.mkdir(parents=True,exist_ok=True)
+    csv_path.parent.mkdir(parents=True,exist_ok=True)
     rows=db.execute("SELECT * FROM results ORDER BY id").fetchall()
     with open(jsonl_path,"w",encoding="utf-8") as f:
         for row in rows: f.write(json.dumps(dict(row),ensure_ascii=False)+"\n")
@@ -250,11 +271,11 @@ def main():
     if args.limit<1 or args.delay<0 or args.max_retries<0: p.error("limit must be positive; delay/retries cannot be negative")
     db=init_db(args.db); ingestion=ingest(db,args.seeds)
     counters={k:0 for k in ["robots_fetched","robots_not_found","robots_disallowed","http_requests","pages_fetched","page_errors","ai_errors","invalid_or_unsupported_facts","duplicate_records","evidence_quotes","prospects_added"]}
-    started=time.monotonic(); processed=failed=0
-    while processed<args.limit:
+    started_at=utcnow(); started=time.monotonic(); processed=failed=attempted=0
+    while attempted<args.limit:
         row=db.execute("SELECT * FROM jobs WHERE status IN ('pending','retry') AND next_attempt<=? ORDER BY created_at,domain LIMIT 1",(time.time(),)).fetchone()
         if not row: break
-        domain=row["domain"]; attempt=row["attempts"]+1
+        domain=row["domain"]; attempt=row["attempts"]+1; attempted+=1
         db.execute("UPDATE jobs SET status='processing',attempts=?,updated_at=? WHERE domain=?",(attempt,utcnow(),domain)); db.commit()
         try:
             process_domain(db,domain,args,counters)
@@ -268,8 +289,10 @@ def main():
     export_results(db,args.jsonl,args.csv)
     elapsed=max(time.monotonic()-started,0.001)
     totals={r["status"]:r["n"] for r in db.execute("SELECT status,COUNT(*) n FROM jobs GROUP BY status")}
-    error_counts={r["last_error"]:r["n"] for r in db.execute("SELECT last_error,COUNT(*) n FROM jobs WHERE last_error IS NOT NULL GROUP BY last_error")}\n    summary={"started_at":started_at,"elapsed_seconds":round(elapsed,2),"seed_ingestion":ingestion,
-      "domains_attempted_this_run":attempted,"domains_processed_this_run":processed,"attempts_failed_this_run":failed,"queue_status":totals,
+    error_counts={r["last_error"]:r["n"] for r in db.execute("SELECT last_error,COUNT(*) n FROM jobs WHERE last_error IS NOT NULL GROUP BY last_error")}
+    summary={"started_at":started_at,"elapsed_seconds":round(elapsed,2),"seed_ingestion":ingestion,
+      "domains_attempted_this_run":attempted,"domains_processed_this_run":processed,"attempts_failed_this_run":failed,
+      "queue_status":totals,"failure_reasons":error_counts,
       "total_unique_domains":db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
       "total_unique_prospects":db.execute("SELECT COUNT(*) FROM results").fetchone()[0],
       "domains_per_minute":round(processed/elapsed*60,2),"metrics":counters,
