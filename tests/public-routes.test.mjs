@@ -15,16 +15,21 @@ test("public status page reads the live API and approved listing count", async (
   const page = await read("../status/index.html");
   assert.match(page, /fetch\(API\+"\/api\/health"/);
   assert.match(page, /fetch\(API\+"\/api\/listings"/);
-  assert.match(page, /does not expose private account or campaign data/);
+  assert.match(page, /No secrets, tokens, private records or internal infrastructure details are exposed/);
+  assert.match(page, /capabilities\.json/);
 });
 
 test("listing cards and detail pages use the same stable title-and-ID slug", async () => {
   const cards = await read("../listings/index.html");
   const detail = await read("../listing/index.html");
-  assert.match(cards, /detail\.href="\.\.\/listing\/\?slug="\+encodeURIComponent\(slugFor\(x\)\);/);
+  assert.match(cards, /detail\.href=location\.hostname\.endsWith\("\.pages\.dev"\)\?"\.\.\/listing\/"\+slugFor\(x\)\+/);
   assert.match(detail, /requestedSlug/);
-  assert.match(detail, /find\(x=>slugFor\(x\)===requestedSlug\)/);
+  assert.match(detail, /location\.hostname\.endsWith\("\.pages\.dev"\)/);
+  assert.match(detail, /requestedSlug\.split\("-"\)\.pop\(\)/);
+  assert.match(cards, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
+  assert.match(detail, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
   assert.match(detail, /slugFor\(x\)/);
+  assert.doesNotMatch(detail, /price_text|pricing_model|Payment terms|Pricing:/i);
 });
 
 test("branded 404 page remains script-free for static-host security", async () => {
@@ -38,4 +43,56 @@ test("status page is discoverable from the homepage and sitemap", async () => {
   const sitemap = await read("../sitemap.xml");
   assert.match(home, /href="status\/">Status<\/a>/);
   assert.match(sitemap, /\/status\//);
+});
+
+test("six dedicated market pages have canonical metadata and sitemap entries", async () => {
+  const sitemap = await read("../sitemap.xml");
+  const markets = await read("../markets/index.html");
+  for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
+    const page = await read("../markets/" + slug + "/index.html");
+    assert.match(page, /<link rel="canonical"/);
+    assert.match(page, /<meta property="og:url"/);
+    assert.match(sitemap, new RegExp("/markets/" + slug + "/"));
+    assert.match(markets, new RegExp('href="' + slug + '/"'));
+  }
+});
+
+test("public capability registry covers all required service features without sensitive fields", async () => {
+  const registry = JSON.parse(await read("../status/capabilities.json"));
+  const names = registry.capabilities.map(item => item.name);
+  for (const required of ["Email verification", "Password recovery", "Multi-factor authentication (MFA)", "Authentication", "Messaging", "Listing moderation", "API availability", "Database availability", "Payment processing"]) {
+    assert.ok(names.includes(required), "Missing public capability: " + required);
+  }
+  assert.doesNotMatch(JSON.stringify(registry), /token|secret|password_hash|database_id|admin_key/i);
+});
+
+test("public static admin routes contain no moderator console or credential prompt", async () => {
+  for (const path of ["../admin/index.html", "../admin/outreach.html", "../admin/prospects.html", "../admin/hive.html"]) {
+    const page = await read(path);
+    assert.match(page, /Restricted workspace/);
+    assert.doesNotMatch(page, /<script|Admin key|Moderator console|X-Admin-Key/i);
+  }
+});
+
+test("public listing filters are parameterized in the Worker and indexed in D1", async () => {
+  const worker = await read("../worker.js");
+  const migration = await read("../migrations/20261225_listing_filter_indexes.sql");
+  for (const field of ["category", "country", "language", "format", "q", "minReach"]) {
+    assert.ok(worker.includes('searchParams.get("' + field + '")') || worker.includes('searchParams.get("' + field + '")'), "Missing server filter: " + field);
+  }
+  for (const field of ["country", "category", "language", "format"]) {
+    assert.match(migration, new RegExp("status_" + field + "_created"));
+  }
+  assert.doesNotMatch(migration, /CREATE INDEX[^;]*(price|pricing)/i, "The free-only marketplace must not create price indexes.");
+  assert.match(worker, /WHERE l\.status='active'/, "Public API must only return approved active listings.");
+});
+
+test("market pages publish factual WebPage breadcrumbs without invented offers or ratings", async () => {
+  for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
+    const page = await read("../markets/" + slug + "/index.html");
+    assert.match(page, /application\/ld\+json/);
+    assert.match(page, /"@type":"WebPage"/);
+    assert.match(page, /"@type":"BreadcrumbList"/);
+    assert.doesNotMatch(page, /"@type":"Offer"|"@type":"AggregateRating"|"price"/i);
+  }
 });

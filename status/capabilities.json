@@ -1,0 +1,51 @@
+{
+  "revision": "2026-12-25.1",
+  "reviewedAt": "2026-12-25",
+  "capabilities": [
+    {
+      "name": "Email verification",
+      "state": "Implemented · delivery-dependent",
+      "note": "A time-limited verification flow exists; actual receipt depends on the configured outbound email bridge."
+    },
+    {
+      "name": "Password recovery",
+      "state": "Implemented · delivery-dependent",
+      "note": "A time-limited password-reset flow exists; successful delivery is not guaranteed for every recipient."
+    },
+    {
+      "name": "Multi-factor authentication (MFA)",
+      "state": "Not available",
+      "note": "No second-factor enrollment or challenge flow is currently provided."
+    },
+    {
+      "name": "Authentication",
+      "state": "Available",
+      "note": "Email-verified accounts, password hashing and expiring sessions are implemented. Session storage differs by host; see the Privacy and Cookies policies."
+    },
+    {
+      "name": "Messaging",
+      "state": "Available",
+      "note": "Authenticated users can start private conversations and exchange messages."
+    },
+    {
+      "name": "Listing moderation",
+      "state": "Available",
+      "note": "New listings require human moderation before public publication; users can report listings."
+    },
+    {
+      "name": "API availability",
+      "state": "Live check",
+      "note": "Availability is checked directly against the public health endpoint below."
+    },
+    {
+      "name": "Database availability",
+      "state": "Live check",
+      "note": "The health endpoint performs a read-only database query; no private data is returned."
+    },
+    {
+      "name": "Payment processing",
+      "state": "Disabled by design",
+      "note": "No platform payment processing, wallet, escrow, commission or payment collection is offered."
+    }
+  ]
+}

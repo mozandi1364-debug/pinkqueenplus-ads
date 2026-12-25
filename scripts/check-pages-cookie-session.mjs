@@ -23,11 +23,7 @@ const clientFiles = [
   "listings/index.html",
   "messages/index.html",
   "campaigns/index.html",
-  "publisher/index.html",
-  "admin/index.html",
-  "admin/outreach.html",
-  "admin/prospects.html",
-  "admin/hive.html"
+  "publisher/index.html"
 ];
 for (const path of clientFiles) {
   const source = read(path);

@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
-import vm from "node:vm";
-const html=readFileSync("admin/hive.html","utf8");
-const blocks=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(([,attrs,body])=>!/\bsrc\s*=/.test(attrs)&&body.trim());
-if(blocks.length!==1) throw new Error("Expected one inline dashboard script.");
-new vm.Script(blocks[0][2],{filename:"admin/hive.html:inline-script"});
-if(!html.includes("/api/hive/agents/report")) throw new Error("Live agent report endpoint missing.");
-console.log("Validated live Hive dashboard JavaScript and API binding.");
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const page = readFileSync(path.join(root, "admin", "hive.html"), "utf8");
+const worker = readFileSync(path.join(root, "worker.js"), "utf8");
+if (!page.includes("Restricted workspace") || /<script|Admin key|Moderator console|Hive dashboard/i.test(page)) {
+  throw new Error("Public Hive admin route must remain disabled until protected hosting is enabled.");
+}
+if (!worker.includes("X-Admin-Key") || !worker.includes("ADMIN_AUTH")) {
+  throw new Error("Server-side admin authorization guards must remain in the Worker.");
+}
+console.log("PUBLIC ADMIN ROUTE RESTRICTION AND SERVER AUTHORIZATION: PASS");

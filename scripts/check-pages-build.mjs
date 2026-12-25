@@ -7,11 +7,15 @@ const read = file => readFile(path.join(root, file), "utf8");
 for (const file of [
   "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml", "_worker.js", "_headers",
   "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html", "matching/index.html",
-  "admin/index.html", "admin/outreach.html", "admin/prospects.html", "admin/hive.html",
+  "status/index.html", "status/capabilities.json",
+  "markets/index.html", "markets/hamburg-germany/index.html", "markets/northern-germany/index.html",
+  "markets/germany/index.html", "markets/dach/index.html", "markets/europe/index.html", "markets/worldwide/index.html",
   ".well-known/security.txt"
 ]) {
   assert.ok((await stat(path.join(root, file))).isFile(), "Missing Pages output file: " + file);
 }
+
+await assert.rejects(stat(path.join(root, "admin")), { code: "ENOENT" }, "Admin workspaces must not be published in the public Pages build.");
 
 const index = await read("index.html");
 assert.ok(index.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Homepage must include the Cloudflare Web Analytics beacon.");
@@ -34,7 +38,8 @@ assert.ok(index.includes("https://pinkqueenplus-ads-preview.pages.dev"), "Pages 
 assert.ok(sitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/"), "Pages sitemap URLs must use the Pages host.");
 assert.ok(!index.includes("https:/-preview.pages.dev") && !sitemap.includes("https:/-preview.pages.dev"), "Malformed canonical URLs must not be emitted.");
 const pagesWorker = await read("_worker.js");
-assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(request)"), "Pages advanced Worker must proxy API requests and serve static assets.");
+assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(assetRequest)"), "Pages advanced Worker must proxy API requests and serve static assets.");
+assert.ok(pagesWorker.includes("const listingMatch = url.pathname.match"), "Pages advanced Worker must resolve readable listing slug routes.");
 assert.ok(pagesWorker.includes('headers.set("Content-Security-Policy", CSP)'), "Pages Worker must apply the generated CSP to HTML responses.");
 assert.ok(pagesWorker.includes("https://static.cloudflareinsights.com") && pagesWorker.includes("https://cloudflareinsights.com"), "Pages Worker CSP must allow only the Web Analytics beacon endpoints.");
 const responseHeaders = await read("_headers");
@@ -47,6 +52,7 @@ const scriptDirective = responseHeaders.match(/script-src ([^;]+)/)?.[1] || "";
 assert.ok(!scriptDirective.includes("unsafe-inline"), "Pages script-src must not use unsafe-inline.");
 assert.ok(scriptDirective.includes("https://static.cloudflareinsights.com"), "Pages script-src must allow the Web Analytics beacon.");
 assert.ok(responseHeaders.includes("Strict-Transport-Security:"), "Pages output must include HSTS.");
+assert.ok(responseHeaders.includes("Cache-Control: no-cache, max-age=0, must-revalidate"), "Pages HTML must revalidate instead of serving stale admin or homepage markup.");
 const manifest = JSON.parse(await read("manifest.webmanifest"));
 assert.ok(index.includes('navigator.serviceWorker.register("/sw.js",{scope:"/"})'), "Pages build must register the root-scope service worker.");
 assert.ok(worker.includes('const BASE="/";'), "Pages service worker must use root base path.");

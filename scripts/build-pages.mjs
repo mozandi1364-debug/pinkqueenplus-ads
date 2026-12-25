@@ -9,7 +9,7 @@ const output = path.resolve(root, process.env.PAGES_OUTPUT_DIR || "dist");
 const siteUrl = (process.env.PAGES_SITE_URL || "https://pinkqueenplus-ads-preview.pages.dev").replace(/\/+$/, "");
 const excluded = new Set([
   ".git", ".github", "node_modules", "dist", "functions", "scripts", "tests",
-  "docs", "migrations", "hive", "outreach", "google-apps-script"
+  "docs", "migrations", "hive", "outreach", "admin", "google-apps-script"
 ]);
 const excludedFiles = new Set([
   "README.md", "CONTRIBUTING.md", "SECURITY.md", "package.json", "package-lock.json", "worker.js"
@@ -64,7 +64,14 @@ export default {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, ctx });
     }
-    const asset = await env.ASSETS.fetch(request);
+    let assetRequest = request;
+    const listingMatch = url.pathname.match(/^\\/listing\\/([a-z0-9-]{1,100})\\/?$/);
+    if (listingMatch && request.method === "GET") {
+      const target = new URL("/listing/", url);
+      target.searchParams.set("slug", listingMatch[1]);
+      assetRequest = new Request(target, request);
+    }
+    const asset = await env.ASSETS.fetch(assetRequest);
     const headers = new Headers(asset.headers);
     if ((headers.get("content-type") || "").includes("text/html")) {
       headers.set("Content-Security-Policy", CSP);
@@ -119,6 +126,7 @@ const csp = [
 await writeFile(path.join(output, "_worker.js"), makePagesWorker(csp), "utf8");
 const headersFile = [
   "/*",
+  "  Cache-Control: no-cache, max-age=0, must-revalidate",
   "  X-Content-Type-Options: nosniff",
   "  X-Frame-Options: DENY",
   "  Referrer-Policy: strict-origin-when-cross-origin",

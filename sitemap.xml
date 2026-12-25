@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/listings/</loc></url>
-  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/status/</loc></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/status/</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/advertisers/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/publishers/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/trust/</loc></url>
@@ -13,5 +13,11 @@
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/about/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/campaign-kit/</loc></url>
   <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/publisher-opportunities/</loc></url>
-  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/</loc></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/hamburg-germany/</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/northern-germany/</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/germany/</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/dach/</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/europe/</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mozandi1364-debug.github.io/pinkqueenplus-ads/markets/worldwide/</loc><lastmod>2026-12-25</lastmod></url>
 </urlset>
