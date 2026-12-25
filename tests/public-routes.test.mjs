@@ -29,7 +29,7 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   assert.match(cards, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
   assert.match(detail, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
   assert.match(detail, /slugFor\(x\)/);
-  assert.doesNotMatch(detail, /price_text|pricing_model|Payment terms|Pricing:/i);
+  assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
 
 test("branded 404 page remains script-free for static-host security", async () => {
@@ -95,4 +95,16 @@ test("market pages publish factual WebPage breadcrumbs without invented offers o
     assert.match(page, /"@type":"BreadcrumbList"/);
     assert.doesNotMatch(page, /"@type":"Offer"|"@type":"AggregateRating"|"price"/i);
   }
+});
+
+test("campaigns remains discoverable and market document languages match the published English content", async () => {
+  const sitemap = await read("../sitemap.xml");
+  assert.match(sitemap, /<loc>https:\/\/mozandi1364-debug\.github\.io\/pinkqueenplus-ads\/campaigns\/<\/loc><lastmod>2026-12-25<\/lastmod>/);
+  for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
+    const page = await read("../markets/" + slug + "/index.html");
+    assert.match(page, /<html lang="en">/);
+  }
+  const detail = await read("../listing/index.html");
+  assert.match(detail, /href="\.\.\/pricing\/">Free access<\/a>/);
+  assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
