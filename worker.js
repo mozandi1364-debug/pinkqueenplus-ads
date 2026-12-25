@@ -5,7 +5,7 @@ import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 
-async function semanticVectorsForListings(env, criteria, listings) {
+export async function semanticVectorsForListings(env, criteria, listings) {
   if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
   const inputs = [semanticQueryText(criteria), ...listings.map(semanticTextForListing)];
   const estimatedTokens = Math.ceil(inputs.reduce((total, value) => total + value.length, 0) / 3.2);
