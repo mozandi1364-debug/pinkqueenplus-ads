@@ -626,6 +626,18 @@ export default {
         await env.DB.prepare("SELECT 1 AS connected").first();
         return response(request, { status: "ok", database: "connected" });
       }
+      if (env.STAGING_TEST_MODE === "true" && path === "/__test/cleanup-auth-account" && request.method === "POST") {
+        const body = await jsonBody(request);
+        const email = String(body.email || "").trim().toLowerCase();
+        const allowedTestAddress = /^[a-f0-9-]+@example\\.invalid$/.test(email) &&
+          (/^isolation-[ab]-/.test(email) || /^mfa-/.test(email));
+        if (!allowedTestAddress) return response(request,{error:"Only generated staging test accounts can be cleaned up."},400);
+        const user = await env.DB.prepare("SELECT id FROM pp_users WHERE email=?").bind(email).first();
+        if (!user) return response(request,{cleaned:true,alreadyAbsent:true});
+        await env.DB.prepare("DELETE FROM pp_listings WHERE owner_id=?").bind(user.id).run();
+        await env.DB.prepare("DELETE FROM pp_users WHERE id=?").bind(user.id).run();
+        return response(request,{cleaned:true});
+      }
       if (env.STAGING_TEST_MODE === "true" && path === "/__test/issue-auth-token" && request.method === "POST") {
         const body = await jsonBody(request);
         if (!validText(body.email,190) || !body.email.endsWith("@example.invalid") || !["verify_email","password_reset"].includes(body.purpose)) return response(request,{error:"Test-only address and purpose required."},400);
