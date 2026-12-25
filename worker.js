@@ -776,11 +776,15 @@ export default {
       }
       if (path === "/api/listings" && request.method === "GET") {
         const url = new URL(request.url);
-        const category = url.searchParams.get("category"), country = url.searchParams.get("country");
+        const category = url.searchParams.get("category"), country = url.searchParams.get("country"), language = url.searchParams.get("language"), format = url.searchParams.get("format"), search = (url.searchParams.get("q") || "").trim().slice(0, 100), minReachValue = Number(url.searchParams.get("minReach") || 0);
         let sql = "SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,NULL AS price_text,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,'free' AS pricing_model,l.metrics_status,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.status='active'";
         const values = [];
         if (category) { sql += " AND category=?"; values.push(category.slice(0, 80)); }
-        if (country) { sql += " AND country=?"; values.push(country.slice(0, 80)); }
+        if (country) { sql += " AND l.country=?"; values.push(country.slice(0, 80)); }
+        if (language) { sql += " AND l.language=?"; values.push(language.slice(0, 80)); }
+        if (format) { sql += " AND l.media_format=?"; values.push(format.slice(0, 80)); }
+        if (Number.isSafeInteger(minReachValue) && minReachValue > 0 && minReachValue <= 1000000000) { sql += " AND l.monthly_reach>=?"; values.push(minReachValue); }
+        if (search) { sql += " AND (l.title LIKE ? OR l.description LIKE ? OR COALESCE(l.city,'') LIKE ? OR l.category LIKE ? OR l.country LIKE ? OR COALESCE(l.media_format,'') LIKE ? OR COALESCE(l.language,'') LIKE ? OR COALESCE(l.audience_description,'') LIKE ?)"; const pattern = "%" + search + "%"; values.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern, pattern); }
         sql += " ORDER BY l.created_at DESC LIMIT 100";
         const query = env.DB.prepare(sql);
         const result = values.length ? await query.bind(...values).all() : await query.all();
