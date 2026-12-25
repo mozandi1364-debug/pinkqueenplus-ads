@@ -659,15 +659,14 @@ export default {
         try { secret=await decryptTotpSecret(row.pending_secret_ciphertext,env.MFA_ENCRYPTION_KEY); } catch { return response(request,{error:"MFA enrollment could not be verified."},503); }
         const counter=await verifyTotp(secret,String(body.code||""),{window:1,lastCounter:-1});
         if (counter===null) return response(request,{error:"The authenticator code is invalid or expired."},400);
+        const activated=await env.DB.prepare("UPDATE pp_user_mfa SET secret_ciphertext=pending_secret_ciphertext,pending_secret_ciphertext=NULL,enabled_at=CURRENT_TIMESTAMP,last_counter=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND enabled_at IS NULL AND pending_secret_ciphertext=? RETURNING user_id").bind(counter,user.id,row.pending_secret_ciphertext).first();
+        if (!activated) return response(request,{error:"MFA enrollment changed during confirmation. Start again."},409);
         const codes=Array.from({length:10},()=>R(8).toUpperCase());
         const statements=[
-          env.DB.prepare("UPDATE pp_user_mfa SET secret_ciphertext=pending_secret_ciphertext,pending_secret_ciphertext=NULL,enabled_at=CURRENT_TIMESTAMP,last_counter=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND enabled_at IS NULL AND pending_secret_ciphertext=?").bind(counter,user.id,row.pending_secret_ciphertext),
           env.DB.prepare("DELETE FROM pp_mfa_recovery_codes WHERE user_id=?").bind(user.id),
           ...await Promise.all(codes.map(async code=>env.DB.prepare("INSERT INTO pp_mfa_recovery_codes(code_hash,user_id) VALUES(?,?)").bind(await H(code),user.id)))
         ];
         await env.DB.batch(statements);
-        const active=await env.DB.prepare("SELECT enabled_at FROM pp_user_mfa WHERE user_id=? AND secret_ciphertext IS NOT NULL").bind(user.id).first();
-        if (!active?.enabled_at) return response(request,{error:"MFA activation did not complete. Retry enrollment."},409);
         return response(request,{enabled:true,recoveryCodes:codes,notice:"MFA is enabled. Save these recovery codes now; they will not be shown again."});
       }
       if (path === "/api/auth/mfa/verify" && request.method === "POST") {
