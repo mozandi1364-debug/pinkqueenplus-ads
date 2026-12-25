@@ -629,14 +629,32 @@ export default {
       if (env.STAGING_TEST_MODE === "true" && path === "/__test/cleanup-auth-account" && request.method === "POST") {
         const body = await jsonBody(request);
         const email = String(body.email || "").trim().toLowerCase();
-        const allowedTestAddress = /^(?:isolation-[ab]-[a-f0-9-]+|mfa-[0-9a-f-]+)@example\.invalid$/.test(email) &&
-          (/^isolation-[ab]-/.test(email) || /^mfa-/.test(email));
+        const allowedTestAddress = /^(?:isolation-[abc]-[a-f0-9-]+|mfa-[0-9a-f-]+)@example\.invalid$/.test(email) &&
+          (/^isolation-[abc]-/.test(email) || /^mfa-/.test(email));
         if (!allowedTestAddress) return response(request,{error:"Only generated staging test accounts can be cleaned up."},400);
         const user = await env.DB.prepare("SELECT id FROM pp_users WHERE email=?").bind(email).first();
         if (!user) return response(request,{cleaned:true,alreadyAbsent:true});
         await env.DB.prepare("DELETE FROM pp_listings WHERE owner_id=?").bind(user.id).run();
         await env.DB.prepare("DELETE FROM pp_users WHERE id=?").bind(user.id).run();
         return response(request,{cleaned:true});
+      }
+      if (env.STAGING_TEST_MODE === "true" && path === "/__test/activate-listing" && request.method === "POST") {
+        const body = await jsonBody(request);
+        const email = String(body.email || "").trim().toLowerCase();
+        const listingId = String(body.listingId || "").trim();
+        if (!/^[a-f0-9]{32}$/.test(listingId) ||
+            !/^isolation-[abc]-[a-f0-9-]+@example\.invalid$/.test(email)) {
+          return response(request,{error:"Generated staging account and listing ID required."},400);
+        }
+        const user = await env.DB.prepare("SELECT id FROM pp_users WHERE email=? AND status='active'").bind(email).first();
+        if (!user) return response(request,{error:"Staging test account not found."},404);
+        const result = await env.DB.prepare(
+          "UPDATE pp_listings SET status='active',updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND status='pending' AND title LIKE 'TEST ONLY — %'"
+        ).bind(listingId,user.id).run();
+        if (!result.meta || result.meta.changes !== 1) {
+          return response(request,{error:"Only an owned, pending TEST ONLY staging listing can be activated."},409);
+        }
+        return response(request,{activated:true,listingId});
       }
       if (env.STAGING_TEST_MODE === "true" && path === "/__test/issue-auth-token" && request.method === "POST") {
         const body = await jsonBody(request);
