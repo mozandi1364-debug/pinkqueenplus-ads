@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "project": "PinkQueenPlus Ads",
+  "mode": "human_approved_free_first",
+  "branch": "free-ai-marketing-team-v1",
+  "paid_dependencies_allowed": false,
+  "automatic_publish": false,
+  "automatic_merge": false,
+  "production_writes": false,
+  "outreach": false,
+  "roles": [
+    {
+      "id": "coordinator",
+      "name": "Workflow coordinator",
+      "implementation": "existing-cloudflare-worker-cron-d1",
+      "status": "existing_deterministic",
+      "outputs": [
+        "bounded_task_queue",
+        "run_records"
+      ],
+      "write_scope": "existing_scheduled_tasks_only"
+    },
+    {
+      "id": "publisher-discovery",
+      "name": "Publisher discovery researcher",
+      "implementation": "existing-python-pipeline+ollama",
+      "status": "implemented_pilot_not_yet_successful",
+      "outputs": [
+        "official_ad_page_candidates",
+        "exact_evidence_quotes",
+        "dedup_metrics"
+      ],
+      "write_scope": "branch_artifacts_only"
+    },
+    {
+      "id": "seo-analyst",
+      "name": "SEO and search growth analyst",
+      "implementation": "seo-autopilot",
+      "license": "MIT",
+      "status": "candidate_not_installed",
+      "requires": [
+        "owner_authorized_google_search_console_read_access"
+      ],
+      "outputs": [
+        "search_query_opportunities",
+        "technical_seo_findings",
+        "draft_pull_requests"
+      ],
+      "write_scope": "read_only_plus_draft_pr"
+    },
+    {
+      "id": "analytics",
+      "name": "Search analytics connector",
+      "implementation": "seo-stack-mcp",
+      "license": "MIT",
+      "status": "deferred_pending_maintenance_review_and_credentials",
+      "requires": [
+        "read_only_gsc_or_ga4_credentials"
+      ],
+      "outputs": [
+        "search_analytics_reports"
+      ],
+      "write_scope": "read_only"
+    },
+    {
+      "id": "content-citation",
+      "name": "Content and AI citation strategist",
+      "implementation": "agency-agents-reviewed-role-prompts",
+      "license": "MIT",
+      "status": "reference_only",
+      "outputs": [
+        "evidence_backed_content_briefs",
+        "draft_copy"
+      ],
+      "write_scope": "draft_only"
+    },
+    {
+      "id": "qa",
+      "name": "Quality and browser testing",
+      "implementation": "existing-playwright-github-actions",
+      "status": "existing_ci",
+      "outputs": [
+        "build_test_results",
+        "browser_regressions"
+      ],
+      "write_scope": "test_only"
+    },
+    {
+      "id": "local-model",
+      "name": "Local model runtime",
+      "implementation": "ollama",
+      "license": "MIT",
+      "status": "existing_local_first_path",
+      "outputs": [
+        "structured_extraction",
+        "bounded_drafts"
+      ],
+      "write_scope": "local_artifacts_only"
+    },
+    {
+      "id": "security-review",
+      "name": "Security and evidence reviewer",
+      "implementation": "existing-ci-and-human-review",
+      "status": "existing",
+      "outputs": [
+        "schema_provenance_permission_checks"
+      ],
+      "write_scope": "read_only"
+    }
+  ],
+  "acceptance": {
+    "publisher_prospect_milestone": 200,
+    "require_official_source_url": true,
+    "require_exact_evidence_quote": true,
+    "require_normalized_domain_dedup": true,
+    "confirmed_inventory_requires_publisher_confirmation": true
+  }
+}
