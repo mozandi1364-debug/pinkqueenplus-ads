@@ -79,10 +79,19 @@ function htmlEvidence(html, pageUrl) {
   return { title, description, adLinks: [...new Map(adLinks.map(x => [x.url, x])).values()].slice(0, 20), signals };
 }
 
+function samePublisherOrigin(candidate, origin) {
+  try {
+    const a = new URL(candidate), b = new URL(origin);
+    const hostA = a.hostname.replace(/^www\\./, "");
+    const hostB = b.hostname.replace(/^www\\./, "");
+    return a.protocol === "https:" && b.protocol === "https:" && hostA === hostB && (!a.port || a.port === "443");
+  } catch { return false; }
+}
+
 async function requestSameOrigin(url, origin, options, state) {
   let current = new URL(url);
   for (let hop = 0; hop <= 3; hop++) {
-    if (current.origin !== origin) return { blocked: "cross_origin_redirect" };
+    if (!samePublisherOrigin(current.href, origin)) return { blocked: "cross_origin_redirect" };
     if (state.requests >= options.maxRequests) return { blocked: "request_budget_exhausted" };
     if (options.delayMs > 0 && state.lastRequestAt) await new Promise(r => setTimeout(r, Math.max(0, options.delayMs - (Date.now() - state.lastRequestAt))));
     state.lastRequestAt = Date.now();
@@ -131,7 +140,7 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
       pages.push({ path, status: "fetched", httpStatus: page.status, finalUrl: page.finalUrl, ...evidence });
     }
     const adPages = pages.filter(p => p.status === "fetched" && (p.adLinks.length || p.signals.includes("advertising_language")));
-    results.push({ domain, observedAt: new Date().toISOString(), robotsStatus, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
+    results.push({ domain, observedAt: new Date().toISOString(), robotsStatus, robotsFailureReason: robotsResponse.blocked || null, robotsHttpStatus: robotsResponse.status || null, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
     if (state.requests >= options.maxRequests) break;
   }
   return { success: true, inputCount: (inputDomains || []).length, domainsProcessed: results.length, requestsMade: state.requests, requestBudget: options.maxRequests, results };
