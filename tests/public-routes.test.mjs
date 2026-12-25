@@ -153,5 +153,5 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.note, /500 estimated-neuron daily budget/);
   assert.match(semantic.note, /rules-only fallback/);
   assert.match(semantic.note, /Embeddings are not stored/);
-  assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password hash/i);
+  assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
 });
