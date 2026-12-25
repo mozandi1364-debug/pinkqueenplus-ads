@@ -222,7 +222,8 @@ def process_domain(db, domain, args, counters):
     for path in PATHS:
         if robots.can_fetch(BOT,origin+path): eligible_paths.append(path)
         else: counters["robots_disallowed"]+=1
-    for path in eligible_paths[:args.max_pages_per_domain]:
+    for path in eligible_paths:
+        if len(pages)>=args.max_pages_per_domain: break
         url=origin+path
         time.sleep(host_delay)
         data,err=safe_get(session,url,origin,args.timeout)
