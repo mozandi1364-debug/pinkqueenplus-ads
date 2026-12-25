@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseRobots, robotsAllows, probePublisherDomains } from "../scripts/probe-publisher-sites.mjs";
+
+test("robots rules honor longest match and allow override", () => {
+  const rules = parseRobots("User-agent: *\nDisallow: /\nAllow: /about\nDisallow: /private");
+  assert.equal(robotsAllows(rules, "/"), false);
+  assert.equal(robotsAllows(rules, "/about"), true);
+  assert.equal(robotsAllows(rules, "/private"), false);
+});
+
+test("invalid domains are ignored and duplicate domains collapse", async () => {
+  const report = await probePublisherDomains(["example.com", "https://www.example.com", "not a domain"], { maxRequests: 1, delayMs: 0, fetchImpl: async () => new Response("User-agent: *\nDisallow: /", { status: 200, headers: { "content-type": "text/plain" } }) });
+  assert.equal(report.domainsProcessed, 1);
+  assert.equal(report.requestsMade, 1);
+  assert.equal(report.results[0].pages[0].reason, "robots_disallow");
+});
+
+test("ad language is a review signal, not a verified publisher", async () => {
+  const fetchImpl = async url => {
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } });
+    return new Response("<html><head><title>Example News</title><meta name=\"description\" content=\"Independent news magazine\"></head><body><a href=\"/advertise\">Advertise with us</a></body></html>", { status: 200, headers: { "content-type": "text/html" } });
+  };
+  const report = await probePublisherDomains(["example.com"], { maxRequests: 7, delayMs: 0, fetchImpl });
+  assert.equal(report.results[0].candidateAdvertisingEvidence, true);
+  assert.equal(report.results[0].reviewStatus, "needs_human_review");
+  assert.equal(report.results[0].pages.find(p => p.path === "/").adLinks.length, 1);
+});
+
+test("non-HTML pages are not treated as publisher evidence", async () => {
+  const fetchImpl = async url => url.endsWith("/robots.txt")
+    ? new Response("User-agent: *\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } })
+    : new Response("not html", { status: 200, headers: { "content-type": "application/json" } });
+  const report = await probePublisherDomains(["example.org"], { maxRequests: 7, delayMs: 0, fetchImpl });
+  assert.equal(report.results[0].candidateAdvertisingEvidence, false);
+  assert.equal(report.results[0].pages[0].reason, "non_html_content_type");
+});
+
+test("per-run domain and request caps are enforced", async () => {
+  let calls = 0;
+  const report = await probePublisherDomains(["a.example", "b.example", "c.example"], { maxDomains: 2, maxRequests: 2, delayMs: 0, fetchImpl: async () => { calls++; return new Response("User-agent: *\nDisallow: /", { status: 200, headers: { "content-type": "text/plain" } }); } });
+  assert.equal(report.domainsProcessed, 2);
+  assert.equal(report.requestsMade, 2);
+  assert.equal(calls, 2);
+});
