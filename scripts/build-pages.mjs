@@ -105,11 +105,7 @@ export default {
         .filter(listing => /^[a-f0-9]{32}$/i.test(String(listing.id || "")))
         .map(listing => {
           const loc = escapeXml(url.origin + "/listing/" + slugFor(listing) + "/");
-          const date = String(listing.created_at || "").slice(0, 10);
-          const parsedDate = date ? new Date(date + "T00:00:00Z") : null;
-          const validDate = parsedDate && !Number.isNaN(parsedDate.valueOf()) && parsedDate.toISOString().slice(0, 10) === date;
-          const lastmod = validDate ? "<lastmod>" + date + "</lastmod>" : "";
-          return "<url><loc>" + loc + "</loc>" + lastmod + "</url>";
+          return "<url><loc>" + loc + "</loc></url>";
         }).join("");
       const closingTag = "</urlset>";
       const closingIndex = xml.toLowerCase().lastIndexOf(closingTag);
