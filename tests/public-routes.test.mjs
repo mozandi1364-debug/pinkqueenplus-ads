@@ -24,6 +24,7 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   const detail = await read("../listing/index.html");
   assert.match(cards, /detail\.href="\.\.\/listing\/\?slug="\+encodeURIComponent\(slugFor\(x\)\);/);
   assert.match(detail, /requestedSlug/);
+  assert.match(detail, /location\\.hostname\\.endsWith\\("\\.pages\\.dev"\\)/);
   assert.match(detail, /find\(x=>slugFor\(x\)===requestedSlug\)/);
   assert.match(detail, /slugFor\(x\)/);
 });
@@ -60,4 +61,12 @@ test("public capability registry covers all required service features without se
     assert.ok(names.includes(required), "Missing public capability: " + required);
   }
   assert.doesNotMatch(JSON.stringify(registry), /token|secret|password_hash|database_id|admin_key/i);
+});
+
+test("public static admin routes contain no moderator console or credential prompt", async () => {
+  for (const path of ["../admin/index.html", "../admin/outreach.html", "../admin/prospects.html", "../admin/hive.html"]) {
+    const page = await read(path);
+    assert.match(page, /Restricted workspace/);
+    assert.doesNotMatch(page, /<script|Admin key|Moderator console|X-Admin-Key/i);
+  }
 });
