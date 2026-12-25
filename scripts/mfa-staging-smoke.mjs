@@ -61,11 +61,18 @@ const secondLogin = await api("/api/login", {
 assert.equal(secondLogin.mfaRequired, true);
 assert.equal("token" in secondLogin, false, "Password alone must not issue a session after MFA enrollment");
 
-const totp = (await generateTotp(setup.manualEntryKey)).code;
+const totp = (await generateTotp(setup.manualEntryKey,{now:Date.now()+30000})).code;
 const verifiedLogin = await api("/api/auth/mfa/verify", {
   method:"POST", body:{ challenge:secondLogin.challenge, code:totp }
 });
 assert.ok(verifiedLogin.token, "Valid TOTP should complete sign-in");
+
+const totpReplayLogin = await api("/api/login", {
+  method:"POST", body:{ email, password }
+});
+await api("/api/auth/mfa/verify", {
+  method:"POST", body:{ challenge:totpReplayLogin.challenge, code:totp }, expected:401
+});
 
 const recoveryLogin = await api("/api/login", {
   method:"POST", body:{ email, password }
@@ -96,6 +103,7 @@ console.log(JSON.stringify({
     "MFA status endpoint",
     "password-only login is blocked after MFA activation",
     "TOTP completes login",
+    "TOTP replay is rejected",
     "recovery code completes login once",
     "recovery code replay is rejected"
   ],
