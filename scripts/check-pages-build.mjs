@@ -51,6 +51,7 @@ const scriptDirective = responseHeaders.match(/script-src ([^;]+)/)?.[1] || "";
 assert.ok(!scriptDirective.includes("unsafe-inline"), "Pages script-src must not use unsafe-inline.");
 assert.ok(scriptDirective.includes("https://static.cloudflareinsights.com"), "Pages script-src must allow the Web Analytics beacon.");
 assert.ok(responseHeaders.includes("Strict-Transport-Security:"), "Pages output must include HSTS.");
+assert.ok(responseHeaders.includes("Cache-Control: no-cache, max-age=0, must-revalidate"), "Pages HTML must revalidate instead of serving stale admin or homepage markup.");
 const manifest = JSON.parse(await read("manifest.webmanifest"));
 assert.ok(index.includes('navigator.serviceWorker.register("/sw.js",{scope:"/"})'), "Pages build must register the root-scope service worker.");
 assert.ok(worker.includes('const BASE="/";'), "Pages service worker must use root base path.");
