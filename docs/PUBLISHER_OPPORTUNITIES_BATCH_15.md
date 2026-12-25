@@ -12,13 +12,13 @@
 - Keep prospect research separate from genuine publisher-submitted marketplace listings.
 - PinkQueenPlus remains a free discovery marketplace; publishers may independently charge for their own inventory.
 
-## 151. African Meridian
-- **Region:** Africa and diaspora; politics, economy, culture and society.
-- **Formats:** On-site display placements, clearly labelled sponsored content and newsletter placements.
-- **Official evidence:** Official advertising page describes commercial formats and invites media-kit enquiries.
-- **Enquiry:** media@africanmeridian.com
-- **Source:** https://africanmeridian.com/advertise/
-- **Verification:** Request current media kit, audience geography, newsletter circulation and available inventory.
+## 151. Caribbean Travel Advisor
+- **Region:** Caribbean-focused travel trade; travel agents and advisors who sell Caribbean destinations.
+- **Formats:** Advertising and sponsorship opportunities through the Caribbean Travel Advisor publication/community; request current rate card.
+- **Official evidence:** Official Caribbean Journal media-kit page describes the specialist travel-advisor audience and rate-card enquiry.
+- **Enquiry:** Request the rate card through the official Caribbean Journal page.
+- **Source:** https://www.caribjournal.com/cta-media-kit/
+- **Verification:** Audience engagement is publisher-stated; confirm active inventory, current media kit and newsletter reach.
 
 ## 152. Bizcommunity
 - **Region:** South Africa and African business/industry communities.
@@ -76,13 +76,13 @@
 - **Source:** https://millingmea.com/advertise/
 - **Verification:** This is a distinct title within the FW Africa trade-publishing portfolio; confirm title-specific media kit, audience and available issue inventory.
 
-## 159. Towncrier Africa
-- **Region:** Africa and global diaspora; business, trade, policy, development, culture, technology, energy, sports and markets.
-- **Formats:** Advertising, sponsored visibility, newsletter placements, event partnerships and press-release distribution.
-- **Official evidence:** Official partner page provides separate commercial desks and explains editorial independence.
-- **Enquiry:** ads@towncrierafrica.com; newsletter@towncrierafrica.com
-- **Source:** https://towncrierafrica.com/advertise/
-- **Verification:** Confirm current advertising formats, newsletter frequency, audience analytics and distinguish press-release distribution from paid inventory.
+## 159. The Media Online
+- **Region:** South Africa; media agencies, media owners, marketers and advertising-industry decision-makers.
+- **Formats:** Website advertising packages, digital magazine placements, partner content, press-office packages, newsletter and social-media promotion.
+- **Official evidence:** Official advertising packages page and 2026 media-kit materials describe the inventory and provide sales contacts.
+- **Enquiry:** Kalyn@wagthedog.co.za; wattst@arena.africa
+- **Source:** https://themediaonline.co.za/advertising-packages/
+- **Verification:** Audience and rate-card figures are publisher-stated; request the latest 2026 rate card and current inventory.
 
 ## 160. Caribbean World Magazine
 - **Region:** Caribbean, Bermuda and international travel/lifestyle audiences.
