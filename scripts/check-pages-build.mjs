@@ -135,7 +135,7 @@ try {
   const dynamicSitemap = await sitemapResponse.text();
   assert.ok(dynamicSitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), "Sitemap must include the readable URL for each approved listing.");
   assert.ok(dynamicSitemap.includes("<lastmod>2026-12-25</lastmod>"), "Static pages must retain verified source lastmod dates.");
-  const dynamicListingEntry = dynamicSitemap.match(/<url><loc>https:\/\/pinkqueenplus-ads-preview\.pages\.dev\/listing\/test-listing-[a-f0-9]{32}\/\/<\/loc>(.*?)<\/url>/);
+  const dynamicListingEntry = dynamicSitemap.match(/<url><loc>https:\/\/pinkqueenplus-ads-preview\.pages\.dev\/listing\/test-listing-[a-f0-9]{32}\/</loc>(.*?)<\/url>/);
   assert.ok(dynamicListingEntry, "Dynamic listing URL must be a complete sitemap entry.");
   assert.ok(!dynamicListingEntry[1].includes("<lastmod>"), "Do not mislabel listing creation time as last modification time.");
   assert.ok(!dynamicSitemap.includes("Must not enter sitemap") && !dynamicSitemap.includes("not-a-valid-listing-id"), "Invalid listing IDs must never be published in the sitemap.");
