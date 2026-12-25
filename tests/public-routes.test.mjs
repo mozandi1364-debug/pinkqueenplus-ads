@@ -144,3 +144,14 @@ test("advertiser navigation uses the free access label", async () => {
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
+
+test("public capability registry documents optional semantic matching without internal secrets", async () => {
+  const capabilities = JSON.parse(await read("../status/capabilities.json"));
+  const semantic = capabilities.capabilities.find(item => item.name === "Multilingual semantic publisher matching");
+  assert.ok(semantic);
+  assert.match(semantic.state, /Available/);
+  assert.match(semantic.note, /500 estimated-neuron daily budget/);
+  assert.match(semantic.note, /rules-only fallback/);
+  assert.match(semantic.note, /Embeddings are not stored/);
+  assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password hash/i);
+});
