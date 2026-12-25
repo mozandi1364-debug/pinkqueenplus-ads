@@ -78,7 +78,7 @@ await scan(root);
 console.log("CLOUDFLARE PAGES ROOT-PATH BUILD: PASS");
 
 const workerModule = await import(pathToFileURL(path.join(root, "_worker.js")).href + "?listing-route-test");
-const pagesWorker = workerModule.default;
+const pagesWorkerRuntime = workerModule.default;
 const listingHtml = await read("listing/index.html");
 const notFoundHtml = await read("404.html");
 const env = {
@@ -113,7 +113,7 @@ globalThis.fetch = async input => {
   return originalFetch(input);
 };
 try {
-  const valid = await pagesWorker.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), env, {});
+  const valid = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), env, {});
   assert.equal(valid.status, 200, "Approved listing slug must render successfully.");
   const validHtml = await valid.text();
   assert.ok(validHtml.includes("<title>Test &amp; Listing | PinkQueenPlus Ads</title>"), "Listing title must be server-rendered and escaped.");
