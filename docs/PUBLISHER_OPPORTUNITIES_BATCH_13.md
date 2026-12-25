@@ -60,13 +60,13 @@
 - **Source:** https://theweeklypk.com/advertise/
 - **Verification:** Request current media kit, newsletter subscriber evidence, audience geography and available campaign dates.
 
-## 137. African Ovation Magazine
-- **Region:** Pan-African and diaspora; corporate news and business.
-- **Formats:** Quarterly print and digital magazine advertising, distributed through newsstands, business events, airline lounges, embassies and commercial centres.
-- **Official evidence:** Official advertising page offers 2026 advertising rates/media kit and a sales contact.
-- **Enquiry:** adverts@africanovation.com
-- **Source:** https://africanovation.com/advertise/
-- **Verification:** Confirm current issue dates, print distribution, digital circulation and ad specifications.
+## 137. The Pakistan Observer
+- **Region:** Pakistan and international readers interested in national affairs, business and public-interest news.
+- **Formats:** Short-term and long-term brand-awareness campaigns, sponsored content, product/service launches, corporate announcements, event promotion and custom digital advertising.
+- **Official evidence:** Official advertising page invites media-kit/rate enquiries and explains that availability and performance depend on inventory and campaign period.
+- **Enquiry:** advertise@pakobserver.com.pk
+- **Source:** https://pakobserver.com.pk/advertise-with-us/
+- **Verification:** Request current media kit, audience geography, digital traffic data and active placement inventory.
 
 ## 138. Offshore Africa Magazine
 - **Region:** Africa; oil, gas, mining, power and offshore energy decision-makers.
