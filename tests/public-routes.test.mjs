@@ -70,3 +70,16 @@ test("public static admin routes contain no moderator console or credential prom
     assert.doesNotMatch(page, /<script|Admin key|Moderator console|X-Admin-Key/i);
   }
 });
+
+test("public listing filters are parameterized in the Worker and indexed in D1", async () => {
+  const worker = await read("../worker.js");
+  const migration = await read("../migrations/20261225_listing_filter_indexes.sql");
+  for (const field of ["category", "country", "language", "format", "q", "minReach"]) {
+    assert.ok(worker.includes('searchParams.get("' + field + '")') || worker.includes('searchParams.get("' + field + '")'), "Missing server filter: " + field);
+  }
+  for (const field of ["country", "category", "language", "format"]) {
+    assert.match(migration, new RegExp("status_" + field + "_created"));
+  }
+  assert.doesNotMatch(migration, /price|pricing/i, "The free-only marketplace must not index or expose price filters.");
+  assert.match(worker, /WHERE l\.status='active'/, "Public API must only return approved active listings.");
+});
