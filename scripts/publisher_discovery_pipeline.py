@@ -268,7 +268,7 @@ def main():
     export_results(db,args.jsonl,args.csv)
     elapsed=max(time.monotonic()-started,0.001)
     totals={r["status"]:r["n"] for r in db.execute("SELECT status,COUNT(*) n FROM jobs GROUP BY status")}
-    summary={"started_at":started_at,"elapsed_seconds":round(elapsed,2),"seed_ingestion":ingestion,
+    error_counts={r["last_error"]:r["n"] for r in db.execute("SELECT last_error,COUNT(*) n FROM jobs WHERE last_error IS NOT NULL GROUP BY last_error")}\n    summary={"started_at":started_at,"elapsed_seconds":round(elapsed,2),"seed_ingestion":ingestion,
       "domains_attempted_this_run":attempted,"domains_processed_this_run":processed,"attempts_failed_this_run":failed,"queue_status":totals,
       "total_unique_domains":db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
       "total_unique_prospects":db.execute("SELECT COUNT(*) FROM results").fetchone()[0],
