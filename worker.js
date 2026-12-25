@@ -828,7 +828,7 @@ export default {
           let factors = scored.factors;
           let matchedFactors = scored.matchedFactors;
           if (semanticAvailable) {
-            const similarity = cosineSimilarity(vectors[0], vectors[index + 1]);
+            const similarity = Math.max(0, cosineSimilarity(vectors[0], vectors[index + 1]));
             const combined = combineSemanticMatch(scored.score, similarity);
             matchScore = combined.matchScore;
             semanticScore = combined.semanticScore;
