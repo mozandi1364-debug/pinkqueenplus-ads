@@ -33,3 +33,17 @@ jobs:
         env:
           STAGING_API_URL: https://pinkqueenplus-ads-staging.mo-zandi1364.workers.dev
         run: node scripts/two-account-auth-isolation-smoke.mjs
+
+  MfaStagingE2E:
+    if: github.event_name == 'pull_request' && github.head_ref == 'security/totp-mfa-implementation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      STAGING_API_URL: https://pinkqueenplus-ads-staging.mo-zandi1364.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated TOTP MFA end-to-end checks
+        run: node scripts/mfa-staging-smoke.mjs
