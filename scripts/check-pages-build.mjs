@@ -85,7 +85,7 @@ const env = {
   ASSETS: {
     async fetch(request) {
       const pathname = new URL(request.url).pathname;
-      return new Response(pathname === "/404.html" ? notFoundHtml : listingHtml, {
+      return new Response(pathname === "/404.html" ? notFoundHtml : pathname === "/sitemap.xml" ? sitemap : listingHtml, {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8" }
       });
