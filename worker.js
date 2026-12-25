@@ -865,7 +865,7 @@ export default {
       if (path === "/api/campaigns" && request.method === "GET") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
-        const result = await env.DB.prepare("SELECT c.id,c.conversation_id,c.listing_id,c.advertiser_id,c.publisher_id,c.title,c.deliverables,c.budget_text,c.start_date,c.end_date,c.status,c.impressions,c.clicks,c.publisher_report,c.advertiser_feedback,c.created_at,c.updated_at,(SELECT COALESCE(SUM(t.click_count),0) FROM pp_tracking_links t WHERE t.campaign_id=c.id) AS tracked_clicks FROM pp_campaigns c WHERE c.advertiser_id=? OR c.publisher_id=? ORDER BY c.updated_at DESC LIMIT 100").bind(user.id,user.id).all();
+        const result = await env.DB.prepare("SELECT c.id,c.conversation_id,c.listing_id,c.advertiser_id,c.publisher_id,c.title,c.deliverables,NULL AS budget_text,c.start_date,c.end_date,c.status,c.impressions,c.clicks,c.publisher_report,c.advertiser_feedback,c.created_at,c.updated_at,(SELECT COALESCE(SUM(t.click_count),0) FROM pp_tracking_links t WHERE t.campaign_id=c.id) AS tracked_clicks FROM pp_campaigns c WHERE c.advertiser_id=? OR c.publisher_id=? ORDER BY c.updated_at DESC LIMIT 100").bind(user.id,user.id).all();
         return response(request, { campaigns: result.results });
       }
       if (path === "/api/campaigns" && request.method === "POST") {
@@ -878,7 +878,7 @@ export default {
         const conversation = await env.DB.prepare("SELECT c.id,c.listing_id,c.publisher_id FROM pp_conversations c JOIN pp_listings l ON l.id=c.listing_id WHERE c.id=? AND c.advertiser_id=? AND l.status='active'").bind(body.conversationId,user.id).first();
         if (!conversation) return response(request, { error: "An active listing conversation owned by this advertiser is required." }, 404);
         const id = R(16);
-        await env.DB.prepare("INSERT INTO pp_campaigns(id,conversation_id,listing_id,advertiser_id,publisher_id,title,deliverables,budget_text,start_date,end_date,status) VALUES(?,?,?,?,?,?,?,?,?,?,'proposed')").bind(id,conversation.id,conversation.listing_id,user.id,conversation.publisher_id,body.title.trim(),body.deliverables.trim(),validText(body.budget,120)?body.budget.trim():null,validText(body.startDate,10)?body.startDate:null,validText(body.endDate,10)?body.endDate:null).run();
+        await env.DB.prepare("INSERT INTO pp_campaigns(id,conversation_id,listing_id,advertiser_id,publisher_id,title,deliverables,budget_text,start_date,end_date,status) VALUES(?,?,?,?,?,?,?,?,?,?,'proposed')").bind(id,conversation.id,conversation.listing_id,user.id,conversation.publisher_id,body.title.trim(),body.deliverables.trim(),null,validText(body.startDate,10)?body.startDate:null,validText(body.endDate,10)?body.endDate:null).run();
         await env.DB.prepare("INSERT INTO pp_campaign_events(id,campaign_id,actor_id,from_status,to_status,note) VALUES(?,?,?,NULL,'proposed','Campaign proposal created')").bind(R(16),id,user.id).run();
         return response(request, { campaign: { id,status:"proposed",title:body.title.trim() }, notice:"Proposal sent to the publisher. Agree on all terms directly before proceeding." }, 201);
       }
