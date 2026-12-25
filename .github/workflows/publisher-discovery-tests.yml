@@ -1,0 +1,25 @@
+name: Publisher discovery pilot tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/probe-publisher-sites.mjs"
+      - "tests/probe-publisher-sites.test.mjs"
+      - ".github/workflows/publisher-discovery-tests.yml"
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run publisher discovery tests
+        run: node --test tests/probe-publisher-sites.test.mjs
