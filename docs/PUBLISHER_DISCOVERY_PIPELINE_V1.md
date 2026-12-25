@@ -48,3 +48,10 @@ Millions of domains are not demonstrated. Before scaling, measure at least sever
 ```bash
 python -m unittest discover -s tests -p 'test_publisher_discovery_pipeline.py' -v
 ```
+
+
+## Measured GitHub-hosted runner diagnostic (run 18)
+
+The bounded **crawl-only** smoke job completed against the three seed domains on the GitHub-hosted runner. Observed result: 3 unique seeds accepted, 3/3 robots files fetched, 24 HTTP requests, 2 HTML pages fetched, 14 page errors, 1 domain completed and 2 domains failed with the persisted domain error `publisher_pages_unreachable`. Elapsed time was 141.79 seconds; completed-domain throughput was 0.42 domains/minute. It produced 0 prospects because this diagnostic deliberately used `--no-ai`. This is evidence that the runner could reach robots endpoints and at least some publisher pages, but it is **not** an end-to-end AI discovery success and not evidence of available inventory. The initial attempt before the apex/www redirect correction failed all three domains with `robots_unavailable:cross_origin_redirect`; that was a crawler redirect-policy bug, not proof of blocked network egress.
+
+A subsequent run adds a one-page-per-domain cap to keep the pilot bounded while still respecting each site's robots crawl delay, and records exact page-level failure codes. Do not combine these run metrics with later runs.
