@@ -81,6 +81,12 @@ def evidence_present(quote, source):
     s=" ".join((source or "").split())
     return len(q)>=12 and q.casefold() in s.casefold()
 
+def official_ad_urls(page_url, links, origin):
+    urls={u for u in links if same_origin(u,origin) and TERMS.search(urlparse(u).path)}
+    if same_origin(page_url,origin) and TERMS.search(urlparse(page_url).path):
+        urls.add(urldefrag(page_url).url)
+    return sorted(urls)
+
 def init_db(path):
     path.parent.mkdir(parents=True,exist_ok=True)
     db=sqlite3.connect(path)
@@ -233,7 +239,7 @@ def process_domain(db, domain, args, counters):
             raise RuntimeError("ollama_error:"+type(exc).__name__) from exc
         facts,rejected=validate_extraction(extracted,page_text)
         counters["invalid_or_unsupported_facts"]+=rejected
-        verified_urls=[u for u in links if TERMS.search(u)]
+        verified_urls=official_ad_urls(page_url,links,origin)
         if not verified_urls or not any(f["field"] in ("advertising_product","format") for f in facts):
             continue
         for ad_url in verified_urls:
