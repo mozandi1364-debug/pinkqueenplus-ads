@@ -15,7 +15,8 @@ test("public status page reads the live API and approved listing count", async (
   const page = await read("../status/index.html");
   assert.match(page, /fetch\(API\+"\/api\/health"/);
   assert.match(page, /fetch\(API\+"\/api\/listings"/);
-  assert.match(page, /does not expose private account or campaign data/);
+  assert.match(page, /No secrets, tokens, private records or internal infrastructure details are exposed/);
+  assert.match(page, /capabilities\.json/);
 });
 
 test("listing cards and detail pages use the same stable title-and-ID slug", async () => {
@@ -50,4 +51,13 @@ test("six dedicated market pages have canonical metadata and sitemap entries", a
     assert.match(sitemap, new RegExp("/markets/" + slug + "/"));
     assert.match(markets, new RegExp('href="' + slug + '/"'));
   }
+});
+
+test("public capability registry covers all required service features without sensitive fields", async () => {
+  const registry = JSON.parse(await read("../status/capabilities.json"));
+  const names = registry.capabilities.map(item => item.name);
+  for (const required of ["Email verification", "Password recovery", "Multi-factor authentication (MFA)", "Authentication", "Messaging", "Listing moderation", "API availability", "Database availability", "Payment processing"]) {
+    assert.ok(names.includes(required), "Missing public capability: " + required);
+  }
+  assert.doesNotMatch(JSON.stringify(registry), /token|secret|password_hash|database_id|admin_key/i);
 });
