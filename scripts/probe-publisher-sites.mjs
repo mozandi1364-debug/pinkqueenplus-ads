@@ -114,7 +114,7 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
   for (const domain of domains) {
     const origin = "https://" + domain;
     const robotsUrl = origin + "/robots.txt";
-    const robotsResponse = await requestSameOrigin(robotsUrl, origin, { ...options, maxBytes: options.robotsMaxBytes }, state);
+    const robotsResponse = await requestSameOrigin(robotsUrl, origin, { ...options, maxBytes: options.robotsMaxBytes, allowText: true }, state);
     let rules = [];
     let robotsStatus = "unavailable";
     if (robotsResponse.html !== undefined) { rules = parseRobots(robotsResponse.html); robotsStatus = "fetched"; }
