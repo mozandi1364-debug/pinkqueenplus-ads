@@ -21,7 +21,7 @@ jobs:
         run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs tests/public-routes.test.mjs tests/production-health-check.test.mjs tests/matching.test.mjs tests/semantic-matching.test.mjs tests/totp-mfa.test.mjs tests/pages-cookie-proxy.test.mjs
 
   TwoAccountAuthIsolation:
-    if: github.event_name == 'pull_request' && github.head_ref == 'transactional-email-verification-reset'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -35,7 +35,7 @@ jobs:
         run: node scripts/two-account-auth-isolation-smoke.mjs
 
   MfaStagingE2E:
-    if: github.event_name == 'pull_request' && github.head_ref == 'security/totp-mfa-implementation'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
