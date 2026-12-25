@@ -38,6 +38,29 @@ try {
   assert.doesNotMatch(JSON.stringify(loginBody), new RegExp(token));
   assert.equal(upstreamRequest.init.headers.get("Authorization"), null);
 
+  // A completed MFA challenge must be converted to the same HttpOnly session cookie.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ token, expiresAt: "future", user: { id: "test-user" } }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+    });
+  };
+  const mfaVerify = await onRequest({
+    request: new Request(origin + "/api/auth/mfa/verify", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ challenge: "c".repeat(64), code: "123456" })
+    })
+  });
+  const mfaBody = await mfaVerify.json();
+  assert.equal(mfaVerify.status, 200);
+  assert.equal(mfaBody.token, undefined);
+  assert.match(mfaVerify.headers.get("set-cookie") || "", /__Host-pp_ads_session=/);
+  assert.match(mfaVerify.headers.get("set-cookie") || "", /HttpOnly/);
+  assert.doesNotMatch(JSON.stringify(mfaBody), new RegExp(token));
+  assert.equal(upstreamRequest.url, "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/auth/mfa/verify");
+
   // The proxy must ignore a browser-supplied Authorization header and derive
   // the upstream bearer credential only from the HttpOnly cookie.
   globalThis.fetch = async (url, init) => {
