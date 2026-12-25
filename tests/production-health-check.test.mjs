@@ -27,7 +27,7 @@ test("production monitor fails closed when database health or admin protection r
     if (url.endsWith("/api/admin/listings")) return response(200, { listings: [] });
     if (url.endsWith("/admin/")) return response(404);
     if (url.includes("/listing/")) return response(404);
-    return response(200, { capabilities: [{ name: "Authentication" }] });
+    return response(200, { capabilities: ["Authentication", "Messaging", "Moderation", "Email", "Payments"].map(name => ({ name })) });
   };
   const result = await runProductionChecks(fetcher, { worker: "https://worker.test", pages: "https://pages.test" });
   assert.equal(result.ok, false);
