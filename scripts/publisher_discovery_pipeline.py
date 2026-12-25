@@ -211,10 +211,12 @@ def process_domain(db, domain, args, counters):
     counters["robots_"+status]+=1
     host_delay=max(args.delay,robots.crawl_delay(BOT) or 0)
     pages=[]
+    eligible_paths=[]
     for path in PATHS:
+        if robots.can_fetch(BOT,origin+path): eligible_paths.append(path)
+        else: counters["robots_disallowed"]+=1
+    for path in eligible_paths[:args.max_pages_per_domain]:
         url=origin+path
-        if not robots.can_fetch(BOT,url):
-            counters["robots_disallowed"]+=1; continue
         time.sleep(host_delay)
         data,err=safe_get(session,url,origin,args.timeout)
         counters["http_requests"]+=1
@@ -277,10 +279,11 @@ def main():
     p.add_argument("seeds",type=Path); p.add_argument("--db",type=Path,default=Path("publisher-discovery.sqlite3"))
     p.add_argument("--jsonl",type=Path,default=Path("publisher-prospects.jsonl")); p.add_argument("--csv",type=Path,default=Path("publisher-prospects.csv"))
     p.add_argument("--limit",type=int,default=10); p.add_argument("--delay",type=float,default=1.0); p.add_argument("--timeout",type=int,default=20)
+    p.add_argument("--max-pages-per-domain",type=int,default=len(PATHS))
     p.add_argument("--max-retries",type=int,default=2); p.add_argument("--model",default="qwen2.5:3b")
     p.add_argument("--ollama-url",default="http://127.0.0.1:11434"); p.add_argument("--no-ai",action="store_true",help="crawl and measure only; does not create prospect records")
     args=p.parse_args()
-    if args.limit<1 or args.delay<0 or args.max_retries<0: p.error("limit must be positive; delay/retries cannot be negative")
+    if args.limit<1 or args.max_pages_per_domain<1 or args.delay<0 or args.max_retries<0: p.error("limit and max-pages-per-domain must be positive; delay/retries cannot be negative")
     db=init_db(args.db); ingestion=ingest(db,args.seeds)
     counters={k:0 for k in ["robots_fetched","robots_not_found","robots_disallowed","http_requests","pages_fetched","page_errors","ai_errors","invalid_or_unsupported_facts","duplicate_records","evidence_quotes","prospects_added"]}
     started_at=utcnow(); started=time.monotonic(); processed=failed=attempted=0
