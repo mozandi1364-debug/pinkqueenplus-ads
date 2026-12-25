@@ -32,7 +32,11 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(facts),1)
         self.assertEqual(rejected,1)
 
-    def test_schema_validation_rejects_missing_required_fields(self):\n        with self.assertRaises(Exception):\n            validate_extraction({"facts":[]}, "A source page with enough text to validate this case.")\n\n    def test_seed_ingestion_is_resumable_and_deduplicated(self):
+    def test_schema_validation_rejects_missing_required_fields(self):
+        with self.assertRaises(Exception):
+            validate_extraction({"facts":[]}, "A source page with enough text to validate this case.")
+
+    def test_seed_ingestion_is_resumable_and_deduplicated(self):
         with tempfile.TemporaryDirectory() as tmp:
             seed=Path(tmp)/"seeds.txt"; seed.write_text("example.com\nhttps://www.example.com\ninvalid\n",encoding="utf-8")
             db=init_db(Path(tmp)/"state.db")
