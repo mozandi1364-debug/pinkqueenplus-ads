@@ -80,6 +80,10 @@ This is an early-stage marketplace. It does not provide independently verified l
 
 The current database contains the platform schema but does not yet contain real user accounts or approved publisher listings. The marketplace therefore needs genuine publisher participation before it can demonstrate live inventory or social proof.
 
+## License
+
+This repository is licensed under the [MIT License](LICENSE). Third-party dependencies and assets may have separate licenses and terms.
+
 ## Deployment
 
 - GitHub Pages: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
