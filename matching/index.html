@@ -58,7 +58,7 @@
     const factors=node("div","factors");
     for(const factor of item.factors||[])factors.append(node("span","pill",factor.factor.replaceAll("_"," ")+": "+(typeof factor.matched==="number"?Math.round(factor.matched*100)+"%":factor.matched?"match":"no match")));
     card.append(factors);
-    if(Number.isFinite(Number(item.semanticScore)))card.append(node("p","muted","Semantic relevance: "+item.semanticScore+"/100"));
+    if(item.semanticScore!==null&&item.semanticScore!==undefined&&Number.isFinite(Number(item.semanticScore)))card.append(node("p","muted","Semantic relevance: "+item.semanticScore+"/100"));
     const reach=Number(item.monthlyReach||0).toLocaleString();
     card.append(node("p","", "Declared monthly reach: "+reach+" · Metrics: "+String(item.metricsStatus||"not declared").replaceAll("_"," ")));
     return card;
