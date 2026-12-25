@@ -58,7 +58,6 @@ No synthetic listing, user, review, campaign or performance data was added. The 
 | D4-SEC-003 | MFA | MFA enrollment and challenge flow are not implemented. | A separately tested MFA implementation; public status currently says unavailable. |
 | D4-GROW-002 | 20 real publisher listings / first 100 genuine listings | 18 prospects are research candidates, not publishers who consented to publish. D1 has zero listings. | Publisher consent, accurate listing details and moderation approval. |
 | D4-GROW-003 | Email acquisition campaign | No approved recipient list or explicit permission to send promotional outreach. No emails were sent. | Consent-backed recipients and owner approval of the campaign. |
-| D4-UX-001 | Full Persian/English localization | Current public routes are English; a complete Persian route set and language-switch flow are not present. | Approved Persian translations and a tested locale/navigation design. |
 | D4-PINKY-001 | Interactive 3D Pinky character | The 3D reference branch was not changed; no production-ready character model/asset is available in this release. | Approved 3D character asset and separate implementation/testing pass. |
 | D4-ANALYTICS-001 | End-to-end conversion measurement | Aggregate redirect counts exist, but they are not unique-human clicks and do not prove visits, leads or sales. | Real campaign traffic and consent-aware conversion events/integration. |
 
