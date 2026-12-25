@@ -81,10 +81,10 @@ export function scorePublisherMatch(listing, criteria) {
 
 const safeSemanticText = value => String(value ?? "")
   .normalize("NFKC")
-  .split(/([^\\p{L}\\p{N}]+)/u)
+  .split(/([^\p{L}\p{N}]+)/u)
   .filter(part => !DISALLOWED_AUDIENCE_TERMS.has(normalize(part)))
   .join(" ")
-  .replace(/\\s+/g, " ")
+  .replace(/\s+/g, " ")
   .trim()
   .slice(0, 900);
 
