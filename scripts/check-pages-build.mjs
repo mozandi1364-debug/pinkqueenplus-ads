@@ -39,7 +39,7 @@ assert.ok(index.includes("https://pinkqueenplus-ads-preview.pages.dev"), "Pages 
 assert.ok(sitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/"), "Pages sitemap URLs must use the Pages host.");
 assert.ok(!index.includes("https:/-preview.pages.dev") && !sitemap.includes("https:/-preview.pages.dev"), "Malformed canonical URLs must not be emitted.");
 const pagesWorker = await read("_worker.js");
-assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(assetRequest)"), "Pages advanced Worker must proxy API requests and serve static assets.");
+assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(request)") && pagesWorker.includes('env.ASSETS.fetch(new Request(new URL("/listing/", url), request))'), "Pages advanced Worker must proxy API requests and serve static assets.");
 assert.ok(pagesWorker.includes("const listingMatch = url.pathname.match"), "Pages advanced Worker must resolve readable listing slug routes.");
 assert.ok(pagesWorker.includes('headers.set("Content-Security-Policy", CSP)'), "Pages Worker must apply the generated CSP to HTML responses.");
 assert.ok(pagesWorker.includes("https://static.cloudflareinsights.com") && pagesWorker.includes("https://cloudflareinsights.com"), "Pages Worker CSP must allow only the Web Analytics beacon endpoints.");
