@@ -175,7 +175,7 @@ def validate_extraction(obj, source_text):
         if not isinstance(fact,dict) or fact.get("field") not in FIELDS or not isinstance(fact.get("value"),str):
             rejected+=1; continue
         quote=fact.get("evidence_quote","")
-        if evidence_present(quote,source_text) and fact["value"].strip():
+        if evidence_present(quote,source_text) and fact["value"].strip() and evidence_present(fact["value"],quote):
             accepted.append({"field":fact["field"],"value":fact["value"].strip(),"evidence_quote":" ".join(quote.split())})
         else: rejected+=1
     return accepted,rejected
