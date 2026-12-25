@@ -1,0 +1,37 @@
+name: PinkQueenPlus Free Marketing Audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinkqueenplus-marketing-audit
+  cancel-in-progress: false
+
+jobs:
+  read-only-seo-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run read-only public-site audit
+        env:
+          SITE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+          AUDIT_OUTPUT: artifacts/marketing-seo-audit.md
+        run: node scripts/marketing-seo-audit.mjs
+      - name: Run offline audit unit tests
+        run: node --test tests/marketing-seo-audit.test.mjs
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinkqueenplus-marketing-seo-audit
+          path: artifacts/marketing-seo-audit.*
+          if-no-files-found: error
+          retention-days: 30
