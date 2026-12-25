@@ -1,0 +1,26 @@
+name: Private message isolation staging E2E
+
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "scripts/private-message-isolation-smoke.mjs"
+      - ".github/workflows/private-message-isolation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-message-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run isolated participant and non-participant message access checks
+        env:
+          STAGING_API_URL: https://pinkqueenplus-ads-staging.mo-zandi1364.workers.dev
+        run: node scripts/private-message-isolation-smoke.mjs
