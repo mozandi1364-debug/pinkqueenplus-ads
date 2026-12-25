@@ -78,3 +78,58 @@ export function scorePublisherMatch(listing, criteria) {
     metricsStatus: listing.metrics_status || "not_declared"
   };
 }
+
+const safeSemanticText = value => String(value ?? "")
+  .normalize("NFKC")
+  .split(/([^\\p{L}\\p{N}]+)/u)
+  .filter(part => !DISALLOWED_AUDIENCE_TERMS.has(normalize(part)))
+  .join(" ")
+  .replace(/\\s+/g, " ")
+  .trim()
+  .slice(0, 900);
+
+export function semanticQueryText(criteria = {}) {
+  const parts = [
+    criteria.category && "category " + criteria.category,
+    criteria.country && "country " + criteria.country,
+    criteria.language && "language " + criteria.language,
+    criteria.mediaFormat && "media format " + criteria.mediaFormat,
+    ...(Array.isArray(criteria.audienceKeywords) ? criteria.audienceKeywords : [])
+  ].filter(Boolean).map(safeSemanticText).filter(Boolean);
+  return "task: search result | query: " + parts.join(" ");
+}
+
+export function semanticTextForListing(listing = {}) {
+  const title = safeSemanticText(listing.title) || "none";
+  const parts = [
+    listing.category && "category " + listing.category,
+    listing.country && "country " + listing.country,
+    listing.media_format && "media format " + listing.media_format,
+    listing.language && "language " + listing.language,
+    listing.description
+  ].filter(Boolean).map(safeSemanticText).filter(Boolean);
+  return "title: " + title + " | text: " + parts.join(" ").slice(0, 1800);
+}
+
+export function cosineSimilarity(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length === 0 || left.length !== right.length) return 0;
+  let dot = 0, leftNorm = 0, rightNorm = 0;
+  for (let i = 0; i < left.length; i++) {
+    const a = Number(left[i]), b = Number(right[i]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+    dot += a * b;
+    leftNorm += a * a;
+    rightNorm += b * b;
+  }
+  if (!leftNorm || !rightNorm) return 0;
+  return Math.max(-1, Math.min(1, dot / Math.sqrt(leftNorm * rightNorm)));
+}
+
+export function combineSemanticMatch(ruleScore, similarity) {
+  const semanticScore = Math.round(Math.max(0, Math.min(1, similarity)) * 100);
+  const rules = Math.max(0, Math.min(100, Number(ruleScore) || 0));
+  return {
+    semanticScore,
+    matchScore: Math.round(semanticScore * 0.6 + rules * 0.4)
+  };
+}
