@@ -75,7 +75,7 @@ export async function onRequest({ request }) {
   }
 
   const responseHeaders = securityHeaders(new Headers(upstream.headers));
-  if ((url.pathname === "/api/login" || url.pathname === "/api/auth/verify-email") && upstream.ok) {
+  if ((url.pathname === "/api/login" || url.pathname === "/api/auth/verify-email" || url.pathname === "/api/auth/mfa/verify") && upstream.ok) {
     const data = await upstream.json().catch(() => null);
     if (data && typeof data.token === "string" && /^[a-f0-9]{64}$/i.test(data.token)) {
       responseHeaders.append("Set-Cookie", COOKIE_NAME + "=" + data.token + "; Max-Age=" + SESSION_MAX_AGE + "; Path=/; Secure; HttpOnly; SameSite=Lax");
