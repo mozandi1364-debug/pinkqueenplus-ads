@@ -121,13 +121,13 @@ try {
   assert.ok(validHtml.includes("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), "Canonical URL must use the readable listing slug.");
   assert.ok(validHtml.includes('"@type":"Service"'), "Approved listing must expose factual Service structured data.");
   assert.doesNotMatch(validHtml, /private-internal-id|private@example\.invalid|price_text|pricing_model|"@type":"Offer"/, "Server-rendered metadata must not expose private or financial fields.");
-  const invalid = await pagesWorker.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/not-a-valid-id/"), env, {});
+  const invalid = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/not-a-valid-id/"), env, {});
   assert.equal(invalid.status, 404, "Malformed listing slugs must return a real 404.");
   listingApiMode = "missing";
-  const missing = await pagesWorker.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/expired-" + testListingId + "/"), env, {});
+  const missing = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/expired-" + testListingId + "/"), env, {});
   assert.equal(missing.status, 404, "Expired, deleted or unapproved listings must return a real 404.");
   listingApiMode = "offline";
-  const unavailable = await pagesWorker.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/retry-" + testListingId + "/"), env, {});
+  const unavailable = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/retry-" + testListingId + "/"), env, {});
   assert.equal(unavailable.status, 503, "API failures must not be misreported as missing listings.");
 } finally {
   globalThis.fetch = originalFetch;
