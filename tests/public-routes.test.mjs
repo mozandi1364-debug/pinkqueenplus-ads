@@ -109,3 +109,17 @@ test("campaigns remains discoverable and market document languages match the pub
   assert.match(detail, /href="\.\.\/pricing\/">Free access<\/a>/);
   assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
+
+test("public copy consistently presents free access without commercial placement terms", async () => {
+  const home = await read("../index.html");
+  const publishers = await read("../publishers/index.html");
+  const publisherGuide = await read("../publisher-opportunities/index.html");
+  const pricing = await read("../pricing/index.html");
+  assert.match(home, /href="pricing\/">Free access<\/a>/);
+  assert.doesNotMatch(home, />Pricing<\/);
+  assert.doesNotMatch(publishers, /advertising terms|pricing information|placement fee|CPM/i);
+  assert.match(publishers, /free publisher listing/i);
+  assert.match(publisherGuide, /No placement prices or payments are part of PinkQueenPlus Ads/);
+  assert.match(pricing, /does not sell advertising positions, charge listing fees, offer paid visibility or upgrades, collect commissions, or process advertising payments/);
+  assert.doesNotMatch(pricing, /\$0|€\s?\d|CPM proposal|package rate|negotiable quote/i);
+});
