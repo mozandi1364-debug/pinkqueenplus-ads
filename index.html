@@ -317,6 +317,48 @@ h1{letter-spacing:-1.6px}
 @media(max-width:600px){#professional-hero{padding:48px 22px;margin:12px auto 24px;border-radius:22px}.professional-actions{flex-direction:column}.professional-primary,.professional-secondary{width:100%}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"PinkQueenPlus Ads","url":"https://mozandi1364-debug.github.io/pinkqueenplus-ads/","logo":"https://mozandi1364-debug.github.io/pinkqueenplus-ads/favicon.svg","sameAs":["https://t.me/pinkqueenplus","https://www.instagram.com/pinkqueenplus/"]}</script><style id="homepage-ux-refresh">.site-header{position:sticky;top:0;z-index:20;background:rgba(255,250,253,.94);backdrop-filter:blur(14px);border-bottom:1px solid #eadfe7}.main-nav{gap:18px}.main-nav a{text-decoration:none;font-weight:650}.role-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px auto 16px}.role-card{display:block;padding:26px;border:1px solid #eadfe7;border-radius:20px;background:#fff;text-decoration:none}.role-kicker{font-size:.72rem;letter-spacing:1.6px;font-weight:850;color:#a52e69}.role-card h2{margin:8px 0;font-size:1.55rem}.role-card p{color:#746975;margin:0 0 16px}.role-link{font-weight:800;color:#8e285b}.availability-note{font-size:.88rem;color:#746975;text-align:center;margin:10px auto 32px}@media(max-width:680px){.main-nav{display:flex;flex-wrap:wrap;gap:10px;width:100%;order:3;padding:4px 0 2px}.main-nav a{font-size:.82rem}.role-choice{grid-template-columns:1fr}.role-card{padding:22px}}</style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"PinkQueenPlus Ads","url":"https://mozandi1364-debug.github.io/pinkqueenplus-ads/","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://mozandi1364-debug.github.io/pinkqueenplus-ads/listings/?q={search_term_string}"},"query-input":"required name=search_term_string"}}</script>
+<style id="accessible-marketplace-feedback">
+/* Accessible contrast and explicit feedback states for account and listing forms. */
+.market-panel{color-scheme:dark}
+.market-panel summary{color:#fff1f7;font-weight:750;padding:9px 0;cursor:pointer}
+.market-panel summary:focus-visible{outline:3px solid #ffd1e5;outline-offset:4px;border-radius:6px}
+.market-form label,.admin-panel label{color:#fff0f7!important;font-weight:650;line-height:1.45}
+.market-form input,.market-form textarea,.market-form select,.admin-panel input{
+ color:#fff!important;background:#130d1c!important;border:1px solid #98758f!important;
+ caret-color:#ffd0e5;min-height:46px
+}
+.market-form input::placeholder,.market-form textarea::placeholder{color:#c7b6c5!important;opacity:1}
+.market-form input:focus-visible,.market-form textarea:focus-visible,.market-form select:focus-visible,.admin-panel input:focus-visible{
+ outline:3px solid #ffb9d8!important;outline-offset:2px;border-color:#ffb9d8!important
+}
+.market-form input:user-invalid,.market-form textarea:user-invalid,.market-form select:user-invalid{
+ border:2px solid #ff8798!important;box-shadow:0 0 0 2px #ff879833
+}
+.market-form input:disabled,.market-form textarea:disabled,.market-form select:disabled{opacity:.7;cursor:not-allowed}
+.market-form select option{background:#211629;color:#fff}
+.auth-tabs .filter{background:#33243a;color:#fff0f7;border:1px solid #80617c}
+.auth-tabs .filter.active{background:#f0b5d1;color:#291622;border-color:#f0b5d1}
+.market-message{
+ display:block;margin-top:14px;padding:13px 15px;border-radius:12px;
+ background:#30243a;color:#fff0f7;border:1px solid #806c87;border-left:4px solid #d5a5ca;
+ font-size:.9rem;font-weight:600;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap
+}
+.market-message:empty{display:none}
+.market-message[data-state="info"]{background:#29243c;color:#f0eaff;border-color:#8173ad;border-left-color:#b9a8ff}
+.market-message[data-state="success"]{background:#16372d;color:#e5fff2;border-color:#4b9d79;border-left-color:#61d49b}
+.market-message[data-state="error"]{background:#431f2a;color:#fff0f1;border-color:#d97887;border-left-color:#ff7188}
+.market-message[data-state="warning"]{background:#49351b;color:#fff6df;border-color:#d5a34d;border-left-color:#ffc45e}
+.market-form button:focus-visible,.market-panel button:focus-visible{outline:3px solid #ffd1e5;outline-offset:3px}
+.market-panel .intro{color:#e0d1e1}
+.market-panel a{color:#ffd0e5;text-underline-offset:3px}
+@media(max-width:700px){
+ .market-panel{padding:17px}
+ .market-message{font-size:.92rem;padding:13px;line-height:1.65}
+ .market-form{gap:14px}
+ .market-form input,.market-form textarea,.market-form select{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.market-panel *{scroll-behavior:auto!important;transition:none!important}}
+</style>
 </head>
 <body>
 
@@ -466,7 +508,7 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
   if(!response.ok){const error=new Error(data.error||"Request failed ("+response.status+").");error.code=data.code||"";throw error;}
   return data;
  };
- const message=(id,text)=>$(id).textContent=text;
+ const message=(id,text,state)=>{const node=$(id);node.textContent=String(text??"");const value=state||(/error|failed|invalid|unable|expired|not found|could not|cannot|already registered|incorrect|unavailable|authentication required/i.test(String(text))?"error":/success|enabled|verified|sent|created|submitted|signed in|updated|revoked/i.test(String(text))?"success":"info");node.dataset.state=value;node.setAttribute("role",value==="error"?"alert":"status");node.setAttribute("aria-live",value==="error"?"assertive":"polite");};
  const formData=form=>Object.fromEntries(new FormData(form).entries());
  const account=async()=>{
   if(!cookieMode&&!token){message("account-state","You are browsing as a guest.");$("logout-btn").hidden=true;message("my-listings","Sign in to view your submissions.");return}

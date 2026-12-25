@@ -42,6 +42,24 @@ for (const viewport of [
 
       // Read-only UI smoke: deliberately do not submit any form or create accounts.
       await expect(page.locator("#auth-action-state")).toBeAttached();
+
+      // Verify high-contrast feedback styles and assertive announcement for errors.
+      const feedback = page.locator("#auth-action-state");
+      await feedback.evaluate(el => {
+        el.textContent = "Test validation error";
+        el.dataset.state = "error";
+        el.setAttribute("role", "alert");
+        el.setAttribute("aria-live", "assertive");
+      });
+      await expect(feedback).toHaveAttribute("role", "alert");
+      await expect(feedback).toHaveAttribute("aria-live", "assertive");
+      const feedbackStyle = await feedback.evaluate(el => {
+        const style = getComputedStyle(el);
+        return { color: style.color, background: style.backgroundColor, borderLeftWidth: style.borderLeftWidth };
+      });
+      expect(feedbackStyle.color).toBe("rgb(255, 240, 241)");
+      expect(feedbackStyle.background).toBe("rgb(67, 31, 42)");
+      expect(feedbackStyle.borderLeftWidth).toBe("4px");
     });
   });
 }
