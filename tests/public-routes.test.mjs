@@ -123,3 +123,17 @@ test("public copy consistently presents free access without commercial placement
   assert.match(pricing, /does not sell advertising positions, charge listing fees, offer paid visibility or upgrades, collect commissions, or process advertising payments/);
   assert.doesNotMatch(pricing, /\$0|€\s?\d|CPM proposal|package rate|negotiable quote/i);
 });
+
+test("semantic matching is optional, multilingual, transparent and disclosed", async () => {
+  const page = await read("../matching/index.html");
+  const privacy = await read("../privacy/index.html");
+  const trust = await read("../trust/index.html");
+  assert.match(page, /name="semantic" type="checkbox" checked/);
+  assert.match(page, /semantic-preview/);
+  assert.match(page, /automatic rules-only fallback/);
+  assert.match(privacy, /EmbeddingGemma 2/);
+  assert.match(privacy, /zero data retention/);
+  assert.match(privacy, /Sensitive audience targeting is not supported/);
+  assert.match(trust, /strict daily free inference budget/);
+  assert.match(trust, /falls back to the explainable rules-based score/);
+});
