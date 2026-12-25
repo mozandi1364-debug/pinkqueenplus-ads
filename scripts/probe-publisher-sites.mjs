@@ -99,7 +99,7 @@ async function requestSameOrigin(url, origin, options, state) {
     }
     if (response.status < 200 || response.status >= 300) return { blocked: "http_status", status: response.status };
     const type = response.headers.get("content-type") || "";
-    if (!/text\/html|application\/xhtml\+xml/i.test(type)) return { blocked: "non_html_content_type", status: response.status };
+    if (!(options.allowText && /text\/plain/i.test(type)) && !/text\/html|application\/xhtml\+xml/i.test(type)) return { blocked: "non_html_content_type", status: response.status };
     try { return { status: response.status, finalUrl: current.href, html: await readLimited(response, options.maxBytes) }; }
     catch (error) { return { blocked: error.message === "response_too_large" ? "response_too_large" : "body_read_error", status: response.status }; }
   }
@@ -119,9 +119,11 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
     let robotsStatus = "unavailable";
     if (robotsResponse.html !== undefined) { rules = parseRobots(robotsResponse.html); robotsStatus = "fetched"; }
     else if (robotsResponse.status === 404) robotsStatus = "not_found";
-    else if (robotsResponse.blocked === "http_status" && robotsResponse.status >= 400) robotsStatus = "denied";
+    else if (robotsResponse.blocked === "http_status" && [401, 403].includes(robotsResponse.status)) robotsStatus = "denied";
+    else robotsStatus = "unavailable";
     const pages = [];
     for (const path of PATHS) {
+      if (robotsStatus === "unavailable" || robotsStatus === "denied") { pages.push({ path, status: "blocked", reason: "robots_unavailable_or_denied" }); continue; }
       if (!robotsAllows(rules, path)) { pages.push({ path, status: "blocked", reason: "robots_disallow" }); continue; }
       const page = await requestSameOrigin(origin + path, origin, options, state);
       if (page.html === undefined) { pages.push({ path, status: "blocked", reason: page.blocked, httpStatus: page.status || null }); continue; }
