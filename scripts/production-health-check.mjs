@@ -21,6 +21,8 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
   await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", 403);
   await check("public_admin_route_not_found", pages + "/admin/", 404);
   await check("malformed_listing_route_not_found", pages + "/listing/not-a-valid-id/", 404);
+  await check("dynamic_sitemap_available", pages + "/sitemap.xml", 200,
+    ({ bodyText, response }) => /application\\/xml/i.test(response.headers.get("content-type") || "") && bodyText.includes("<urlset"));
   await check("capability_registry_available", pages + "/status/capabilities.json", 200,
     ({ body }) => Array.isArray(body?.capabilities) && body.capabilities.length >= 5);
 
