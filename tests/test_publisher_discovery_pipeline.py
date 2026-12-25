@@ -42,8 +42,8 @@ class PipelineTests(unittest.TestCase):
             seed=Path(tmp)/"seeds.txt"; seed.write_text("example.com\nhttps://www.example.com\ninvalid\n",encoding="utf-8")
             db=init_db(Path(tmp)/"state.db")
             first=ingest(db,seed); second=ingest(db,seed)
-            self.assertEqual(first,{"seeds_added":1,"duplicate_seeds":0,"invalid_seeds":1})
-            self.assertEqual(second,{"seeds_added":0,"duplicate_seeds":1,"invalid_seeds":1})
+            self.assertEqual(first,{"seeds_added":1,"duplicate_seeds":1,"invalid_seeds":1})
+            self.assertEqual(second,{"seeds_added":0,"duplicate_seeds":2,"invalid_seeds":1})
             self.assertEqual(db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],1)
             db.close()
 
