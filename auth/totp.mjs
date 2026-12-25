@@ -2,7 +2,7 @@ const encoder = new TextEncoder();
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 export function decodeBase32(value) {
-  const input = String(value || "").toUpperCase().replace(/=+$/,"").replace(/\\s+/g,"");
+  const input = String(value || "").toUpperCase().replace(/=+$/,"").replace(/\s+/g,"");
   if (!input || !/^[A-Z2-7]+$/.test(input)) throw new TypeError("Invalid Base32 secret");
   let bits = 0, buffer = 0;
   const output = [];
@@ -39,7 +39,7 @@ export async function generateTotp(secret, { now = Date.now(), period = 30, digi
 }
 
 export async function verifyTotp(secret, suppliedCode, { now = Date.now(), window = 1, lastCounter = -1 } = {}) {
-  if (!/^\\d{6}$/.test(String(suppliedCode)) || !Number.isInteger(window) || window < 0 || window > 2) return null;
+  if (!/^\d{6}$/.test(String(suppliedCode)) || !Number.isInteger(window) || window < 0 || window > 2) return null;
   const current = Math.floor(now / 30000);
   for (let delta=-window; delta<=window; delta++) {
     const counter = current + delta;
