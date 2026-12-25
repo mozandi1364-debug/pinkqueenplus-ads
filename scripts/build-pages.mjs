@@ -9,7 +9,7 @@ const output = path.resolve(root, process.env.PAGES_OUTPUT_DIR || "dist");
 const siteUrl = (process.env.PAGES_SITE_URL || "https://pinkqueenplus-ads-preview.pages.dev").replace(/\/+$/, "");
 const excluded = new Set([
   ".git", ".github", "node_modules", "dist", "functions", "scripts", "tests",
-  "docs", "migrations", "hive", "outreach", "google-apps-script"
+  "docs", "migrations", "hive", "outreach", "admin", "google-apps-script"
 ]);
 const excludedFiles = new Set([
   "README.md", "CONTRIBUTING.md", "SECURITY.md", "package.json", "package-lock.json", "worker.js"
