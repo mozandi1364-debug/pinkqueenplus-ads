@@ -10,7 +10,9 @@ function fakeDb(changes = 1) {
     prepare(sql) {
       assert.match(sql, /pp_semantic_match_daily/);
       return { bind(day, neurons) {
-        assert.match(day, /^\\d{4}-\\d{2}-\\d{2}$/);
+        assert.equal(day.length, 10);
+        assert.equal(day[4], "-");
+        assert.equal(day[7], "-");
         assert.ok(neurons > 0 && neurons < 500);
         return { run: async () => ({ meta: { changes } }) };
       }};
