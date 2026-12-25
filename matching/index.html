@@ -9,7 +9,7 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website"><meta property="og:title" content="Publisher Match Preview | PinkQueenPlus Ads"><meta property="og:description" content="Transparent, read-only publisher matching.">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fffafd;color:#211923;font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:980px;width:calc(100% - 32px);margin:auto}header{padding:20px 0;border-bottom:1px solid #eadfe7;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand{font-weight:850;text-decoration:none;color:inherit}.brand b{color:#a52e69}a{color:#a52e69}main{padding:30px 0}.muted{color:#716675}.panel,.match{background:white;border:1px solid #eadfe7;border-radius:16px;padding:20px;margin:16px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px}.field.full{grid-column:1/-1}input{width:100%;padding:11px;border:1px solid #dfd0da;border-radius:9px;font:inherit}.btn{border:0;border-radius:10px;padding:11px 16px;background:#211923;color:white;font:inherit;font-weight:750;cursor:pointer}.btn:disabled{opacity:.55}.status{padding:12px;border-radius:10px;background:#f8eff4;color:#523347}.match h2{margin:0}.score{font-weight:850;color:#a52e69}.pill{display:inline-block;padding:3px 9px;border-radius:99px;background:#f6eaf1;color:#713d59;font-size:.8rem;margin-right:6px}.factors{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.notice{border-left:3px solid #c17a9e;padding:10px 14px;background:#fff5fa}.hidden{display:none!important}footer{margin:35px 0 20px;border-top:1px solid #eadfe7;padding-top:18px;color:#716675;font-size:.9rem}@media(max-width:620px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+*{box-sizing:border-box}body{margin:0;background:#fffafd;color:#211923;font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:980px;width:calc(100% - 32px);margin:auto}header{padding:20px 0;border-bottom:1px solid #eadfe7;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand{font-weight:850;text-decoration:none;color:inherit}.brand b{color:#a52e69}a{color:#a52e69}main{padding:30px 0}.muted{color:#716675}.panel,.match{background:white;border:1px solid #eadfe7;border-radius:16px;padding:20px;margin:16px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px}.field.full{grid-column:1/-1}input{width:100%;padding:11px;border:1px solid #dfd0da;border-radius:9px;font:inherit}input[type=checkbox]{width:auto;accent-color:#a52e69}.btn{border:0;border-radius:10px;padding:11px 16px;background:#211923;color:white;font:inherit;font-weight:750;cursor:pointer}.btn:disabled{opacity:.55}.status{padding:12px;border-radius:10px;background:#f8eff4;color:#523347}.match h2{margin:0}.score{font-weight:850;color:#a52e69}.pill{display:inline-block;padding:3px 9px;border-radius:99px;background:#f6eaf1;color:#713d59;font-size:.8rem;margin-right:6px}.factors{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.notice{border-left:3px solid #c17a9e;padding:10px 14px;background:#fff5fa}.hidden{display:none!important}footer{margin:35px 0 20px;border-top:1px solid #eadfe7;padding-top:18px;color:#716675;font-size:.9rem}@media(max-width:620px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
 </style>
 </head>
 <body><div class="wrap">
@@ -28,9 +28,11 @@
 <label class="field">Media format<input name="mediaFormat" maxlength="80" placeholder="Website"></label>
 <label class="field full">Contextual audience keywords<input name="keywords" maxlength="320" placeholder="AI, fintech, startup founders"></label>
 <label class="field">Minimum declared monthly reach<input name="minMonthlyReach" type="number" min="0" max="1000000000" step="1" placeholder="10000"></label>
+<label class="field full" style="display:flex;align-items:center;gap:10px"><input name="semantic" type="checkbox" checked> Use multilingual semantic matching (free daily budget; automatic rules-only fallback)</label>
 <div class="field full"><button class="btn" type="submit">Preview publisher matches</button></div>
 </form>
 <p id="matchStatus" class="status" role="status">No request submitted.</p>
+<p class="muted">Semantic mode uses multilingual text embeddings with a bounded free allowance. It does not store embeddings or target sensitive personal attributes.</p>
 </section>
 <section id="reachPanel" class="panel hidden" aria-live="polite"></section>
 <section id="results" aria-live="polite"></section>
@@ -56,6 +58,7 @@
     const factors=node("div","factors");
     for(const factor of item.factors||[])factors.append(node("span","pill",factor.factor.replaceAll("_"," ")+": "+(typeof factor.matched==="number"?Math.round(factor.matched*100)+"%":factor.matched?"match":"no match")));
     card.append(factors);
+    if(item.semanticScore!==null&&item.semanticScore!==undefined&&Number.isFinite(Number(item.semanticScore)))card.append(node("p","muted","Semantic relevance: "+item.semanticScore+"/100"));
     const reach=Number(item.monthlyReach||0).toLocaleString();
     card.append(node("p","", "Declared monthly reach: "+reach+" · Metrics: "+String(item.metricsStatus||"not declared").replaceAll("_"," ")));
     return card;
@@ -90,8 +93,10 @@
     };
     button.disabled=true;$("matchStatus").textContent="Checking active publisher listings…";$("results").replaceChildren();$("reachPanel").classList.add("hidden");
     try{
-      const data=await req("/api/matching/preview",{method:"POST",body:JSON.stringify(criteria)});
-      $("matchStatus").textContent=data.matches.length+" active publisher match(es) returned.";
+      const useSemantic=form.get("semantic")==="on";
+      const data=await req(useSemantic?"/api/matching/semantic-preview":"/api/matching/preview",{method:"POST",body:JSON.stringify(criteria)});
+      const mode=data.matchingMode==="multilingual_semantic_plus_explainable_rules"?"Multilingual semantic + explainable rules":data.matchingMode==="explainable_rules_fallback"?"Rules-only fallback":data.matchingMode==="no_inventory"?"No active inventory":useSemantic?"Semantic mode unavailable":"Explainable rules";
+      $("matchStatus").textContent=data.matches.length+" active publisher match(es) returned · "+mode.
       const reach=data.reachEstimate||{};
       $("reachPanel").classList.remove("hidden");$("reachPanel").replaceChildren(
         node("h2","","Estimated combined monthly reach"),
