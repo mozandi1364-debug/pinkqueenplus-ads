@@ -139,7 +139,7 @@ try {
   const dynamicListingEnd = dynamicSitemap.indexOf("</url>", dynamicListingStart);
   const dynamicListingEntry = dynamicListingStart >= 0 && dynamicListingEnd >= 0 ? dynamicSitemap.slice(dynamicListingStart, dynamicListingEnd + 6) : "";
   assert.ok(dynamicListingEntry, "Dynamic listing URL must be a complete sitemap entry.");
-  assert.ok(!dynamicListingEntry[1].includes("<lastmod>"), "Do not mislabel listing creation time as last modification time.");
+  assert.ok(!dynamicListingEntry.includes("<lastmod>"), "Do not mislabel listing creation time as last modification time.");
   assert.ok(!dynamicSitemap.includes("Must not enter sitemap") && !dynamicSitemap.includes("not-a-valid-listing-id"), "Invalid listing IDs must never be published in the sitemap.");
   const invalid = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/not-a-valid-id/"), env, {});
   assert.equal(invalid.status, 404, "Malformed listing slugs must return a real 404.");
