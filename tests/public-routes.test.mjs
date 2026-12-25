@@ -23,7 +23,8 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   const cards = await read("../listings/index.html");
   const detail = await read("../listing/index.html");
   assert.match(cards, /detail\.href=location\.hostname\.endsWith\("\.pages\.dev"\)\?"\.\.\/listing\/"\+slugFor\(x\)\+/);
-  assert.match(detail, /requestedSlug/);
+  assert.match(detail, /pathSlug=location\.pathname\.match/);
+  assert.match(detail, /requestedSlug=params\.get\("slug"\)\|\|\(location\.hostname\.endsWith\("\.pages\.dev"\)/);
   assert.match(detail, /location\.hostname\.endsWith\("\.pages\.dev"\)/);
   assert.match(detail, /requestedSlug\.split\("-"\)\.pop\(\)/);
   assert.match(cards, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
