@@ -65,7 +65,7 @@ export default {
       return onRequest({ request, env, ctx });
     }
     let assetRequest = request;
-    const listingMatch = url.pathname.match(/^\\/listing\\/([a-z0-9-]{1,100})\\/?$/);
+    const listingMatch = url.pathname.match(/^\/listing\/([a-z0-9-]{1,100})\/?$/);
     if (listingMatch && request.method === "GET") {
       const target = new URL("/listing/", url);
       target.searchParams.set("slug", listingMatch[1]);
