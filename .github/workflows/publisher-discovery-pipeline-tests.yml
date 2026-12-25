@@ -71,7 +71,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p pilot-output
-          python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 3 --max-pages-per-domain 1 --delay 1 --timeout 8 --max-retries 0 --model qwen2.5:0.5b --db pilot-output/state.sqlite3 --jsonl pilot-output/prospects.jsonl --csv pilot-output/prospects.csv | tee pilot-output/summary.json
+          python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 3 --max-pages-per-domain 1 --delay 1 --timeout 8 --ollama-timeout 60 --max-retries 0 --model qwen2.5:0.5b --db pilot-output/state.sqlite3 --jsonl pilot-output/prospects.jsonl --csv pilot-output/prospects.csv | tee pilot-output/summary.json
       - name: Preserve runner diagnostic log
         if: always()
         run: |
