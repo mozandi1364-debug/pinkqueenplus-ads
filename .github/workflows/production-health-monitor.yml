@@ -2,6 +2,9 @@ name: Production health monitor
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
   schedule:
     - cron: "*/15 * * * *"
 
@@ -22,6 +25,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Allow the Pages deployment to finish before checking production
+        if: github.event_name == 'push'
+        run: sleep 30
       - name: Check production API, database, authorization and public routes
         id: health
         continue-on-error: true

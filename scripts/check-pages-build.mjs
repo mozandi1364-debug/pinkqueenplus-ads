@@ -85,7 +85,7 @@ const env = {
   ASSETS: {
     async fetch(request) {
       const pathname = new URL(request.url).pathname;
-      return new Response(pathname === "/404.html" ? notFoundHtml : listingHtml, {
+      return new Response(pathname === "/404.html" ? notFoundHtml : pathname === "/sitemap.xml" ? sitemap : listingHtml, {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8" }
       });
@@ -96,7 +96,15 @@ const originalFetch = globalThis.fetch;
 let listingApiMode = "success";
 const testListingId = "a".repeat(32);
 globalThis.fetch = async input => {
-  if (String(input).includes("/api/listings/")) {
+  const target = String(input);
+  if (target.endsWith("/api/listings")) {
+    if (listingApiMode === "offline") return new Response("upstream unavailable", { status: 502 });
+    return new Response(JSON.stringify({ listings: [
+      { id: testListingId, title: "Test & Listing", created_at: "2026-12-25 12:00:00" },
+      { id: "not-a-valid-listing-id", title: "Must not enter sitemap", created_at: "2026-12-25" }
+    ] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+  if (target.includes("/api/listings/")) {
     if (listingApiMode === "missing") return new Response(JSON.stringify({ error: "Approved listing not found." }), { status: 404 });
     if (listingApiMode === "offline") return new Response("upstream unavailable", { status: 502 });
     return new Response(JSON.stringify({ listing: {
@@ -121,12 +129,26 @@ try {
   assert.ok(validHtml.includes("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), "Canonical URL must use the readable listing slug.");
   assert.ok(validHtml.includes('"@type":"Service"'), "Approved listing must expose factual Service structured data.");
   assert.doesNotMatch(validHtml, /private-internal-id|private@example\.invalid|price_text|pricing_model|"@type":"Offer"/, "Server-rendered metadata must not expose private or financial fields.");
+  const sitemapResponse = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/sitemap.xml"), env, {});
+  assert.equal(sitemapResponse.status, 200, "Dynamic sitemap must be served successfully.");
+  assert.match(sitemapResponse.headers.get("content-type") || "", /application\/xml/i);
+  const dynamicSitemap = await sitemapResponse.text();
+  assert.ok(dynamicSitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), "Sitemap must include the readable URL for each approved listing.");
+  assert.ok(dynamicSitemap.includes("<lastmod>2026-12-25</lastmod>"), "Static pages must retain verified source lastmod dates.");
+  const dynamicListingStart = dynamicSitemap.indexOf("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/");
+  const dynamicListingEnd = dynamicSitemap.indexOf("</url>", dynamicListingStart);
+  const dynamicListingEntry = dynamicListingStart >= 0 && dynamicListingEnd >= 0 ? dynamicSitemap.slice(dynamicListingStart, dynamicListingEnd + 6) : "";
+  assert.ok(dynamicListingEntry, "Dynamic listing URL must be a complete sitemap entry.");
+  assert.ok(!dynamicListingEntry.includes("<lastmod>"), "Do not mislabel listing creation time as last modification time.");
+  assert.ok(!dynamicSitemap.includes("Must not enter sitemap") && !dynamicSitemap.includes("not-a-valid-listing-id"), "Invalid listing IDs must never be published in the sitemap.");
   const invalid = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/not-a-valid-id/"), env, {});
   assert.equal(invalid.status, 404, "Malformed listing slugs must return a real 404.");
   listingApiMode = "missing";
   const missing = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/expired-" + testListingId + "/"), env, {});
   assert.equal(missing.status, 404, "Expired, deleted or unapproved listings must return a real 404.");
   listingApiMode = "offline";
+  const unavailableSitemap = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/sitemap.xml"), env, {});
+  assert.equal(unavailableSitemap.status, 503, "Sitemap must not silently serve stale listing inventory when the public API is unavailable.");
   const unavailable = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/retry-" + testListingId + "/"), env, {});
   assert.equal(unavailable.status, 503, "API failures must not be misreported as missing listings.");
 } finally {
