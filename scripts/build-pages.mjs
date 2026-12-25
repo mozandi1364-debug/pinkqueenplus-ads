@@ -106,10 +106,20 @@ export default {
         .map(listing => {
           const loc = escapeXml(url.origin + "/listing/" + slugFor(listing) + "/");
           const date = String(listing.created_at || "").slice(0, 10);
-          const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(date) ? "<lastmod>" + date + "</lastmod>" : "";
+          const parsedDate = date ? new Date(date + "T00:00:00Z") : null;
+          const validDate = parsedDate && !Number.isNaN(parsedDate.valueOf()) && parsedDate.toISOString().slice(0, 10) === date;
+          const lastmod = validDate ? "<lastmod>" + date + "</lastmod>" : "";
           return "<url><loc>" + loc + "</loc>" + lastmod + "</url>";
         }).join("");
-      xml = xml.replace(/<\/urlset>\s*$/i, entries + "</urlset>");
+      const closingTag = "</urlset>";
+      const closingIndex = xml.toLowerCase().lastIndexOf(closingTag);
+      if (closingIndex < 0) {
+        return new Response("Sitemap template is invalid.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" }
+        });
+      }
+      xml = xml.slice(0, closingIndex) + entries + xml.slice(closingIndex);
       const headers = new Headers(asset.headers);
       headers.set("Content-Type", "application/xml; charset=utf-8");
       headers.set("Cache-Control", "public, max-age=300");
