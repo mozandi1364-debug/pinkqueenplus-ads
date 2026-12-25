@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const root = path.resolve("dist");
 const read = file => readFile(path.join(root, file), "utf8");
@@ -38,7 +39,7 @@ assert.ok(index.includes("https://pinkqueenplus-ads-preview.pages.dev"), "Pages 
 assert.ok(sitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/"), "Pages sitemap URLs must use the Pages host.");
 assert.ok(!index.includes("https:/-preview.pages.dev") && !sitemap.includes("https:/-preview.pages.dev"), "Malformed canonical URLs must not be emitted.");
 const pagesWorker = await read("_worker.js");
-assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(assetRequest)"), "Pages advanced Worker must proxy API requests and serve static assets.");
+assert.ok(pagesWorker.includes("export default") && pagesWorker.includes("env.ASSETS.fetch(request)") && pagesWorker.includes('env.ASSETS.fetch(new Request(new URL("/listing/", url), request))'), "Pages advanced Worker must proxy API requests and serve static assets.");
 assert.ok(pagesWorker.includes("const listingMatch = url.pathname.match"), "Pages advanced Worker must resolve readable listing slug routes.");
 assert.ok(pagesWorker.includes('headers.set("Content-Security-Policy", CSP)'), "Pages Worker must apply the generated CSP to HTML responses.");
 assert.ok(pagesWorker.includes("https://static.cloudflareinsights.com") && pagesWorker.includes("https://cloudflareinsights.com"), "Pages Worker CSP must allow only the Web Analytics beacon endpoints.");
@@ -75,3 +76,60 @@ async function scan(dir) {
 }
 await scan(root);
 console.log("CLOUDFLARE PAGES ROOT-PATH BUILD: PASS");
+
+const workerModule = await import(pathToFileURL(path.join(root, "_worker.js")).href + "?listing-route-test");
+const pagesWorkerRuntime = workerModule.default;
+const listingHtml = await read("listing/index.html");
+const notFoundHtml = await read("404.html");
+const env = {
+  ASSETS: {
+    async fetch(request) {
+      const pathname = new URL(request.url).pathname;
+      return new Response(pathname === "/404.html" ? notFoundHtml : listingHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" }
+      });
+    }
+  }
+};
+const originalFetch = globalThis.fetch;
+let listingApiMode = "success";
+const testListingId = "a".repeat(32);
+globalThis.fetch = async input => {
+  if (String(input).includes("/api/listings/")) {
+    if (listingApiMode === "missing") return new Response(JSON.stringify({ error: "Approved listing not found." }), { status: 404 });
+    if (listingApiMode === "offline") return new Response("upstream unavailable", { status: 502 });
+    return new Response(JSON.stringify({ listing: {
+      id: testListingId,
+      title: "Test & Listing",
+      description: "A verified test description for the server-rendered listing metadata.",
+      country: "Germany",
+      media_format: "website",
+      audience_description: "English-language technology audience",
+      publisher_id: "private-internal-id",
+      email: "private@example.invalid"
+    } }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+  return originalFetch(input);
+};
+try {
+  const valid = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), env, {});
+  assert.equal(valid.status, 200, "Approved listing slug must render successfully.");
+  const validHtml = await valid.text();
+  assert.ok(validHtml.includes("<title>Test &amp; Listing | PinkQueenPlus Ads</title>"), "Listing title must be server-rendered and escaped.");
+  assert.ok(validHtml.includes('property="og:title" content="Test &amp; Listing"'), "Open Graph title must be server-rendered.");
+  assert.ok(validHtml.includes("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), "Canonical URL must use the readable listing slug.");
+  assert.ok(validHtml.includes('"@type":"Service"'), "Approved listing must expose factual Service structured data.");
+  assert.doesNotMatch(validHtml, /private-internal-id|private@example\.invalid|price_text|pricing_model|"@type":"Offer"/, "Server-rendered metadata must not expose private or financial fields.");
+  const invalid = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/not-a-valid-id/"), env, {});
+  assert.equal(invalid.status, 404, "Malformed listing slugs must return a real 404.");
+  listingApiMode = "missing";
+  const missing = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/expired-" + testListingId + "/"), env, {});
+  assert.equal(missing.status, 404, "Expired, deleted or unapproved listings must return a real 404.");
+  listingApiMode = "offline";
+  const unavailable = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/listing/retry-" + testListingId + "/"), env, {});
+  assert.equal(unavailable.status, 503, "API failures must not be misreported as missing listings.");
+} finally {
+  globalThis.fetch = originalFetch;
+}
+console.log("SERVER-RENDERED LISTING SEO, PRIVACY AND HTTP STATUS TESTS: PASS");
