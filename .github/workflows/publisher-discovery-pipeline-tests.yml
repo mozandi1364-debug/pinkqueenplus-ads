@@ -36,10 +36,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-publisher-discovery.txt
-      - name: Probe public publisher websites without AI or writes
+      - name: Probe up to 8 public publisher websites without AI or writes
         run: |
           mkdir -p egress-smoke
-          python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 3 --max-pages-per-domain 1 --delay 1 --timeout 8 --max-retries 0 --no-ai --db egress-smoke/state.sqlite3 --jsonl egress-smoke/prospects.jsonl --csv egress-smoke/prospects.csv | tee egress-smoke/summary.json
+          python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 8 --max-pages-per-domain 2 --delay 1 --timeout 8 --max-retries 0 --no-ai --db egress-smoke/state.sqlite3 --jsonl egress-smoke/prospects.jsonl --csv egress-smoke/prospects.csv | tee egress-smoke/summary.json
       - name: Upload egress evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,11 +67,11 @@ jobs:
           done
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull qwen2.5:0.5b
-      - name: Run bounded live public-web pilot (3 domains, no outreach)
+      - name: Run bounded live public-web pilot (up to 8 domains, no outreach)
         run: |
           set -o pipefail
           mkdir -p pilot-output
-          python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 3 --max-pages-per-domain 1 --delay 1 --timeout 8 --ollama-timeout 60 --max-retries 0 --model qwen2.5:0.5b --db pilot-output/state.sqlite3 --jsonl pilot-output/prospects.jsonl --csv pilot-output/prospects.csv | tee pilot-output/summary.json
+          python scripts/publisher_discovery_pipeline.py scripts/publisher-live-pilot-seeds.txt --limit 8 --max-pages-per-domain 2 --delay 1 --timeout 8 --ollama-timeout 60 --max-retries 0 --model qwen2.5:0.5b --db pilot-output/state.sqlite3 --jsonl pilot-output/prospects.jsonl --csv pilot-output/prospects.csv | tee pilot-output/summary.json
       - name: Preserve runner diagnostic log
         if: always()
         run: |
