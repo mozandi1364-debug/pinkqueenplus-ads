@@ -525,7 +525,7 @@ $("logout-btn").addEventListener("click",async()=>{let revoked=false;try{await r
 
  const authParams=new URLSearchParams(location.search),verifyToken=authParams.get("verify"),resetToken=authParams.get("reset");
   if(resetToken){$("password-reset-form").hidden=false;$("login-form").hidden=true;$("register-form").hidden=true;message("auth-action-state","Enter a new password to complete the reset.");}
-  if(verifyToken){request("/api/auth/verify-email",{method:"POST",body:JSON.stringify({token:verifyToken})}).then(d=>{token=cookieMode?"":(d.token||"");if(!cookieMode&&token)localStorage.setItem(tokenKey,token);history.replaceState(null,"",location.pathname+"#account");message("account-state","Your email is verified. Your account is ready.");account();}).catch(err=>{history.replaceState(null,"",location.pathname+"#account");message("account-state",err.message);});}
+  if(verifyToken){request("/api/auth/verify-email",{method:"POST",body:JSON.stringify({token:verifyToken})}).then(d=>{history.replaceState(null,"",location.pathname+"#account");$("login-form").hidden=false;$("register-form").hidden=true;message("account-state",d.notice||"Email verified. Sign in to continue.");}).catch(err=>{history.replaceState(null,"",location.pathname+"#account");message("account-state",err.message);});}
   const role=authParams.get("role");if(role&&["advertiser","publisher","both"].includes(role))$("register-form").querySelector("[name=role]").value=role;
  account();loadListings();
 })();
