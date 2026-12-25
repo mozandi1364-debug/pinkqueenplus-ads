@@ -368,9 +368,25 @@ h1{letter-spacing:-1.6px}
     <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
     <button class="btn-glow" type="submit">Sign in</button>
    </form>
+   <form id="mfa-login-form" class="market-form" hidden>
+    <input type="hidden" name="challenge" id="mfa-challenge">
+    <label>Authenticator or recovery code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9A-Fa-f]{6,16}" minlength="6" maxlength="16" required></label>
+    <button class="btn-glow" type="submit">Verify and sign in</button>
+   </form>
    <details id="resend-verification-details"><summary>Resend verification email</summary><form id="resend-verification-form" class="market-form"><label>Email<input name="email" type="email" maxlength="190" required autocomplete="email"></label><button class="filter" type="submit">Send verification link</button></form></details>
    <details id="password-reset-details"><summary>Forgot password?</summary><form id="password-reset-request-form" class="market-form"><label>Email<input name="email" type="email" maxlength="190" required autocomplete="email"></label><button class="filter" type="submit">Send password reset link</button></form></details>
    <form id="password-reset-form" class="market-form" hidden><label>New password (at least 10 characters)<input name="password" type="password" minlength="10" maxlength="128" required autocomplete="new-password"></label><button class="btn-glow" type="submit">Reset password</button></form>
+   <details id="mfa-setup-details">
+    <summary>Two-step sign-in security</summary>
+    <p class="intro">Add an authenticator app to protect sign-in. Your setup key is private; never share it.</p>
+    <button id="mfa-start-btn" class="filter" type="button">Generate authenticator setup key</button>
+    <div id="mfa-setup-state" class="market-message" aria-live="polite"></div>
+    <form id="mfa-confirm-form" class="market-form" hidden>
+     <label>Six-digit code from your authenticator<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+     <button class="btn-glow" type="submit">Enable two-step sign-in</button>
+    </form>
+    <div id="mfa-recovery-codes" class="market-message" aria-live="polite"></div>
+   </details>
    <div id="auth-action-state" class="market-message" aria-live="polite"></div>
    <div id="account-state" class="market-message" aria-live="polite">You are browsing as a guest.</div>
    <h3>My submissions</h3><div id="my-listings" class="listing-grid" aria-live="polite">Sign in to view your submissions.</div>
@@ -497,7 +513,10 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  $("show-register").addEventListener("click",()=>{$("register-form").hidden=false;$("login-form").hidden=true;$("show-register").classList.add("active");$("show-login").classList.remove("active")});
  $("show-login").addEventListener("click",()=>{$("register-form").hidden=true;$("login-form").hidden=false;$("show-login").classList.add("active");$("show-register").classList.remove("active")});
  $("register-form").addEventListener("submit",async e=>{e.preventDefault();const b=formData(e.currentTarget);try{const d=await request("/api/register",{method:"POST",body:JSON.stringify(b)});message("account-state",d.notice||"Check your email to verify your account.");e.currentTarget.reset();$("resend-verification-details").open=true;}catch(err){message("account-state",err.message)}});
- $("login-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/login",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});token=cookieMode?"":d.token;if(!cookieMode)localStorage.setItem(tokenKey,token);e.currentTarget.reset();await account()}catch(err){message("account-state",err.message);if(err.code==="EMAIL_VERIFICATION_REQUIRED")$("resend-verification-details").open=true;}});
+ $("login-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/login",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});e.currentTarget.reset();if(d.mfaRequired){$("mfa-challenge").value=d.challenge;$("mfa-login-form").hidden=false;message("account-state","Password accepted. Enter your authenticator or recovery code to finish signing in.");return;}token=cookieMode?"":d.token;if(!cookieMode)localStorage.setItem(tokenKey,token);await account()}catch(err){message("account-state",err.message);if(err.code==="EMAIL_VERIFICATION_REQUIRED")$("resend-verification-details").open=true;}});
+ $("mfa-login-form").addEventListener("submit",async e=>{e.preventDefault();const data=formData(e.currentTarget);data.challenge=$("mfa-challenge").value;try{const d=await request("/api/auth/mfa/verify",{method:"POST",body:JSON.stringify(data)});token=cookieMode?"":d.token;if(!cookieMode)localStorage.setItem(tokenKey,token);e.currentTarget.reset();e.currentTarget.hidden=true;await account()}catch(err){message("account-state",err.message)}});
+ $("mfa-start-btn").addEventListener("click",async()=>{try{const d=await request("/api/auth/mfa/enroll/start",{method:"POST",body:"{}"});$("mfa-setup-state").textContent=d.notice+"\nManual setup key: "+d.manualEntryKey+"\nAccount: "+(new URL(d.otpauthUri).pathname.slice(1));$("mfa-confirm-form").hidden=false;$("mfa-setup-details").open=true;}catch(err){message("mfa-setup-state",err.message)}});
+ $("mfa-confirm-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/auth/mfa/enroll/confirm",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});e.currentTarget.reset();e.currentTarget.hidden=true;$("mfa-start-btn").hidden=true;$("mfa-recovery-codes").textContent=d.notice+"\n"+d.recoveryCodes.join("\n");}catch(err){message("mfa-setup-state",err.message)}});
  $("resend-verification-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/auth/resend-verification",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("auth-action-state",d.notice);e.currentTarget.reset()}catch(err){message("auth-action-state",err.message)}});
 $("password-reset-request-form").addEventListener("submit",async e=>{e.preventDefault();try{const d=await request("/api/auth/request-password-reset",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message("auth-action-state",d.notice);e.currentTarget.reset()}catch(err){message("auth-action-state",err.message)}});
 $("password-reset-form").addEventListener("submit",async e=>{e.preventDefault();const resetToken=new URLSearchParams(location.search).get("reset")||"";try{const d=await request("/api/auth/reset-password",{method:"POST",body:JSON.stringify({token:resetToken,password:formData(e.currentTarget).password})});message("auth-action-state",d.notice||"Password updated. Sign in with your new password.");e.currentTarget.reset();e.currentTarget.hidden=true;$("login-form").hidden=false;history.replaceState(null,"",location.pathname+"#account");}catch(err){message("auth-action-state",err.message)}});
