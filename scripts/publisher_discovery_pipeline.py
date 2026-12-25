@@ -163,6 +163,13 @@ def robots_for(session, origin, timeout):
     parser=RobotFileParser(); parser.set_url(url); parser.parse(body.splitlines())
     return parser,"fetched",None
 
+def normalize_confidence(payload):
+    if isinstance(payload,dict):
+        score=payload.get("confidence")
+        if isinstance(score,(int,float)) and 1 < score <= 100:
+            payload["confidence"]=score/100
+    return payload
+
 def ollama_extract(text, page_url, model, ollama_url, timeout):
     schema={"type":"object","properties":{
       "facts":{"type":"array","items":{"type":"object","properties":{
@@ -180,7 +187,7 @@ def ollama_extract(text, page_url, model, ollama_url, timeout):
       timeout=timeout)
     response.raise_for_status()
     payload=response.json()
-    return json.loads(payload["message"]["content"])
+    return normalize_confidence(json.loads(payload["message"]["content"]))
 
 def validate_extraction(obj, source_text):
     schema={"type":"object","properties":{
