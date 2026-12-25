@@ -135,7 +135,7 @@ def safe_get(session, url, origin, timeout, max_bytes=1500000):
             content=b"".join(chunks); content_type=response.headers.get("Content-Type","")
             final=response.url; response.close()
             if not same_origin(final,origin): return None,"cross_origin_final_url"
-            if "text/html" not in content_type and "application/xhtml" not in content_type: return None,"not_html"
+            if "robots.txt" not in url and "text/html" not in content_type and "application/xhtml" not in content_type: return None,"not_html"
             return (final,content.decode(response.encoding or "utf-8","replace")),None
         except RequestException as exc: return None,type(exc).__name__
     return None,"too_many_redirects"
@@ -268,8 +268,8 @@ def main():
     export_results(db,args.jsonl,args.csv)
     elapsed=max(time.monotonic()-started,0.001)
     totals={r["status"]:r["n"] for r in db.execute("SELECT status,COUNT(*) n FROM jobs GROUP BY status")}
-    summary={"started_at":utcnow(),"elapsed_seconds":round(elapsed,2),"seed_ingestion":ingestion,
-      "domains_processed_this_run":processed,"domains_failed_this_run":failed,"queue_status":totals,
+    summary={"started_at":started_at,"elapsed_seconds":round(elapsed,2),"seed_ingestion":ingestion,
+      "domains_attempted_this_run":attempted,"domains_processed_this_run":processed,"attempts_failed_this_run":failed,"queue_status":totals,
       "total_unique_domains":db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
       "total_unique_prospects":db.execute("SELECT COUNT(*) FROM results").fetchone()[0],
       "domains_per_minute":round(processed/elapsed*60,2),"metrics":counters,
