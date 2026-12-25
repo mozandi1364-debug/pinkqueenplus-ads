@@ -51,3 +51,11 @@ These are starting points for research, not blanket permission to contact listed
 
 ## Current implementation boundary
 outreach/prospecting.mjs provides pure validation, evidence scoring, deduplication, handoff gating and self-service invitation rules. It is an additive foundation. It does not crawl websites, contact businesses, create prospect database rows, send email, or publish listings. Those operations must be integrated and tested separately.
+
+## Production inventory snapshot — 25 December 2026
+
+- Domain candidates in D1: 10,000.
+- Prospect candidates: 18.
+- These records are research candidates for human review, not confirmed publishers, opt-in contacts or approved listings.
+- Production users, approved listings and campaigns: 0.
+- No outreach emails were sent. A public business email address is not treated as consent; a prospect can only enter the sending workflow after an explicit permission basis, suppression checks, jurisdiction review and human approval.
