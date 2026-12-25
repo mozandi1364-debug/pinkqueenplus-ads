@@ -1,0 +1,27 @@
+name: Publisher discovery pipeline tests
+on:
+  pull_request:
+    paths:
+      - "scripts/publisher_discovery_pipeline.py"
+      - "tests/test_publisher_discovery_pipeline.py"
+      - "requirements-publisher-discovery.txt"
+      - ".github/workflows/publisher-discovery-pipeline-tests.yml"
+  push:
+    branches: [publisher-discovery-pipeline-v1]
+    paths:
+      - "scripts/publisher_discovery_pipeline.py"
+      - "tests/test_publisher_discovery_pipeline.py"
+      - "requirements-publisher-discovery.txt"
+      - ".github/workflows/publisher-discovery-pipeline-tests.yml"
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-publisher-discovery.txt
+      - run: python -m unittest discover -s tests -p 'test_publisher_discovery_pipeline.py' -v
