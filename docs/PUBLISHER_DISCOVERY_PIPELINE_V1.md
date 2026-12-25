@@ -65,3 +65,8 @@ The three-domain Ollama run also completed, but yielded **zero prospect rows**. 
 ## Capped egress re-test (run 31)
 
 With `--max-pages-per-domain 1 --timeout 8`, the crawl-only diagnostic completed in 21.73 seconds. It accepted 3 seeds, fetched 3 robots files, made 6 HTTP requests, fetched 1 HTML page, and received 2 page-level `HTTP 403` responses. One domain completed and two ended as `publisher_pages_unreachable`; the measured completed-domain rate was 2.76/minute. No prospects were emitted because this run used `--no-ai`. This is a more precise restriction report: the runner has public egress, but two publisher sites returned HTTP 403 to page requests. The pipeline does not bypass those denials.
+
+
+## Capped local-AI run (run 31)
+
+The capped Ollama run completed in 29.33 seconds but still produced zero prospects. It attempted 3 domains, fetched 3 robots files, made 6 HTTP requests and fetched 1 page. Two page requests returned `HTTP 403`; the one reachable page reached local inference but the model request timed out (`ollama_error:ReadTimeout`) because the pilot was still using the 8-second HTTP timeout for Ollama. The local model's earlier measured inference time was about 11.48 seconds. The implementation now has a separate `--ollama-timeout` (60 seconds in CI) while keeping the public-page timeout at 8 seconds. This run is a failed AI extraction attempt, not a discovery success.
