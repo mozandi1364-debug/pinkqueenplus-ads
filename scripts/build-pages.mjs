@@ -64,14 +64,75 @@ export default {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, ctx });
     }
-    let assetRequest = request;
-    const listingMatch = url.pathname.match(/^\\/listing\\/([a-z0-9-]{1,100})\\/?$/);
+    const listingMatch = url.pathname.match(/^\\\\/listing\\\\/([a-z0-9-]{1,100})\\\\/?$/);
     if (listingMatch && request.method === "GET") {
-      const target = new URL("/listing/", url);
-      target.searchParams.set("slug", listingMatch[1]);
-      assetRequest = new Request(target, request);
+      const slug = listingMatch[1];
+      const listingId = slug.split("-").pop();
+      const notFound = async () => {
+        const page = await env.ASSETS.fetch(new Request(new URL("/404.html", url), request));
+        const headers = new Headers(page.headers);
+        headers.set("Content-Type", "text/html; charset=utf-8");
+        headers.set("Cache-Control", "no-store");
+        headers.set("Content-Security-Policy", CSP);
+        return new Response(page.body, { status: 404, statusText: "Not Found", headers });
+      };
+      if (!/^[a-f0-9]{32}$/i.test(listingId)) return notFound();
+      let apiResponse;
+      try {
+        apiResponse = await fetch("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/listings/" + listingId, {
+          headers: { Accept: "application/json" }
+        });
+      } catch {
+        return new Response("Marketplace temporarily unavailable.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" }
+        });
+      }
+      if (apiResponse.status === 404) return notFound();
+      if (!apiResponse.ok) {
+        return new Response("Marketplace temporarily unavailable.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" }
+        });
+      }
+      const payload = await apiResponse.json().catch(() => null);
+      const listing = payload && payload.listing;
+      if (!listing || String(listing.id || "").toLowerCase() !== listingId.toLowerCase()) return notFound();
+      const asset = await env.ASSETS.fetch(new Request(new URL("/listing/", url), request));
+      if (!asset.ok) return asset;
+      let html = await asset.text();
+      const canonical = url.origin + "/listing/" + slug + "/";
+      const escapeAttribute = value => String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+      const title = String(listing.title || "Advertising opportunity").slice(0, 120);
+      const description = String(listing.description || "Review this approved advertising opportunity.").slice(0, 250);
+      html = html.replace(/<title>[\\s\\S]*?<\\/title>/i, "<title>" + escapeAttribute(title) + " | PinkQueenPlus Ads</title>");
+      html = html.replace(/<meta name="description" content="[^"]*">/i, '<meta name="description" content="' + escapeAttribute(description) + '">');
+      html = html.replace(/<meta property="og:title" content="[^"]*">/i, '<meta property="og:title" content="' + escapeAttribute(title) + '">');
+      html = html.replace(/<meta property="og:description" content="[^"]*">/i, '<meta property="og:description" content="' + escapeAttribute(description) + '">');
+      html = html.replace(/<meta property="og:url" content="[^"]*">/i, '<meta property="og:url" content="' + escapeAttribute(canonical) + '">');
+      html = html.replace(/<meta name="twitter:title" content="[^"]*">/i, '<meta name="twitter:title" content="' + escapeAttribute(title) + '">');
+      html = html.replace(/<meta name="twitter:description" content="[^"]*">/i, '<meta name="twitter:description" content="' + escapeAttribute(description) + '">');
+      html = html.replace(/<link rel="canonical" href="[^"]*">/i, '<link rel="canonical" href="' + escapeAttribute(canonical) + '">');
+      const structured = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "name": title,
+        "description": description,
+        "serviceType": listing.media_format || "Advertising opportunity",
+        "areaServed": listing.country || "Worldwide",
+        "audience": listing.audience_description || undefined,
+        "url": canonical
+      }).replace(/</g, "\\\\u003c");
+      html = html.replace("</head>", '<meta name="robots" content="index,follow"><script type="application/ld+json">' + structured + "</script></head>");
+      const headers = new Headers(asset.headers);
+      headers.set("Content-Type", "text/html; charset=utf-8");
+      headers.set("Cache-Control", "no-store");
+      headers.set("Content-Security-Policy", CSP);
+      return new Response(html, { status: 200, statusText: "OK", headers });
     }
-    const asset = await env.ASSETS.fetch(assetRequest);
+    const asset = await env.ASSETS.fetch(request);
     const headers = new Headers(asset.headers);
     if ((headers.get("content-type") || "").includes("text/html")) {
       headers.set("Content-Security-Policy", CSP);
