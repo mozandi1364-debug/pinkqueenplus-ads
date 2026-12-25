@@ -642,6 +642,7 @@ export default {
         return response(request,{enabled:!!row?.enabled_at,setupRequired:!row?.enabled_at});
       }
       if (path === "/api/auth/mfa/enroll/start" && request.method === "POST") {
+        if (!await limited(request,env,"mfa_enroll_start",3)) return response(request,{error:"Too many MFA enrollment attempts. Try again later."},429);
         const user = await userFor(request,env);
         if (!user) return response(request,{error:"Authentication required."},401);
         if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"MFA enrollment is temporarily unavailable."},503);
@@ -672,7 +673,12 @@ export default {
           env.DB.prepare("DELETE FROM pp_mfa_recovery_codes WHERE user_id=?").bind(user.id),
           ...await Promise.all(codes.map(async code=>env.DB.prepare("INSERT INTO pp_mfa_recovery_codes(code_hash,user_id) VALUES(?,?)").bind(await H(code),user.id)))
         ];
-        await env.DB.batch(statements);
+        try { await env.DB.batch(statements); }
+        catch {
+          // If recovery-code persistence fails, revert activation so the user can retry setup.
+          await env.DB.prepare("UPDATE pp_user_mfa SET secret_ciphertext=NULL,enabled_at=NULL,pending_secret_ciphertext=?,last_counter=-1,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND secret_ciphertext=? AND enabled_at IS NOT NULL").bind(row.pending_secret_ciphertext,user.id,row.pending_secret_ciphertext).run().catch(()=>{});
+          return response(request,{error:"Recovery codes could not be saved. MFA was not finalized; retry enrollment."},503);
+        }
         return response(request,{enabled:true,recoveryCodes:codes,notice:"MFA is enabled. Save these recovery codes now; they will not be shown again."});
       }
       if (path === "/api/auth/mfa/verify" && request.method === "POST") {
