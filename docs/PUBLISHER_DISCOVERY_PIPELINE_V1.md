@@ -60,3 +60,8 @@ A subsequent run adds a one-page-per-domain cap to keep the pilot bounded while 
 ## Measured local-inference pilot (run 18)
 
 The three-domain Ollama run also completed, but yielded **zero prospect rows**. It attempted 3 domains, fetched 3 robots files, made 24 HTTP requests, fetched 2 HTML pages, recorded 14 page errors, and ended with 3 failed domain jobs in 155.54 seconds. The failure breakdown was: two `publisher_pages_unreachable` errors and one schema rejection because the model returned confidence `100` on a schema that initially accepted only `0..1`. The Ollama log confirms the local `qwen2.5:0.5b` model loaded and processed a prompt in about 11.48 seconds; the model's confidence scale mismatch was a validator compatibility issue, not a paid API or hosted inference dependency. This run is recorded as **failed extraction**, not a successful discovery pilot. The next revision normalizes confidence values in the 1–100 percentage range and caps the CI pilot to one page per domain; the strict evidence-quote checks remain in force.
+
+
+## Capped egress re-test (run 31)
+
+With `--max-pages-per-domain 1 --timeout 8`, the crawl-only diagnostic completed in 21.73 seconds. It accepted 3 seeds, fetched 3 robots files, made 6 HTTP requests, fetched 1 HTML page, and received 2 page-level `HTTP 403` responses. One domain completed and two ended as `publisher_pages_unreachable`; the measured completed-domain rate was 2.76/minute. No prospects were emitted because this run used `--no-ai`. This is a more precise restriction report: the runner has public egress, but two publisher sites returned HTTP 403 to page requests. The pipeline does not bypass those denials.
