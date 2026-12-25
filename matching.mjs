@@ -108,7 +108,7 @@ export function semanticTextForListing(listing = {}) {
     listing.language && "language " + listing.language,
     listing.description
   ].filter(Boolean).map(safeSemanticText).filter(Boolean);
-  return "title: " + title + " | text: " + parts.join(" ").slice(0, 1800);
+  return ("title: " + title + " | text: " + parts.join(" ")).slice(0, 700);
 }
 
 export function cosineSimilarity(left, right) {
