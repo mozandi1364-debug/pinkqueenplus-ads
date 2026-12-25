@@ -1,7 +1,7 @@
 import tempfile, unittest
 from pathlib import Path
 from scripts.publisher_discovery_pipeline import (
-    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction
+    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls
 )
 
 class PipelineTests(unittest.TestCase):
@@ -22,6 +22,10 @@ class PipelineTests(unittest.TestCase):
         text,links=parse_html(html,"https://example.com/about","https://example.com")
         self.assertIn("sponsored newsletters",text)
         self.assertEqual(links,["https://example.com/advertise/"])
+
+    def test_direct_official_ad_page_is_a_valid_source_url(self):
+        self.assertEqual(official_ad_urls("https://example.com/advertise/", [], "https://example.com"),
+                         ["https://example.com/advertise/"])
 
     def test_exact_quote_validation_discards_hallucinated_facts(self):
         source="Our publication offers sponsored newsletters to industry readers."
