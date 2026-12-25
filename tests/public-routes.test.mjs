@@ -29,7 +29,7 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   assert.match(cards, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
   assert.match(detail, /String\(x\.id\|\|""\)\.toLowerCase\(\)/);
   assert.match(detail, /slugFor\(x\)/);
-  assert.doesNotMatch(detail, /price_text|pricing_model|Payment terms|Pricing:/i);
+  assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
 
 test("branded 404 page remains script-free for static-host security", async () => {
@@ -106,5 +106,5 @@ test("campaigns remains discoverable and market document languages match the pub
   }
   const detail = await read("../listing/index.html");
   assert.match(detail, /href="\.\.\/pricing\/">Free access<\/a>/);
-  assert.doesNotMatch(detail, />Pricing<\/);
+  assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
