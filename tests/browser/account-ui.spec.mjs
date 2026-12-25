@@ -1,0 +1,47 @@
+import { test, expect } from "@playwright/test";
+
+const baseURL = process.env.PINKQUEENPLUS_BASE_URL || "https://mozandi1364-debug.github.io/pinkqueenplus-ads/";
+
+for (const viewport of [
+  { name: "desktop", width: 1365, height: 900 },
+  { name: "mobile", width: 390, height: 844 }
+]) {
+  test.describe(`read-only account UI — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("registration, login, verification, reset and MFA controls render without submitting data", async ({ page }) => {
+      const response = await page.goto(baseURL, { waitUntil: "domcontentloaded" });
+      expect(response, "site navigation should return a response").not.toBeNull();
+      expect(response.status()).toBeLessThan(400);
+
+      await expect(page.locator("#account")).toBeAttached();
+      await page.locator("#account").scrollIntoViewIfNeeded();
+
+      await page.locator("#show-register").click();
+      await expect(page.locator("#register-form")).toBeVisible();
+      await expect(page.locator('#register-form input[type="email"]')).toBeVisible();
+      await expect(page.locator('#register-form input[type="password"]')).toBeVisible();
+
+      await page.locator("#show-login").click();
+      await expect(page.locator("#login-form")).toBeVisible();
+      await expect(page.locator('#login-form input[type="email"]')).toBeVisible();
+      await expect(page.locator('#login-form input[type="password"]')).toBeVisible();
+
+      await expect(page.locator("#resend-verification-details")).toBeAttached();
+      await page.locator("#resend-verification-details").evaluate(el => { el.open = true; });
+      await expect(page.locator("#resend-verification-form")).toBeVisible();
+
+      await expect(page.locator("#password-reset-details")).toBeAttached();
+      await page.locator("#password-reset-details").evaluate(el => { el.open = true; });
+      await expect(page.locator("#password-reset-request-form")).toBeVisible();
+
+      await expect(page.locator("#mfa-setup-details")).toBeAttached();
+      await page.locator("#mfa-setup-details").evaluate(el => { el.open = true; });
+      await expect(page.locator("#mfa-start-btn")).toBeVisible();
+      await expect(page.locator("#mfa-confirm-form")).toBeAttached();
+
+      // Read-only UI smoke: deliberately do not submit any form or create accounts.
+      await expect(page.locator("#auth-action-state")).toBeAttached();
+    });
+  });
+}
