@@ -7,11 +7,12 @@ const read = file => readFile(path.join(root, file), "utf8");
 for (const file of [
   "index.html", "404.html", "sw.js", "manifest.webmanifest", "robots.txt", "sitemap.xml", "_worker.js", "_headers",
   "listings/index.html", "listing/index.html", "messages/index.html", "campaigns/index.html", "matching/index.html",
-  "admin/index.html", "admin/outreach.html", "admin/prospects.html", "admin/hive.html",
   ".well-known/security.txt"
 ]) {
   assert.ok((await stat(path.join(root, file))).isFile(), "Missing Pages output file: " + file);
 }
+
+await assert.rejects(stat(path.join(root, "admin")), { code: "ENOENT" }, "Admin workspaces must not be published in the public Pages build.");
 
 const index = await read("index.html");
 assert.ok(index.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Homepage must include the Cloudflare Web Analytics beacon.");
