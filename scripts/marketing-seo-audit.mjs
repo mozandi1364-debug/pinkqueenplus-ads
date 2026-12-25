@@ -7,8 +7,8 @@ export function extractLocs(xml) {
 
 function metaContent(html, name) {
   const patterns = [
-    new RegExp("<meta[^>]+name=[\\\"']" + name + "[\\\"'][^>]+content=[\\\"']([^\\\"']*)[\\\"'][^>]*>", "i"),
-    new RegExp("<meta[^>]+content=[\\\"']([^\\\"']*)[\\\"'][^>]+name=[\\\"']" + name + "[\\\"'][^>]*>", "i"),
+    new RegExp("<meta[^>]+name=[\"']" + name + "[\"'][^>]+content=[\"']([^\"']*)[\"'][^>]*>", "i"),
+    new RegExp("<meta[^>]+content=[\"']([^\"']*)[\"'][^>]+name=[\"']" + name + "[\"'][^>]*>", "i"),
   ];
   for (const pattern of patterns) {
     const match = html.match(pattern);
