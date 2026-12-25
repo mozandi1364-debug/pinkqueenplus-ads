@@ -81,4 +81,8 @@ try {
   console.log(JSON.stringify({ result: "PASS", accounts: 2, listings: 2, emailVerification: true, passwordResetAndSessionRevocation: true, eachAccountSeesOnlyItsOwnListing: true, anonymousPrivateAccessDenied: true }));
 } finally {
   for (const token of tokens) await call("/api/logout", { method: "POST", token }).catch(() => {});
+  for (const account of accounts) {
+    await call("/__test/cleanup-auth-account", { method: "POST", body: { email: account.email } })
+      .catch(error => console.error(JSON.stringify({ cleanup: "failed", account: account.email, message: String(error?.message || error) })));
+  }
 }
