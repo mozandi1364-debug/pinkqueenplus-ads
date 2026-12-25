@@ -36,13 +36,13 @@
 - **Source:** https://www.viet-jo.com/advertisement/en/
 - **Verification:** Audience metrics are publisher-stated; request current media kit and confirm the latest analytics period.
 
-## 444. WOWWEEKEND Vietnam
-- **Region:** Vietnam; urban lifestyle, travel, dining, culture, shopping and entertainment audiences.
-- **Formats:** Print/digital magazine, website and e-newsletter advertising, sponsored/editorial sponsorship campaigns and branded content.
-- **Official evidence:** Official advertising page describes multi-platform inventory; 2026 WJE Magazine media kit is downloadable.
-- **Enquiry:** business@wowweekend.com; sihoang.ho@wowweekend.com; +84 76 818 6318
-- **Sources:** https://wowweekend.vn/page/advertise ; https://jewelry.wowweekend.vn/page/advertise
-- **Verification:** The 2025 WOWWEEKEND general kit and 2026 WJE kit are distinct; request the current title-specific kit and available placements.
+## 444. News Vietnam
+- **Region:** Vietnam and international readers; multilingual news audiences across 60 languages.
+- **Formats:** Display advertising targeted by language or country, plus clearly separated content/communication partnerships.
+- **Official evidence:** Official advertising and partnerships page explicitly invites commercial enquiries and describes targeting options and editorial separation.
+- **Enquiry:** Contact form on official page.
+- **Source:** https://news-vietnam.net/en/p/adpartner
+- **Verification:** Request current media kit, audience distribution by language/country, rate card and available inventory.
 
 ## 445. Vietnam Economic Times / VETMEDIA
 - **Region:** Vietnam and international business, investment, tourism and policy audiences.
