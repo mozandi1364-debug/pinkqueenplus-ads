@@ -9,3 +9,5 @@ waterworld.com
 packagingworld.com
 hotelbusiness.com
 golfincmagazine.com
+
+# Pilot remains read-only and capped at ten domains.
