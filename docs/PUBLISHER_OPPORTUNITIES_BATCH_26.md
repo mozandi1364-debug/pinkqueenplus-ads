@@ -60,13 +60,13 @@
 - **Sources:** https://www.kbc.co.ke/about/faqs/ ; https://www.kbc.co.ke/contact-2/
 - **Verification:** Rates vary by prime-time/off-peak slot; request current rate card, channel coverage and audience measurement.
 
-## 267. Nation Digital (Nation Media Group)
-- **Region:** Kenya and East Africa; news, business and regional digital audiences.
-- **Formats:** Expandable ads, standard/surround banners, section sponsorship, homepage sponsorship, mega-menu, article-page placements, video-player branding and content marketing.
-- **Official evidence:** Official media-kit page lists formats, rate-card access and sales contact.
-- **Enquiry:** onlinesales@ke.nationmedia.com; +254 719 038030
-- **Source:** https://host.nationmedia.com/mediakit/
-- **Verification:** This is one network-level digital opportunity; request current rate card, brand/property scope and analytics.
+## 267. The Black Examiner (Uganda)
+- **Region:** Uganda and East Africa; news, education, politics, business, health and entertainment audiences.
+- **Formats:** Top banner, homepage banner, article-page square/side banners, text links, sponsorships and web supplements.
+- **Official evidence:** Official advertising page publishes placement dimensions, downloadable rate card, sponsored-article options and commercial contact.
+- **Enquiry:** Email contact listed on official advertising page.
+- **Source:** https://www.examiner.co.ug/advertise/
+- **Verification:** Daily unique-visitor range is publisher-stated; request current media kit, traffic analytics and current rate card.
 
 ## 268. Next Media Uganda
 - **Region:** Uganda; national TV, radio, streaming, digital news, sport, youth and entertainment audiences.
