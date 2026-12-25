@@ -13,6 +13,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_same_origin_and_redirect_boundary(self):
         self.assertTrue(same_origin("https://example.com/advertise","https://example.com"))
+        self.assertTrue(same_origin("https://www.example.com/advertise","https://example.com"))
         self.assertFalse(same_origin("https://evil.example/advertise","https://example.com"))
         self.assertFalse(same_origin("http://example.com/advertise","https://example.com"))
 
