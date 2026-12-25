@@ -629,7 +629,7 @@ export default {
       if (env.STAGING_TEST_MODE === "true" && path === "/__test/cleanup-auth-account" && request.method === "POST") {
         const body = await jsonBody(request);
         const email = String(body.email || "").trim().toLowerCase();
-        const allowedTestAddress = /^[a-f0-9-]+@example\.invalid$/.test(email) &&
+        const allowedTestAddress = /^(?:isolation-[ab]-[a-f0-9-]+|mfa-[0-9-]+)@example\.invalid$/.test(email) &&
           (/^isolation-[ab]-/.test(email) || /^mfa-/.test(email));
         if (!allowedTestAddress) return response(request,{error:"Only generated staging test accounts can be cleaned up."},400);
         const user = await env.DB.prepare("SELECT id FROM pp_users WHERE email=?").bind(email).first();
