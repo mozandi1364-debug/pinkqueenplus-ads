@@ -68,13 +68,13 @@
 - **Source:** https://www.thefeaturedmag.com/advertise
 - **Verification:** Request current media kit, title-specific readership, rates and active programme calendar.
 
-## 168. New African
-- **Region:** Pan-African and global diaspora; business leaders, policymakers and investors.
-- **Formats:** Print and digital display banners/takeovers, clearly labelled sponsored articles/interviews, tailored newsletters and special dossiers.
-- **Official evidence:** Official advertising page describes four commercial formats and invites media-kit enquiries.
-- **Enquiry:** Advertising contact on official page.
-- **Source:** https://newafricanmagazine.com/advertise
-- **Verification:** Request current media kit, audience geography and available issue/digital inventory.
+## 168. African Mining
+- **Region:** Africa; mining, minerals, investment, equipment and related industrial sectors.
+- **Formats:** Website header and display banners, sponsored content and social-media campaigns.
+- **Official evidence:** Official 2027 online media pack specifies placements, formats, rates and validity dates.
+- **Enquiry:** Use the commercial contact route in the official media pack/site.
+- **Source:** https://www.africanmining.co.za/wp-content/uploads/AM_ONLINE_MediaPack2027_Lowres.pdf
+- **Verification:** Media pack specifies a 2026–27 validity period; confirm current availability, audience analytics and current issue inventory.
 
 ## 169. Sustainable Packaging Middle East & Africa
 - **Region:** Middle East and Africa; packaging, food, agriculture, healthcare and industrial supply chains.
