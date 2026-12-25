@@ -66,6 +66,8 @@ async function scan(dir) {
     if (entry.isDirectory()) { await scan(file); continue; }
     if (!/\.(html|js|mjs|json|webmanifest|xml|txt|svg|css|md)$/i.test(entry.name)) continue;
     const source = await readFile(file, "utf8");
+    // Google Search Console verification files are not site pages; preserve their exact payload.
+    if (/^google[0-9a-f]+\.html$/i.test(path.basename(file))) continue;
     if (file.toLowerCase().endsWith(".html")) {
       assert.ok(source.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Web Analytics beacon missing from " + path.relative(root, file));
       assert.ok(source.includes("bf0a819036714138aa62b26dd74e0564"), "Web Analytics token missing from " + path.relative(root, file));
