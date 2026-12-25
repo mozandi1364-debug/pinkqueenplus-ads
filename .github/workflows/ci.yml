@@ -16,9 +16,9 @@ jobs:
         with:
           node-version: 22
       - name: Syntax validation
-        run: node --check worker.js && node --check matching.mjs && node --check campaigns/operator.mjs && node --check campaigns/ai-drafts.mjs
+        run: node --check worker.js && node --check auth/totp.mjs && node --check matching.mjs && node --check campaigns/operator.mjs && node --check campaigns/ai-drafts.mjs
       - name: Geographic campaign operator tests
-        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs tests/public-routes.test.mjs tests/production-health-check.test.mjs tests/matching.test.mjs tests/semantic-matching.test.mjs
+        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs tests/public-routes.test.mjs tests/production-health-check.test.mjs tests/matching.test.mjs tests/semantic-matching.test.mjs tests/totp-mfa.test.mjs tests/pages-cookie-proxy.test.mjs
 
   TwoAccountAuthIsolation:
     if: github.event_name == 'pull_request' && github.head_ref == 'transactional-email-verification-reset'
