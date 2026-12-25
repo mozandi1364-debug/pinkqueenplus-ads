@@ -20,29 +20,29 @@
 - **Source:** https://www.caribbeanemagazine.com/advertise-with-us
 - **Verification:** Audience and traffic figures are publisher-reported; request current analytics and the latest rate card.
 
-## 92. The Quietus
-- **Region:** United Kingdom and international music/culture readership.
-- **Formats:** Country/city-targeted display, editorial feature and newsletter sponsorship, subscriber podcast/playlist/essay sponsorship, print/digital partnerships, live events and video.
-- **Official evidence:** Official advertising enquiries page describes formats and invites media-kit requests.
-- **Enquiry:** Advertising contact email on official page.
-- **Source:** https://thequietus.com/advertising-enquiries/
-- **Verification:** Confirm active newsletter/podcast inventory, subscriber reach and current geographic targeting.
+## 92. Clarqo News
+- **Region:** Global; technology, artificial intelligence and finance decision-makers.
+- **Formats:** Newsletter sponsorships, category sponsorships across AI/ML, finance, IT/infrastructure, startups and opinion, plus bespoke research briefings.
+- **Official evidence:** Official advertising page describes sponsorship formats and provides a media-kit/current-availability contact.
+- **Enquiry:** hello@clarqo.com
+- **Source:** https://clarqo.com/advertise/
+- **Verification:** Request current media kit, newsletter reach, audience geography and available category inventory.
 
-## 93. PesoWeekly
-- **Region:** Philippines and global Filipino readership; business, policy, science and global affairs.
-- **Formats:** Newsletter sponsorship, social media campaigns, sponsored explainers/features and brand storytelling collaborations.
-- **Official evidence:** Official partner page describes the publication and partnership formats.
-- **Enquiry:** Contact email on official partner page.
-- **Source:** https://www.pesoweekly.com/partner
-- **Verification:** Audience scale is publisher-stated; request current newsletter reach, engagement data and campaign examples.
+## 93. Focusonics News
+- **Region:** International; technology, health, science, business and world affairs.
+- **Formats:** Clearly labelled partner content, display placements and weekly newsletter sponsorship.
+- **Official evidence:** Official advertising page publishes placement types, starting prices and reporting/labeling policies, and invites media-kit enquiries.
+- **Enquiry:** ads@focusonics.com
+- **Source:** https://www.focusonics.com/advertise/
+- **Verification:** Publisher identifies itself as newly launched; require current verified traffic, newsletter subscriber evidence and sample reporting before any campaign.
 
-## 94. AfricTech News
-- **Region:** Pan-African; technology, fintech, AI, telecoms and innovation; English, French, Arabic, Portuguese and Swahili coverage.
-- **Formats:** Display banners, newsletter sponsorship, labelled sponsored content, events, launches, research reports and awards partnerships.
-- **Official evidence:** Official advertising page details formats, editorial separation and contact route.
-- **Enquiry:** AfricTechNews@gmail.com (subject: Advertising enquiry).
-- **Source:** https://africtechnews.com/advertise
-- **Verification:** Request current media kit, audience geography by language, newsletter statistics and reporting samples.
+## 94. EDITION
+- **Region:** Global; commerce, place, culture and wealth.
+- **Formats:** Weekly newsletter sponsorship, editorial franchise/category sponsorship, 2027 event series and bespoke studio campaigns.
+- **Official evidence:** Official advertising page describes its commercial products and offers a media-kit enquiry.
+- **Enquiry:** partnerships@edition-x.com
+- **Source:** https://edition-x.com/advertise/
+- **Verification:** Request current media kit, publication cadence, audience geography and 2027 event schedule.
 
 ## 95. The Hacker News
 - **Region:** Global cybersecurity professionals and technology decision-makers.
@@ -52,21 +52,21 @@
 - **Source:** https://thehackernews.com/p/advertising-with-hacker-news.html
 - **Verification:** Reach figures are publisher-stated; request the 2027 media kit, campaign formats, audience methodology and inventory.
 
-## 96. The Global Filipino Magazine
-- **Region:** Philippines and global Filipino diaspora.
-- **Formats:** Monthly print ads, digital banners, sponsored articles, social posts/videos, sponsored interviews/podcast and event/award sponsorship.
-- **Official evidence:** Official 2027 media kit details channel inventory, campaign examples and sales contacts.
-- **Enquiry:** Sales contacts listed on official media-kit page.
-- **Source:** https://theglobalfilipinomagazine.com/media-kit/
-- **Verification:** Verify circulation, website analytics and social metrics independently before campaign planning.
+## 96. Deez Art of Living
+- **Region:** Caribbean/Jamaica and international lifestyle readers.
+- **Formats:** Digital magazine advertising, sponsored features, website placements and brand partnerships.
+- **Official evidence:** Official advertising page describes its lifestyle publication and commercial formats.
+- **Enquiry:** Contact form on official page.
+- **Source:** https://deezartofliving.com/advertise-with-us/
+- **Verification:** Request current media kit, publication schedule, readership evidence and digital placement analytics.
 
-## 97. Sonderbriefing
-- **Region:** Germany and German-speaking business/current-affairs readers.
-- **Formats:** Display advertising, sponsored content, newsletter sponsorships and commercial partnerships.
-- **Official evidence:** Official advertising/affiliate disclosure page explains commercial formats, contacts and separation from editorial decisions.
-- **Enquiry:** advertising@sonderbriefing.de; partnerships@sonderbriefing.de
-- **Source:** https://sonderbriefing.de/advertising-affiliate-disclosure/
-- **Verification:** Request current media kit, newsletter reach, audience geography and sponsored-content policy.
+## 97. Kobo and Capital
+- **Region:** Nigeria; business, financial institutions, technology and economy.
+- **Formats:** Display advertising, clearly labelled sponsored articles, newsletter sponsorships and event partnerships, subject to availability.
+- **Official evidence:** Official advertising page invites media-kit/current-rate enquiries and states paid content is labelled.
+- **Enquiry:** Ads@koboandcapital.com
+- **Source:** https://koboandcapital.com/advertise/
+- **Verification:** Request current media kit, newsletter reach, traffic analytics and available event inventory.
 
 ## 98. TechRadar
 - **Region:** International technology consumers and professional audiences, with territory-specific sales contacts.
