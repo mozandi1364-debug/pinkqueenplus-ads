@@ -39,3 +39,15 @@ test("status page is discoverable from the homepage and sitemap", async () => {
   assert.match(home, /href="status\/">Status<\/a>/);
   assert.match(sitemap, /\/status\//);
 });
+
+test("six dedicated market pages have canonical metadata and sitemap entries", async () => {
+  const sitemap = await read("../sitemap.xml");
+  const markets = await read("../markets/index.html");
+  for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
+    const page = await read("../markets/" + slug + "/index.html");
+    assert.match(page, /<link rel="canonical"/);
+    assert.match(page, /<meta property="og:url"/);
+    assert.match(sitemap, new RegExp("/markets/" + slug + "/"));
+    assert.match(markets, new RegExp('href="' + slug + '/"'));
+  }
+});
