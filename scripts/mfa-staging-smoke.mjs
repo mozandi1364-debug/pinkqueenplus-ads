@@ -19,6 +19,7 @@ async function api(path, { method="GET", body, token, expected=200 } = {}) {
   return data;
 }
 
+try {
 const registered = await api("/api/register", {
   method:"POST", body:{ email, password, displayName:"MFA staging test", role:"advertiser" }, expected:201
 });
@@ -109,3 +110,12 @@ console.log(JSON.stringify({
   ],
   testAccount:email
 }, null, 2));
+} finally {
+  await fetch(base + "/__test/cleanup-auth-account", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({email})
+  }).then(async response => {
+    if (!response.ok) throw new Error("Staging test-account cleanup failed: " + response.status);
+  }).catch(error => console.error(JSON.stringify({cleanup:"failed",message:String(error?.message || error)})));
+}

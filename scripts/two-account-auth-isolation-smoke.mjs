@@ -35,8 +35,14 @@ try {
     const token = await issue(account.email, "verify_email");
     const verified = await call("/api/auth/verify-email", { method: "POST", body: { token } });
     assert.equal(verified.status, 200, JSON.stringify(verified.body));
-    tokens.push(verified.body.token);
-    userIds.push(verified.body.user.id);
+    assert.equal(verified.body.verified, true);
+    assert.equal(verified.body.signInRequired, true);
+    assert.equal("token" in verified.body, false, "Email verification must not create a session");
+    const login = await call("/api/login", { method: "POST", body: { email: account.email, password: account.password } });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
+    assert.ok(login.body.token);
+    tokens.push(login.body.token);
+    userIds.push(login.body.user.id);
   }
   assert.notEqual(userIds[0], userIds[1]);
 
@@ -81,4 +87,8 @@ try {
   console.log(JSON.stringify({ result: "PASS", accounts: 2, listings: 2, emailVerification: true, passwordResetAndSessionRevocation: true, eachAccountSeesOnlyItsOwnListing: true, anonymousPrivateAccessDenied: true }));
 } finally {
   for (const token of tokens) await call("/api/logout", { method: "POST", token }).catch(() => {});
+  for (const account of accounts) {
+    await call("/__test/cleanup-auth-account", { method: "POST", body: { email: account.email } })
+      .catch(error => console.error(JSON.stringify({ cleanup: "failed", account: account.email, message: String(error?.message || error) })));
+  }
 }
