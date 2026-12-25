@@ -86,3 +86,13 @@ test("public listing filters are parameterized in the Worker and indexed in D1",
   assert.doesNotMatch(migration, /CREATE INDEX[^;]*(price|pricing)/i, "The free-only marketplace must not create price indexes.");
   assert.match(worker, /WHERE l\.status='active'/, "Public API must only return approved active listings.");
 });
+
+test("market pages publish factual WebPage breadcrumbs without invented offers or ratings", async () => {
+  for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
+    const page = await read("../markets/" + slug + "/index.html");
+    assert.match(page, /application\/ld\+json/);
+    assert.match(page, /"@type":"WebPage"/);
+    assert.match(page, /"@type":"BreadcrumbList"/);
+    assert.doesNotMatch(page, /"@type":"Offer"|"@type":"AggregateRating"|"price"/i);
+  }
+});
