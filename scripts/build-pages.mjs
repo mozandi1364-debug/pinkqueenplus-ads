@@ -211,6 +211,8 @@ async function collectHtml(directory) {
 await collectHtml(output);
 const analyticsSnippet = "<script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js\" data-cf-beacon='{\"token\":\"bf0a819036714138aa62b26dd74e0564\"}'></script>";
 for (const file of htmlFiles) {
+  // Google Search Console verification files must remain byte-for-byte unchanged.
+  if (/^google[0-9a-f]+\.html$/i.test(path.basename(file))) continue;
   let html = await readFile(file, "utf8");
   if (!html.includes("static.cloudflareinsights.com/beacon.min.js")) {
     const headEnd = html.toLowerCase().lastIndexOf("</head>");

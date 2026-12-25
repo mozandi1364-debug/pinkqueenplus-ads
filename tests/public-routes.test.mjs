@@ -98,9 +98,9 @@ test("market pages publish factual WebPage breadcrumbs without invented offers o
   }
 });
 
-test("campaigns remains discoverable and market document languages match the published English content", async () => {
+test("noindex campaigns are excluded from the sitemap and market document languages match the published English content", async () => {
   const sitemap = await read("../sitemap.xml");
-  assert.match(sitemap, /<loc>https:\/\/mozandi1364-debug\.github\.io\/pinkqueenplus-ads\/campaigns\/<\/loc><lastmod>2026-12-25<\/lastmod>/);
+  assert.doesNotMatch(sitemap, /<loc>https:\/\/mozandi1364-debug\.github\.io\/pinkqueenplus-ads\/campaigns\//);
   for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
     const page = await read("../markets/" + slug + "/index.html");
     assert.match(page, /<html lang="en">/);
