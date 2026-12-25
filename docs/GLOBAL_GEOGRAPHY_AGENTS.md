@@ -1,19 +1,20 @@
 # Global geographic agents
 
-The Hive geographic registry stores real source-backed geographic units and assigns each a stable logical agent identity (geo-agent:<geo_id>). These are bounded logical agents that share the task queue, not tens of thousands of permanently running processes.
+The Hive geographic registry stores source-backed geographic units and assigns each a stable logical agent identity (`geo-agent:<geo_id>`). These are bounded logical agents that share the task queue, not permanently running model instances.
 
-## Live D1 snapshot — 24 December 2026
+## Live D1 snapshot — 25 December 2026
 
-| Level | Active units | Coverage |
-|---|---:|---|
-| Country / territory | 249 | 249 country codes |
-| GeoNames admin1 | 5,659 | 213 countries |
-| GeoNames admin2 | 34,927 | 163 countries |
-| Populated places | 1,598 | 21 countries |
+| Level | Active units |
+|---|---:|
+| Country / territory | 249 |
+| GeoNames admin1 | 5,659 |
+| GeoNames admin2 | 34,927 |
+| Populated places | 4,015 |
+| **Total** | **44,850** |
 
-All 42,433 geographic units were active in this snapshot. No orphan parent references were found; admin1, admin2 and city rows had parent IDs. Country rows naturally have no parent. The 42,433 corresponding logical geography agents were active.
+All 44,850 geographic units and corresponding logical agents were active in this snapshot. A parent-integrity query returned zero orphaned parent references. Country rows naturally have no parent.
 
-The city count above reflects the existing cities5000 import only. Scheduled incremental imports of cities1000 and cities500 extend this coverage. These are populated-place datasets, not complete village or neighborhood registers.
+The populated-place count reflects incremental cities5000 / cities1000 / cities500 imports. These are populated-place datasets, not complete village or neighborhood registers.
 
 ## Geographic levels and precision
 
@@ -27,13 +28,13 @@ The current marketplace listing schema stores country and city. Province/admin2/
 
 ## Agent behavior
 
-Each geographic agent measures approved listing supply for its area and records coverage limitations. Geographic reference data is not marketplace supply: the current D1 marketplace has zero users and zero approved listings. Agents must never fabricate publishers, demand, traffic, or local results.
+Each geographic agent measures approved listing supply for its area and records coverage limitations. Geographic reference data is not marketplace supply: the current D1 marketplace has zero users and zero approved listings. Agents must never fabricate publishers, demand, traffic or local results.
+
+## Scheduler and limits
+
+The Worker Cron Trigger runs every 30 minutes and processes bounded work. Queue depth and actual persisted counts are reported separately. Imports remain idempotent and source-backed.
 
 ## Sources
 
 - GeoNames downloadable data: https://www.geonames.org/
 - Country and administrative reference datasets retained with their source identifiers and metadata.
-
-## Operational limits
-
-The scheduler enqueues a bounded number of geography agents per run and uses the shared task queue. Queue depth and actual persisted counts must be reported separately. Imports remain idempotent and source-backed.
