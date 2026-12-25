@@ -137,3 +137,9 @@ test("semantic matching is optional, multilingual, transparent and disclosed", a
   assert.match(trust, /strict daily free inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
 });
+
+test("advertiser navigation uses the free access label", async () => {
+  const page = await read("../advertisers/index.html");
+  assert.ok(page.includes('href="../pricing/">Free access</a>'));
+  assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
+});
