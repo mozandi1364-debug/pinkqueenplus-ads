@@ -738,9 +738,9 @@ export default {
         const claimed = await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND purpose='verify_email' AND used_at IS NULL AND julianday(expires_at)>julianday('now')").bind(tokenHash).run();
         if (!claimed.meta?.changes) return response(request,{error:"Verification link is invalid or expired."},400);
         await env.DB.prepare("UPDATE pp_users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=? AND email_verified_at IS NULL").bind(record.user_id).run();
-        const token = R(32), expires = new Date(Date.now()+604800000).toISOString();
-        await env.DB.prepare("INSERT INTO pp_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(token),record.user_id,expires).run();
-        return response(request,{token,expiresAt:expires,user:{id:record.user_id,email:record.email,displayName:record.display_name,role:record.role},verified:true});
+        // Email verification must never create an authenticated session: the user
+        // must sign in normally so enabled MFA cannot be bypassed by this link.
+        return response(request,{verified:true,signInRequired:true,notice:"Email verified. Sign in with your password and complete two-step verification if enabled."});
       }
       if (path === "/api/auth/request-password-reset" && request.method === "POST") {
         if (!await limited(request,env,"password_reset_request",3)) return response(request,{notice:"If a verified account matches that address, a reset link will be sent."});
