@@ -1,0 +1,11 @@
+# Small, bounded live pilot: public publisher homepages and ad-information paths
+fooddive.com
+hrdive.com
+facilitiesnet.com
+securitymagazine.com
+fleetowner.com
+beverageindustry.com
+waterworld.com
+packagingworld.com
+hotelbusiness.com
+golfincmagazine.com
