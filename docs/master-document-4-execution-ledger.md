@@ -9,7 +9,7 @@ This ledger records verified implementation and live deployment evidence separat
 |---|---|---|---|
 | D4-SEC-001 | Public admin exposure | Public moderator, Hive and outreach pages are removed from the current public build. | Cache-busted production request to `/admin/` returns 404. Older deployment URLs checked also return 404. |
 | D4-SEC-002 | API authorization | Admin API remains protected; public replacement pages contain no admin credential. | Production monitor confirms unauthenticated `/api/admin/listings` returns 403. |
-| D4-OPS-001 | Worker release | Worker version 99 deployed at 100% traffic. AI and D1 bindings preserved; both Gmail bridge secret bindings preserved without exposing values. Version 97 and 96 remain available for rollback. | Version 99 ID: `b26998e1-37dc-469c-9822-2efa43be420e`; deployment ID: `de7eb060-9957-4d9f-a110-95a0bb05169a`. Version 98 remains available for rollback. |
+| D4-OPS-001 | Worker release | Worker version 99 deployed at 100% traffic. AI and D1 bindings preserved; both Gmail bridge secret bindings preserved without exposing values. Versions 98, 97 and 96 remain available for rollback. | Version 99 ID: `b26998e1-37dc-469c-9822-2efa43be420e`; deployment ID: `de7eb060-9957-4d9f-a110-95a0bb05169a`. Version 98 remains available for rollback. |
 | D4-OPS-002 | API / database health | Public API health endpoint checks D1 connectivity. | Live response: `status=operational`, `database=connected`. |
 | D4-DATA-001 | Listing query performance | Four additive composite indexes for status+country/category/language/format+created date. | D1 index list and query-plan evidence previously confirmed all four indexes. No listing/user/campaign rows were changed. |
 | D4-MKT-001 | Listing filters | Server-side parameterized filters for category, country, language, media format, minimum reach and bounded text search. | Live API responds successfully. No approved listings currently exist, so result quality with real inventory is not yet testable. |
@@ -71,8 +71,8 @@ No synthetic listing, user, review, campaign or performance data was added. The 
 
 ## Current rollback references
 
-- GitHub application release: `8661e2d269f1fe4e5fb9d87dd77ff4630f39908e`
-- Cloudflare Pages production deployment: `bb6ff64a-d9f7-49ec-abd3-b9fadfeae896` (`https://bb6ff64a.pinkqueenplus-ads-preview.pages.dev`)
+- GitHub application release: `11b504ce3e92dba001417dd0f68be144db9bb93c`
+- Cloudflare Pages production deployment: `9e7eb03d-2ec7-40f3-a54a-9a1baf09d199` (`https://9e7eb03d.pinkqueenplus-ads-preview.pages.dev`)
 - Cloudflare Worker v99: `b26998e1-37dc-469c-9822-2efa43be420e` (100% traffic; deployment `de7eb060-9957-4d9f-a110-95a0bb05169a`)
 - Previous Worker v98: `7a27fed3-b8b5-4773-8f37-5f73dbe63911`
 - Previous Worker v97: `3c739b3f-e2cb-46c2-b25c-ab2d5e927747`
