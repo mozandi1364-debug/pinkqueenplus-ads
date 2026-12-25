@@ -50,11 +50,11 @@ Only evaluate Cloudflare Agents when a durable per-user or per-campaign state ma
 - Do not scrape contacts, mass-message communities, buy stars, create fake accounts, or fabricate listings.
 - Invite real publishers through opt-in channels and record consent and source attribution.
 
-## Collaboration and licensing prerequisite
+## License and community contributions
 
-The repository's Community Launch Kit currently states that the project has no declared open-source license. Until the owner selects and adds a license, do not advertise the codebase as open source or invite outside code contributions. A public GitHub repository without a license does not grant the broad reuse rights people commonly assume.
+The repository now includes the MIT License, added with the owner's explicit approval. The license applies to the project code and documentation covered by the repository's LICENSE file. Third-party assets, trademarks, brand materials, secrets, user data and external dependencies remain subject to their own rights and terms.
 
-The owner should explicitly choose a license (for example MIT or Apache-2.0) before enabling community code contributions. This review does not choose or add one on the owner's behalf.
+The project may now invite external code contributions under the repository's contribution process. Contributions should include clear tests and must not introduce paid dependencies, expose credentials, fabricate marketplace activity, or change production behavior without review.
 
 ## External project contribution policy
 
