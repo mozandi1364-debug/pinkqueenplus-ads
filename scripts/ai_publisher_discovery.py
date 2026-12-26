@@ -173,6 +173,7 @@ def process(domain, args, metrics):
             quote=exact_evidence(text)
             if quote or adlinks:
                 pages.append({"url":final,"title":title[:240],"ad_links":sorted(set(adlinks)),"quote":quote})
+                page_texts[final]=text
                 evidence_count += bool(quote)
         except Exception as e:
             requests+=1; errors.append({"url":url,"reason":str(e)[:100]})
@@ -188,8 +189,9 @@ def process(domain, args, metrics):
         extracted=[]
         for page in pages:
             try:
-                result=json.loads(ollama_extract(page["quote"] or page["title"],page["url"],args.ollama_model,args.ollama_url))
-                valid=[q for q in result.get("evidence_quotes",[]) if q and q in (page["quote"] or "")]
+                source_text=page_texts.get(page["url"],page["quote"] or page["title"])
+                result=json.loads(ollama_extract(source_text,page["url"],args.ollama_model,args.ollama_url))
+                valid=[q for q in result.get("evidence_quotes",[]) if q and q in source_text]
                 extracted.append({"page_url":page["url"],"publisher_name":result.get("publisher_name",""),
                   "publisher_type":result.get("publisher_type",""),"advertising_products":result.get("advertising_products",[]),
                   "pricing":result.get("pricing",[]),"audience":result.get("audience",[]),"languages":result.get("languages",[]),
