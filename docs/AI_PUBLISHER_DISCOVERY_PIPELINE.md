@@ -107,7 +107,7 @@ The Worker already has an optional query-time embedding path (`@cf/google/embedd
 
 ## Pilot audit snapshot
 
-`artifacts/publisher-discovery-pilot-20261226/` contains the run's JSONL, CSV, SQLite file, and measured report. The input had 20 seeds: 10 matched a documented publisher batch and were excluded; 10 unseen domains were attempted. The execution environment's robots fetches failed, so those ten are partial candidates, not crawled pages or evidence-qualified prospects. No legacy batch count is recast as verified inventory.
+`artifacts/publisher-discovery-pilot-20261226/` contains the hosted run's JSONL, CSV, SQLite file, and measured report. The input had 20 seeds: 10 matched a documented publisher batch and were excluded; the other 10 were attempted. The [GitHub-hosted run](https://github.com/mozandi1364-debug/pinkqueenplus-ads/actions/runs/51885767225) fetched 10 public pages and produced 8 discovered-page records and 2 evidence-qualified prospects; 5 domains were partial/retryable and 4 complete scans had no qualifying evidence. No inventory, price, or availability was confirmed. The local runner could not retrieve robots.txt, so only the hosted workflow artifacts are used for this reported pilot. No legacy batch count is recast as verified inventory.
 
 The repository audit found 131 publisher batch documents, 1,280 numbered headings (IDs 51–1350, no repeated heading IDs), 1,499 URL mentions, and 1,155 normalized source hosts; 270 hosts repeat (344 mentions beyond the first). These counts describe documents/URLs only, not verified unique publishers. No JSONL, CSV, or SQLite discovery export was checked in before this pilot. Production D1 counts are unavailable from this checkout.
 
