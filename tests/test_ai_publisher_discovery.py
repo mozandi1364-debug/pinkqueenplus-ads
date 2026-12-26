@@ -37,6 +37,8 @@ class PipelineTests(unittest.TestCase):
             handler.redirect_request(req,None,302,"Found",{},"https://other.example/path")
     def test_resume_reads_completed_domains(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/"out.jsonl"; p.write_text(json.dumps({"domain":"example.com"})+"\n")
+            p=Path(d)/"out.jsonl"; p.write_text(json.dumps({"domain":"example.com","status":"prospect"})+"\n")
+            self.assertEqual(load_done(p),{"example.com"})
+            with p.open("a") as f: f.write(json.dumps({"domain":"retry.example","status":"blocked"})+"\n")
             self.assertEqual(load_done(p),{"example.com"})
 if __name__=="__main__": unittest.main()
