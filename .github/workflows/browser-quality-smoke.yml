@@ -75,8 +75,10 @@ jobs:
               raise SystemExit(f"Expected one H1, found {audit.h1}")
           if not all(path in audit.links for path in ("/pinkqueenplus-ads/", "/pinkqueenplus-ads/listings/")):
               raise SystemExit("Required navigation links are missing")
-          if "<script" in source.lower():
-              raise SystemExit("404 page must remain script-free")
+          if "const match = location.pathname.match" not in source or "location.replace(target)" not in source:
+              raise SystemExit("Scoped pretty-listing fallback is missing")
+          if '"/pinkqueenplus-ads/listing/"' not in source or "if (!match) return" not in source:
+              raise SystemExit("404 fallback must redirect only listing paths")
           print("404 PAGE VALIDATION: PASS")
           PY
       - name: Verify admin API error details are redacted
