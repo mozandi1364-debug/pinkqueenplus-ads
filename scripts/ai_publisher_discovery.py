@@ -196,6 +196,10 @@ def process(domain, args, metrics):
                 pages.append({"url":final,"title":title[:240],"ad_links":sorted(set(adlinks)),"quote":quote})
                 page_texts[final]=text
                 evidence_count += bool(quote)
+        except urllib.error.HTTPError as e:
+            if "attempt_counter" in locals(): requests+=attempt_counter[0]
+            if e.code not in (404,410):
+                errors.append({"url":url,"reason":str(e)[:100]})
         except Exception as e:
             if "attempt_counter" in locals(): requests+=attempt_counter[0]
             errors.append({"url":url,"reason":str(e)[:100]})
