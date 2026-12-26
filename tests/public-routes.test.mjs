@@ -33,10 +33,13 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
 
-test("branded 404 page remains script-free for static-host security", async () => {
+test("branded 404 page only redirects valid pretty listing paths", async () => {
   const fallback = await read("../404.html");
-  assert.match(fallback, /<title>Page not found \| PinkQueenPlus Ads<\/title>/);
-  assert.doesNotMatch(fallback, /<script/i);
+  assert.match(fallback, /<title>Page not found \\| PinkQueenPlus Ads<\\/title>/);
+  assert.match(fallback, /const match = location\\.pathname\\.match/);
+  assert.match(fallback, /pinkqueenplus-ads\\\\\\/listing/);
+  assert.match(fallback, /location\\.replace\\(target\\)/);
+  assert.match(fallback, /if \\(!match\\) return/);
 });
 
 test("status page is discoverable from the homepage and sitemap", async () => {
