@@ -28,8 +28,8 @@ export function inspectHtml(html, url) {
   // Inspect only server-delivered visible markup. Dynamic strings inside scripts are
   // implementation details, not content a crawler sees before JavaScript executes.
   const visibleHtml = html
-    .replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ");
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ");
   const placeholders = ["Loading approved listings", "Loading capability registry", "Checking..."]
     .filter((phrase) => visibleHtml.toLowerCase().includes(phrase.toLowerCase()));
   return {
