@@ -1,0 +1,11 @@
+# Small public pilot seeds (10 domains)
+nytimes.com
+theguardian.com
+bbc.com
+reuters.com
+nationalgeographic.com
+wired.com
+techcrunch.com
+nature.com
+scientificamerican.com
+smithsonianmag.com
