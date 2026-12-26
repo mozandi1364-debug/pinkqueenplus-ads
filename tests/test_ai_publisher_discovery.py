@@ -55,6 +55,14 @@ class PipelineTests(unittest.TestCase):
             "",
         )
         self.assertEqual(exact_evidence("There is no advertising on this page."), "")
+        self.assertEqual(
+            exact_evidence("We are not accepting sponsorship opportunities."),
+            "",
+        )
+        self.assertEqual(
+            exact_evidence("Advertising partnerships are no longer available."),
+            "",
+        )
 
     def test_evidence_omits_contact_details(self):
         text = "Advertise with us. Contact editor@example.org for details."
@@ -320,6 +328,29 @@ class PipelineTests(unittest.TestCase):
             second = queue_take(db, 1, excluded_domains=set(first))
             self.assertEqual(len(second), 1)
             self.assertNotEqual(first[0], second[0])
+            db.close()
+
+    def test_partial_with_one_record_is_still_retryable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = queue_init(str(Path(directory) / "queue.sqlite3"))
+            queue_add(db, ["partial.example"])
+            queue_take(db, 1)
+            summary = {
+                "domain": "partial.example",
+                "status": "partial",
+                "records": [],
+                "errors": [{"reason": "optional_path_forbidden"}],
+                "robots_error": None,
+                "robots_disallowed_paths": 0,
+                "metrics": {"evidence": 1},
+            }
+            queue_finish(db, "partial.example", summary, retry_base_seconds=0)
+            self.assertEqual(
+                db.execute(
+                    "SELECT status FROM discovery_queue WHERE domain='partial.example'"
+                ).fetchone()[0],
+                "retry",
+            )
             db.close()
 
     def test_queue_partitions_are_disjoint(self):

@@ -21,6 +21,17 @@ NEGATIVE_AD_RE_ALT = re.compile(
     r"\b(?:no|not)\s+(?:advertising|sponsored|sponsorship|media kit|advertisement)\b",
     re.I,
 )
+NEGATIVE_AD_RE_AVAILABILITY = re.compile(
+    r"\b(?:are|is|were|will be|has been|hasn't been)?\s*(?:not|never)\s+"
+    r"(?:accepting|offering|selling|providing|running|publishing|available)\b.{0,100}"
+    r"(?:advertising|advertisements?|sponsor(?:ship)?|media kit)",
+    re.I,
+)
+NEGATIVE_AD_RE_NO_LONGER = re.compile(
+    r"\b(?:no longer|currently unavailable for)\b.{0,100}"
+    r"(?:advertising|advertisements?|sponsor(?:ship)?|media kit)",
+    re.I,
+)
 EVIDENCE_RE = re.compile(
     r"advertis(?:e with us|ing opportunities|ing options|ing rates|ing solutions)|"
     r"media[ -]kits?|media[ -]packs?|rate cards?|sponsor(?:ship)? opportunities|"
@@ -97,7 +108,8 @@ def exact_evidence(text, terms=EVIDENCE_RE, width=220):
         start=max(0,match.start()-70); end=min(len(text),match.end()+width)
         quote=" ".join(text[start:end].split())
         quote=quote[:320]
-        if NEGATIVE_AD_RE.search(quote) or NEGATIVE_AD_RE_ALT.search(quote):
+        if (NEGATIVE_AD_RE.search(quote) or NEGATIVE_AD_RE_ALT.search(quote)
+            or NEGATIVE_AD_RE_AVAILABILITY.search(quote) or NEGATIVE_AD_RE_NO_LONGER.search(quote)):
             continue
         if len(quote)>=12 and not (EMAIL_RE.search(quote) or PHONE_RE.search(quote)):
             return quote
@@ -268,10 +280,12 @@ def fetch_with_retry(url, timeout, max_bytes, attempts=3, attempt_counter=None, 
             time.sleep(max(2**attempt,pace_seconds))
     raise last
 
-def robots_for(domain, timeout):
+def robots_for(domain, timeout, pace_seconds=0):
     url=f"https://{domain}/robots.txt"; counter=[0]
     try:
-        _,final,body=fetch_with_retry(url,timeout,128_000,attempt_counter=counter)
+        _,final,body=fetch_with_retry(
+            url,timeout,128_000,attempt_counter=counter,pace_seconds=pace_seconds
+        )
         rp=RobotFileParser(); rp.set_url(final); rp.parse(body.splitlines())
         return rp,"fetched",None,counter[0]
     except urllib.error.HTTPError as e:
@@ -287,7 +301,9 @@ def process(domain, args, metrics):
     observed_at=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
     provenance={"source":"user_supplied_seed","seed_file":str(Path(args.seeds).name),
                 "crawler":"ai_publisher_discovery.py","method":"direct_https"}
-    rp,robots_status,robots_error,robots_requests=robots_for(domain,args.timeout)
+    rp,robots_status,robots_error,robots_requests=robots_for(
+        domain,args.timeout,pace_seconds=getattr(args,"delay",0)
+    )
     requests+=robots_requests
     retries+=max(0,robots_requests-1)
     if rp is None:
@@ -526,9 +542,8 @@ def queue_take(db, limit, partition_index=0, max_attempts=5, excluded_domains=()
 def queue_finish(db, domain, result, retry_base_seconds=30, max_attempts=5):
     status=result["status"]
     robots_disallowed=result.get("robots_disallowed_paths",0)
-    has_qualified_evidence=result.get("metrics",{}).get("evidence",0)>0
     terminal_by_robots=robots_disallowed>0 and result.get("status")=="blocked"
-    state="done" if status=="complete" or has_qualified_evidence or terminal_by_robots else "retry"
+    state="done" if status=="complete" or terminal_by_robots else "retry"
     error=(result.get("robots_error") or (result.get("errors") or [{}])[0].get("reason")) if state=="retry" else None
     db.execute("BEGIN IMMEDIATE")
     attempt=db.execute("SELECT attempts FROM discovery_queue WHERE domain=?",(domain,)).fetchone()[0]

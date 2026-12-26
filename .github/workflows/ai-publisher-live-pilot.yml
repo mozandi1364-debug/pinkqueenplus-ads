@@ -7,6 +7,7 @@ on:
       - "scripts/ai_publisher_discovery.py"
       - "scripts/publisher-pilot-domains.txt"
       - "scripts/publisher-pilot-retry-domains.txt"
+      - "scripts/publisher-expanded-seed-domains.txt"
       - ".github/workflows/ai-publisher-live-pilot.yml"
   workflow_dispatch:
     inputs:
@@ -52,8 +53,10 @@ jobs:
           restore-keys: |
             publisher-discovery-${{ github.ref_name }}-${{ hashFiles(inputs.seeds_file || 'scripts/publisher-pilot-domains.txt') }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-
       - name: Run read-only, robots-compliant pilot
+        env:
+          SEEDS_FILE: ${{ inputs.seeds_file || 'scripts/publisher-pilot-domains.txt' }}
         run: |
-          python scripts/ai_publisher_discovery.py "${{ inputs.seeds_file || 'scripts/publisher-pilot-domains.txt' }}" \
+          python scripts/ai_publisher_discovery.py "$SEEDS_FILE" \
             --max-domains "${{ inputs.max_domains || 10 }}" \
             --partition-count "${{ inputs.partition_count || 1 }}" \
             --partition-index "${{ inputs.partition_index || 0 }}" \
