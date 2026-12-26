@@ -8,6 +8,7 @@ on:
       - "scripts/publisher-pilot-domains.txt"
       - "scripts/publisher-pilot-retry-domains.txt"
       - "scripts/publisher-expanded-seed-domains.txt"
+      - "scripts/publisher-200-seed-domains.txt"
       - ".github/workflows/ai-publisher-live-pilot.yml"
   workflow_dispatch:
     inputs:

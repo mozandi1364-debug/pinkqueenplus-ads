@@ -113,6 +113,8 @@ The repository audit found 131 publisher batch documents, 1,280 numbered heading
 
 The 2026-12-26 hosted run also identified five partial/retryable domains: National Geographic, Nature, Reuters, TechCrunch, and The Guardian. Their retry manifest is `scripts/publisher-pilot-retry-domains.txt`; it contains candidates only, not evidence-qualified records. A separate public-publisher manifest (`scripts/publisher-expanded-seed-domains.txt`) is an expansion queue of official publisher home domains, not a claim that advertising inventory exists. It yielded three evidence-qualified prospects in the corrected expansion run (Business Insider, Digiday, and Variety), while 10 other expanded domains remain retryable. Both manifests must pass robots, dedupe, exact evidence, and human-review gates before a record can qualify.
 
+The next staged candidate batch is `scripts/publisher-200-seed-domains.txt`, a 200-domain public-publisher seed manifest, not a 200-qualified-record claim. It contains 182 hosts outside the repository batch host corpus and 18 hosts already represented in batch documents under the current dedupe rule. The manifest must be partitioned and crawled only through the robots-compliant workflow; qualified results remain subject to exact evidence and human review.
+
 ## Vector of staged scale-up
 
 1. **Pilot:** owner-supplied seeds, manual review, <=200 seeds per run, persistent local SQLite, and record-level evidence QA.
