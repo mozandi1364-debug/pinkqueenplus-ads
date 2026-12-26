@@ -92,12 +92,12 @@ def fetch(url, timeout, max_bytes):
         if len(data)>max_bytes: raise ValueError("response_too_large")
         return res.status,res.geturl(),data.decode("utf-8","replace")
 
-def fetch_with_retry(url, timeout, max_bytes, attempts=3):
+def fetch_with_retry(url, timeout, max_bytes, attempts=3, attempt_counter=None):
     last=None
     for attempt in range(attempts):
+        if attempt_counter is not None: attempt_counter[0]+=1
         try:
-            status,final,body=fetch(url,timeout,max_bytes)
-            return status,final,body,attempt+1
+            return fetch(url,timeout,max_bytes)
         except urllib.error.HTTPError as e:
             last=e
             if e.code not in (408,425,429,500,502,503,504) or attempt==attempts-1:
@@ -126,17 +126,17 @@ def validate_record(row):
     return row
 
 def robots_for(domain, timeout):
-    url=f"https://{domain}/robots.txt"
+    url=f"https://{domain}/robots.txt"; counter=[0]
     try:
-        _,_,body,_attempts=fetch_with_retry(url,timeout,128_000)
+        _,_,body=fetch_with_retry(url,timeout,128_000,attempt_counter=counter)
         rp=RobotFileParser(); rp.set_url(url); rp.parse(body.splitlines())
-        return rp,"fetched",None
+        return rp,"fetched",None,counter[0]
     except urllib.error.HTTPError as e:
         if e.code==404:
-            rp=RobotFileParser(); rp.parse([]); return rp,"not_found",None
-        return None,"blocked",f"robots_http_{e.code}"
+            rp=RobotFileParser(); rp.parse([]); return rp,"not_found",None,counter[0]
+        return None,"blocked",f"robots_http_{e.code}",counter[0]
     except Exception as e:
-        return None,"blocked",type(e).__name__
+        return None,"blocked",type(e).__name__,counter[0]
 
 def load_done(output):
     # Retry blocked/partial domains on the next run; only terminal scans are checkpoints.
@@ -155,7 +155,7 @@ def write_jsonl(path, row):
 
 def process(domain, args, metrics):
     started=time.monotonic(); pages=[]; page_texts={}; errors=[]; evidence_count=0; requests=0
-    rp,robots_status,robots_error=robots_for(domain,args.timeout); requests+=1
+    rp,robots_status,robots_error,robots_requests=robots_for(domain,args.timeout); requests+=robots_requests
     if rp is None:
         return {"domain":domain,"status":"blocked","reason":robots_error,"robots_status":robots_status,
                 "source_urls":[],"evidence":[],"offer_status":"unverified","inventory_status":"not_confirmed",
@@ -168,7 +168,8 @@ def process(domain, args, metrics):
         request_delay=max(args.delay,crawl_delay)
         if requests>1: time.sleep(request_delay)
         try:
-            status,final,html,attempts=fetch_with_retry(url,args.timeout,args.max_bytes); requests+=attempts
+            attempt_counter=[0]
+            status,final,html=fetch_with_retry(url,args.timeout,args.max_bytes,attempt_counter=attempt_counter); requests+=attempt_counter[0]
             parser=PageParser(); parser.feed(html)
             text=" ".join(parser.text); title=" ".join(parser.title_parts)
             adlinks=[]
@@ -183,7 +184,8 @@ def process(domain, args, metrics):
                 page_texts[final]=text
                 evidence_count += bool(quote)
         except Exception as e:
-            requests+=1; errors.append({"url":url,"reason":str(e)[:100]})
+            if "attempt_counter" in locals(): requests+=attempt_counter[0]
+            errors.append({"url":url,"reason":str(e)[:100]})
     source_urls=sorted({p["url"] for p in pages}|{u for p in pages for u in p["ad_links"]})
     row={"domain":domain,"status":"prospect" if pages else ("no_signal" if not errors else "partial"),
          "robots_status":robots_status,"source_urls":source_urls,"pages":pages,"errors":errors,
