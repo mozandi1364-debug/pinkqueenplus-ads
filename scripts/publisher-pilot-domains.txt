@@ -1,4 +1,16 @@
-# Small public pilot seeds (10 domains)
+# Official advertising-source publishers from documented prospect batch 134
+powerelectronicsmagazine.net
+iaeimagazine.org
+industryeurope.com
+fpcmag.com
+barks.com
+advertising.scuttlebutt.com
+aist.org
+tackletradeworld.com
+clairemag.com
+heavyquipmag.com
+
+# General publisher pilot seeds
 nytimes.com
 theguardian.com
 bbc.com
