@@ -244,8 +244,8 @@ def main():
     p.add_argument("--ollama-url",default="http://127.0.0.1:11434")
     args=p.parse_args()
     if args.max_domains<1 or args.delay<0 or args.timeout<1: p.error("invalid limits")
-    Path(args.output).parent.mkdir(parents=True,exist_ok=True); Path(args.csv).parent.mkdir(parents=True,exist_ok=True)
-    seeds=load_seeds(args.seeds,args.max_domains)
+    Path(args.output).parent.mkdir(parents=True,exist_ok=True); Path(args.csv).parent.mkdir(parents=True,exist_ok=True); Path(args.queue_db).parent.mkdir(parents=True,exist_ok=True)
+    seeds=load_seeds(args.seeds,1_000_000)
     db=queue_init(args.queue_db); queue_add(db,seeds)
     todo=queue_take(db,args.max_domains)
     totals={"seed_count":len(seeds),"already_completed":len(seeds)-len(todo),"processed":0,"requests":0,"pages":0,"errors":0,"evidence":0,"prospects":0}
