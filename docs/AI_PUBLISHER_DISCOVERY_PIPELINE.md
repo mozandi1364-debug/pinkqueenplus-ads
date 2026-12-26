@@ -16,7 +16,7 @@ Python 3.10+:
 mkdir -p out
 python3 scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt --max-domains 10 --output out/publisher.jsonl --csv out/publisher.csv
 ```
-The output directory must already exist. Resume by rerunning the same command: domains already present in JSONL are skipped. Add new seeds to the input file to extend the run. The crawler reads HTTPS only, fetches robots.txt first, follows robots rules, stays on the same host after redirects, limits response bytes, and waits between page requests.
+Output directories are created automatically. Resume by rerunning the same command: successful terminal scans are skipped, while blocked or partial scans are retried; CSV keeps the latest result per domain. Add new seeds to the input file to extend the run. The crawler reads HTTPS only, fetches robots.txt first, follows robots rules, stays on the same host after redirects, limits response bytes, and waits between page requests.
 
 Optional local model:
 ```sh
