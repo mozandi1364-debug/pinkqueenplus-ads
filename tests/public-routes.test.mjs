@@ -37,7 +37,7 @@ test("branded 404 page only redirects valid pretty listing paths", async () => {
   const fallback = await read("../404.html");
   assert.ok(fallback.includes("<title>Page not found | PinkQueenPlus Ads</title>"));
   assert.ok(fallback.includes("const match = location.pathname.match"));
-  assert.ok(fallback.includes("/pinkqueenplus-ads/listing/"));
+  assert.ok(fallback.includes('"/listing/?slug="'));
   assert.ok(fallback.includes("location.replace(target)"));
   assert.ok(fallback.includes("if (!match) return"));
 });
