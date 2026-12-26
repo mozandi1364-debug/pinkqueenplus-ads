@@ -149,7 +149,7 @@ def write_jsonl(path, row):
     with open(path,"a",encoding="utf-8") as f: f.write(json.dumps(row,ensure_ascii=False)+"\n")
 
 def process(domain, args, metrics):
-    started=time.monotonic(); pages=[]; errors=[]; evidence_count=0; requests=0
+    started=time.monotonic(); pages=[]; page_texts={}; errors=[]; evidence_count=0; requests=0
     rp,robots_status,robots_error=robots_for(domain,args.timeout); requests+=1
     if rp is None:
         return {"domain":domain,"status":"blocked","reason":robots_error,"robots_status":robots_status,
