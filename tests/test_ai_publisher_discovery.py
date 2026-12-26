@@ -4,7 +4,7 @@ from urllib.error import HTTPError
 from unittest.mock import patch
 from urllib.error import URLError
 from pathlib import Path
-from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect, queue_init, queue_add, queue_take, queue_finish, fetch_with_retry, process
+from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect, queue_init, queue_add, queue_take, queue_finish, fetch_with_retry, process, is_official_ad_page_url
 
 class PipelineTests(unittest.TestCase):
     def test_normalize_domain(self):
@@ -29,6 +29,12 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(p.links[0][0],"/advertise")
         self.assertNotIn("window.advertising"," ".join(p.text))
         self.assertNotIn(".advertise"," ".join(p.text))
+    def test_only_media_kit_and_advertising_paths_are_official_ad_pages(self):
+        self.assertTrue(is_official_ad_page_url("https://publisher.example/advertise/"))
+        self.assertTrue(is_official_ad_page_url("https://publisher.example/mediakit/"))
+        self.assertTrue(is_official_ad_page_url("https://publisher.example/advertising-opportunities/"))
+        self.assertFalse(is_official_ad_page_url("https://publisher.example/sponsored/story-title/"))
+        self.assertFalse(is_official_ad_page_url("https://publisher.example/sponsor/client/story/"))
     def test_inventory_cannot_be_promoted_by_crawler(self):
         row={"domain":"example.com","status":"prospect","robots_status":"fetched","source_urls":[],
              "offer_status":"not_verified","inventory_status":"not_confirmed","metrics":{}}
