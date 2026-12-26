@@ -96,7 +96,8 @@ def fetch_with_retry(url, timeout, max_bytes, attempts=3):
     last=None
     for attempt in range(attempts):
         try:
-            return fetch(url,timeout,max_bytes)
+            status,final,body=fetch(url,timeout,max_bytes)
+            return status,final,body,attempt+1
         except urllib.error.HTTPError as e:
             last=e
             if e.code not in (408,425,429,500,502,503,504) or attempt==attempts-1:
@@ -127,7 +128,7 @@ def validate_record(row):
 def robots_for(domain, timeout):
     url=f"https://{domain}/robots.txt"
     try:
-        _,_,body=fetch_with_retry(url,timeout,128_000)
+        _,_,body,_attempts=fetch_with_retry(url,timeout,128_000)
         rp=RobotFileParser(); rp.set_url(url); rp.parse(body.splitlines())
         return rp,"fetched",None
     except urllib.error.HTTPError as e:
@@ -138,10 +139,14 @@ def robots_for(domain, timeout):
         return None,"blocked",type(e).__name__
 
 def load_done(output):
+    # Retry blocked/partial domains on the next run; only terminal scans are checkpoints.
     done=set()
     if Path(output).exists():
         for line in Path(output).read_text(encoding="utf-8").splitlines():
-            try: done.add(json.loads(line).get("domain"))
+            try:
+                row=json.loads(line)
+                if row.get("status") in ("prospect","no_signal"):
+                    done.add(row.get("domain"))
             except Exception: continue
     return done
 
@@ -161,7 +166,7 @@ def process(domain, args, metrics):
         if not rp.can_fetch(AGENT,url): continue
         if requests>1: time.sleep(args.delay)
         try:
-            status,final,html=fetch_with_retry(url,args.timeout,args.max_bytes); requests+=1
+            status,final,html,attempts=fetch_with_retry(url,args.timeout,args.max_bytes); requests+=attempts
             parser=PageParser(); parser.feed(html)
             text=" ".join(parser.text); title=" ".join(parser.title_parts)
             adlinks=[]
@@ -217,10 +222,12 @@ def main():
         row=validate_record(process(domain,args,totals)); write_jsonl(args.output,row); totals["processed"]+=1
         for key in ("requests","pages","errors","evidence"): totals[key]+=row["metrics"][key]
         totals["prospects"]+=row["status"]=="prospect"
-    rows=[]
+    latest={}
     for line in Path(args.output).read_text(encoding="utf-8").splitlines():
-        try: rows.append(json.loads(line))
+        try:
+            item=json.loads(line); latest[item.get("domain")]=item
         except Exception: pass
+    rows=list(latest.values())
     with open(args.csv,"w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=["domain","status","robots_status","offer_status","inventory_status","source_urls","evidence_count","request_count","error_count"])
         w.writeheader()
@@ -229,6 +236,7 @@ def main():
           "evidence_count":r.get("metrics",{}).get("evidence",0),"request_count":r.get("metrics",{}).get("requests",0),
           "error_count":r.get("metrics",{}).get("errors",0)})
     totals["unique_completed_total"]=len(load_done(args.output))
+    totals["retryable_domains_remaining"]=len({r.get("domain") for r in rows if r.get("status") in ("blocked","partial")})
     totals["requests_per_second"]=round(totals["requests"]/max(0.001,sum(r.get("metrics",{}).get("elapsed_seconds",0) for r in rows)),3)
     print(json.dumps(totals,indent=2))
 if __name__=="__main__": main()
