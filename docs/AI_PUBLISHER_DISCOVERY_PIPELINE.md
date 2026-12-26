@@ -13,6 +13,7 @@ No outreach, accounts, personal contact details, listing creation, production Wo
 ## Run
 Python 3.10+:
 ```sh
+mkdir -p out
 python3 scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt --max-domains 10 --output out/publisher.jsonl --csv out/publisher.csv
 ```
 The output directory must already exist. Resume by rerunning the same command: domains already present in JSONL are skipped. Add new seeds to the input file to extend the run. The crawler reads HTTPS only, fetches robots.txt first, follows robots rules, stays on the same host after redirects, limits response bytes, and waits between page requests.
@@ -27,7 +28,7 @@ The model output is accepted only as extracted metadata; evidence quotes are che
 
 ## Tests
 ```sh
-python3 -m unittest tests/test_ai_publisher_discovery.py -v
+python3 -m unittest discover -s tests -p "test_ai_publisher_discovery.py" -v
 ```
 
 ## Metrics
