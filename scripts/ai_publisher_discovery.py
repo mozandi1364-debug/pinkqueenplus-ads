@@ -165,7 +165,9 @@ def process(domain, args, metrics):
         url=f"https://{domain}{path}"
         if not rp.can_fetch(AGENT,url): continue
         crawl_delay=rp.crawl_delay(AGENT) or 0
-        request_delay=max(args.delay,crawl_delay)
+        request_rate=rp.request_rate(AGENT)
+        rate_delay=(request_rate.seconds/request_rate.requests) if request_rate and request_rate.requests else 0
+        request_delay=max(args.delay,crawl_delay,rate_delay)
         if requests>1: time.sleep(request_delay)
         try:
             attempt_counter=[0]
@@ -189,7 +191,7 @@ def process(domain, args, metrics):
     source_urls=sorted({p["url"] for p in pages}|{u for p in pages for u in p["ad_links"]})
     row={"domain":domain,"status":"prospect" if pages else ("no_signal" if not errors else "partial"),
          "robots_status":robots_status,"source_urls":source_urls,"pages":pages,"errors":errors,
-         "offer_status":"official_ad_signal_needs_human_verification" if pages else "not_verified",
+         "offer_status":("official_ad_page_link_found_needs_human_verification" if any(p["ad_links"] for p in pages) else "ad_related_text_signal_needs_human_verification") if pages else "not_verified",
          "inventory_status":"not_confirmed","pricing":[],"audience":[],"languages":[],
          "observed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
          "metrics":{"requests":requests,"pages":len(pages),"errors":len(errors),"evidence":evidence_count,
@@ -250,12 +252,13 @@ def main():
     seeds=load_seeds(args.seeds,1_000_000)
     db=queue_init(args.queue_db); queue_add(db,seeds)
     todo=queue_take(db,args.max_domains)
-    totals={"seed_count":len(seeds),"already_completed":len(seeds)-len(todo),"processed":0,"requests":0,"pages":0,"errors":0,"evidence":0,"prospects":0}
+    totals={"seed_count":len(seeds),"already_completed":len(seeds)-len(todo),"processed":0,"requests":0,"pages":0,"errors":0,"evidence":0,"prospects":0,"elapsed_seconds":0.0}
     for domain in todo:
         row=validate_record(process(domain,args,totals)); write_jsonl(args.output,row)
         queue_finish(db,domain,row["status"],row.get("reason"))
         totals["processed"]+=1
         for key in ("requests","pages","errors","evidence"): totals[key]+=row["metrics"][key]
+        totals["elapsed_seconds"]+=row["metrics"]["elapsed_seconds"]
         totals["prospects"]+=row["status"]=="prospect"
     latest={}
     for line in Path(args.output).read_text(encoding="utf-8").splitlines():
@@ -274,6 +277,6 @@ def main():
     totals["retryable_domains_remaining"]=db.execute("SELECT COUNT(*) FROM discovery_queue WHERE status='retry'").fetchone()[0]
     totals["queued_remaining"]=db.execute("SELECT COUNT(*) FROM discovery_queue WHERE status='pending'").fetchone()[0]
     db.close()
-    totals["requests_per_second"]=round(totals["requests"]/max(0.001,sum(r.get("metrics",{}).get("elapsed_seconds",0) for r in rows)),3)
+    totals["requests_per_second"]=round(totals["requests"]/max(0.001,totals["elapsed_seconds"]),3)
     print(json.dumps(totals,indent=2))
 if __name__=="__main__": main()
