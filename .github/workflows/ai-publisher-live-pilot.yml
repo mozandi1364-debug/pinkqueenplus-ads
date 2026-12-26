@@ -48,9 +48,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: out/publisher-pilot.sqlite3
-          key: publisher-discovery-${{ github.ref_name }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: publisher-discovery-${{ github.ref_name }}-${{ hashFiles(inputs.seeds_file || 'scripts/publisher-pilot-domains.txt') }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            publisher-discovery-${{ github.ref_name }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-
+            publisher-discovery-${{ github.ref_name }}-${{ hashFiles(inputs.seeds_file || 'scripts/publisher-pilot-domains.txt') }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-
       - name: Run read-only, robots-compliant pilot
         run: |
           python scripts/ai_publisher_discovery.py "${{ inputs.seeds_file || 'scripts/publisher-pilot-domains.txt' }}" \
@@ -66,7 +66,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: out/publisher-pilot.sqlite3
-          key: publisher-discovery-${{ github.ref_name }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: publisher-discovery-${{ github.ref_name }}-${{ hashFiles(inputs.seeds_file || 'scripts/publisher-pilot-domains.txt') }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload pilot evidence and metrics
         if: always()
         uses: actions/upload-artifact@v4
