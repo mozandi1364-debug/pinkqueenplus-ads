@@ -1,6 +1,8 @@
 import json, tempfile, unittest
+from unittest.mock import patch
+from urllib.error import URLError
 from pathlib import Path
-from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect, queue_init, queue_add, queue_take, queue_finish
+from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect, queue_init, queue_add, queue_take, queue_finish, fetch_with_retry
 
 class PipelineTests(unittest.TestCase):
     def test_normalize_domain(self):
@@ -41,6 +43,12 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(load_done(p),{"example.com"})
             with p.open("a") as f: f.write(json.dumps({"domain":"retry.example","status":"blocked"})+"\n")
             self.assertEqual(load_done(p),{"example.com"})
+    def test_retry_metrics_count_each_http_attempt(self):
+        counter=[0]
+        with patch("scripts.ai_publisher_discovery.fetch",side_effect=[URLError("temporary"),(200,"https://example.com/","ok")]), patch("scripts.ai_publisher_discovery.time.sleep"):
+            result=fetch_with_retry("https://example.com/",2,1024,attempt_counter=counter)
+        self.assertEqual(result,(200,"https://example.com/","ok"))
+        self.assertEqual(counter,[2])
     def test_sqlite_queue_persists_and_retries_blocked_domains(self):
         with tempfile.TemporaryDirectory() as d:
             db=queue_init(str(Path(d)/"queue.sqlite3"))
