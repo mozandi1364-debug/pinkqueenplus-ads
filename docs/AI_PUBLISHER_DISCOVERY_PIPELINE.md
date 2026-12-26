@@ -14,9 +14,9 @@ No outreach, accounts, personal contact details, listing creation, production Wo
 Python 3.10+:
 ```sh
 mkdir -p out
-python3 scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt --max-domains 10 --output out/publisher.jsonl --csv out/publisher.csv
+python3 scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt --max-domains 10 --output out/publisher.jsonl --csv out/publisher.csv --queue-db out/queue.sqlite3
 ```
-Output directories are created automatically. Resume by rerunning the same command: successful terminal scans are skipped, while blocked or partial scans are retried; CSV keeps the latest result per domain. Add new seeds to the input file to extend the run. The crawler reads HTTPS only, fetches robots.txt first, follows robots rules, stays on the same host after redirects, limits response bytes, and waits between page requests.
+A local SQLite queue persists pending, processing, done, and retry states. Interrupted processing jobs return to pending on restart. Resume by rerunning the same command: successful terminal scans are skipped, while blocked or partial scans are retried; CSV keeps the latest result per domain. New seed rows are ingested into the queue; `--max-domains` limits work per invocation, not the total seed file. Add new seeds to the input file to extend the run. The crawler reads HTTPS only, fetches robots.txt first, follows robots rules, stays on the same host after redirects, limits response bytes, and waits between page requests and honors a larger robots.txt crawl-delay when present.
 
 Optional local model:
 ```sh
