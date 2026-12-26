@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Resumable, read-only publisher ad-product research. Python stdlib baseline; optional local Ollama."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, re, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, csv, hashlib, json, re, sqlite3, sys, time, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.robotparser import RobotFileParser
@@ -164,7 +164,9 @@ def process(domain, args, metrics):
     for path in PATHS:
         url=f"https://{domain}{path}"
         if not rp.can_fetch(AGENT,url): continue
-        if requests>1: time.sleep(args.delay)
+        crawl_delay=rp.crawl_delay(AGENT) or 0
+        request_delay=max(args.delay,crawl_delay)
+        if requests>1: time.sleep(request_delay)
         try:
             status,final,html,attempts=fetch_with_retry(url,args.timeout,args.max_bytes); requests+=attempts
             parser=PageParser(); parser.feed(html)
@@ -205,21 +207,52 @@ def process(domain, args, metrics):
         row["local_ai_extraction"]=extracted
     return row
 
+def queue_init(path):
+    db=sqlite3.connect(path)
+    db.execute("""CREATE TABLE IF NOT EXISTS discovery_queue (
+      domain TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending',
+      attempts INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      last_error TEXT
+    )""")
+    db.execute("UPDATE discovery_queue SET status='pending' WHERE status='processing'")
+    db.commit()
+    return db
+
+def queue_add(db, domains):
+    db.executemany("INSERT OR IGNORE INTO discovery_queue(domain,status) VALUES (?, 'pending')",[(d,) for d in domains])
+    db.commit()
+
+def queue_take(db, limit):
+    rows=db.execute("SELECT domain FROM discovery_queue WHERE status IN ('pending','retry') ORDER BY updated_at,domain LIMIT ?",(limit,)).fetchall()
+    for (domain,) in rows:
+        db.execute("UPDATE discovery_queue SET status='processing',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE domain=?",(domain,))
+    db.commit()
+    return [r[0] for r in rows]
+
+def queue_finish(db, domain, status, error=None):
+    state="done" if status in ("prospect","no_signal") else "retry"
+    db.execute("UPDATE discovery_queue SET status=?,last_error=?,updated_at=CURRENT_TIMESTAMP WHERE domain=?",(state,error,domain))
+    db.commit()
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("seeds"); p.add_argument("--output",default="publisher-discovery.jsonl")
-    p.add_argument("--csv",default="publisher-discovery.csv"); p.add_argument("--max-domains",type=int,default=10)
+    p.add_argument("--csv",default="publisher-discovery.csv"); p.add_argument("--queue-db",default="publisher-discovery.sqlite3")
+    p.add_argument("--max-domains",type=int,default=10)
     p.add_argument("--delay",type=float,default=1.5); p.add_argument("--timeout",type=int,default=12)
     p.add_argument("--max-bytes",type=int,default=750000); p.add_argument("--ollama-model",default="")
     p.add_argument("--ollama-url",default="http://127.0.0.1:11434")
     args=p.parse_args()
     if args.max_domains<1 or args.delay<0 or args.timeout<1: p.error("invalid limits")
     Path(args.output).parent.mkdir(parents=True,exist_ok=True); Path(args.csv).parent.mkdir(parents=True,exist_ok=True)
-    seeds=load_seeds(args.seeds,args.max_domains); done=load_done(args.output)
-    todo=[d for d in seeds if d not in done]
+    seeds=load_seeds(args.seeds,args.max_domains)
+    db=queue_init(args.queue_db); queue_add(db,seeds)
+    todo=queue_take(db,args.max_domains)
     totals={"seed_count":len(seeds),"already_completed":len(seeds)-len(todo),"processed":0,"requests":0,"pages":0,"errors":0,"evidence":0,"prospects":0}
     for domain in todo:
-        row=validate_record(process(domain,args,totals)); write_jsonl(args.output,row); totals["processed"]+=1
+        row=validate_record(process(domain,args,totals)); write_jsonl(args.output,row)
+        queue_finish(db,domain,row["status"],row.get("reason"))
+        totals["processed"]+=1
         for key in ("requests","pages","errors","evidence"): totals[key]+=row["metrics"][key]
         totals["prospects"]+=row["status"]=="prospect"
     latest={}
@@ -235,8 +268,10 @@ def main():
           "offer_status":r.get("offer_status"),"inventory_status":r.get("inventory_status"),"source_urls":";".join(r.get("source_urls",[])),
           "evidence_count":r.get("metrics",{}).get("evidence",0),"request_count":r.get("metrics",{}).get("requests",0),
           "error_count":r.get("metrics",{}).get("errors",0)})
-    totals["unique_completed_total"]=len(load_done(args.output))
-    totals["retryable_domains_remaining"]=len({r.get("domain") for r in rows if r.get("status") in ("blocked","partial")})
+    totals["unique_completed_total"]=db.execute("SELECT COUNT(*) FROM discovery_queue WHERE status='done'").fetchone()[0]
+    totals["retryable_domains_remaining"]=db.execute("SELECT COUNT(*) FROM discovery_queue WHERE status='retry'").fetchone()[0]
+    totals["queued_remaining"]=db.execute("SELECT COUNT(*) FROM discovery_queue WHERE status='pending'").fetchone()[0]
+    db.close()
     totals["requests_per_second"]=round(totals["requests"]/max(0.001,sum(r.get("metrics",{}).get("elapsed_seconds",0) for r in rows)),3)
     print(json.dumps(totals,indent=2))
 if __name__=="__main__": main()
