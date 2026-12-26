@@ -32,7 +32,7 @@ python3 -m unittest discover -s tests -p "test_ai_publisher_discovery.py" -v
 ```
 
 ## Metrics
-Each JSONL record includes request/page/error/evidence counts and elapsed time. The CLI prints processed, skipped, prospect, request, evidence, error, and throughput totals. Throughput is an observed pilot metric, not a scale guarantee. A million-domain claim requires a large representative run with measured domain discovery coverage, success rates, cost/compute, bandwidth, queue durability, and legal/robots policy.
+Each JSONL record includes actual HTTP attempt/page/error/evidence counts and elapsed time. The CLI prints processed, skipped, prospect, request, evidence, error, and throughput totals. Throughput is an observed pilot metric, not a scale guarantee. A million-domain claim requires a large representative run with measured domain discovery coverage, success rates, cost/compute, bandwidth, queue durability, and legal/robots policy.
 
 ## Operational limitations
 The previous GitHub Actions live probe recorded 10/10 robots fetches as network errors; it did not crawl publisher pages and produced zero automated signals. GitHub-hosted CI therefore remains a test runner, not the live-crawl operator, until a fresh run proves egress. Run the pilot on a user-controlled machine with outbound HTTPS and adequate resources. For sustained scale, use a durable queue/database, isolated workers, per-host distributed rate limits, monitoring, storage/retention policy, and a compliant source of publisher-domain seeds. Local Ollama requires CPU/GPU/RAM and model storage; no paid hosted AI is required, but compute and bandwidth are not free.
