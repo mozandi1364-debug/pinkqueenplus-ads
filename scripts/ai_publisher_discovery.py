@@ -14,16 +14,25 @@ AD_RE = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partner with us|adve
 class PageParser(HTMLParser):
     def __init__(self):
         super().__init__(); self.title_parts=[]; self.in_title=False; self.text=[]; self.links=[]
-        self._link=None
+        self._link=None; self._ignored=[]
     def handle_starttag(self, tag, attrs):
+        if self._ignored:
+            if tag in ("script","style","noscript","svg"): self._ignored.append(tag)
+            return
+        if tag in ("script","style","noscript","svg"):
+            self._ignored.append(tag); return
         a=dict(attrs)
         if tag=="title": self.in_title=True
         if tag=="a" and a.get("href"): self._link=[a["href"], []]
     def handle_endtag(self, tag):
+        if self._ignored:
+            if tag==self._ignored[-1]: self._ignored.pop()
+            return
         if tag=="title": self.in_title=False
         if tag=="a" and self._link:
             self.links.append((self._link[0], " ".join(self._link[1]).strip())); self._link=None
     def handle_data(self, data):
+        if self._ignored: return
         s=" ".join(data.split())
         if not s: return
         if self.in_title: self.title_parts.append(s)
@@ -136,7 +145,7 @@ def robots_for(domain, timeout):
             rp=RobotFileParser(); rp.parse([]); return rp,"not_found",None,counter[0]
         return None,"blocked",f"robots_http_{e.code}",counter[0]
     except Exception as e:
-        return None,"blocked",type(e).__name__,counter[0]
+        return None,"blocked",str(e)[:140],counter[0]
 
 def load_done(output):
     # Retry blocked/partial domains on the next run; only terminal scans are checkpoints.
