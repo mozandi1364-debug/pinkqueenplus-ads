@@ -5,7 +5,7 @@ The baseline uses Python's standard library only: no paid API, browser binary, o
 
 This is a research pipeline, not marketplace inventory:
 - `prospect`: an official same-host advertising signal and/or evidence excerpt was found; human verification remains mandatory.
-- `offer_status`: `official_ad_page_link_found_needs_human_verification`, `ad_related_text_signal_needs_human_verification`, or `not_verified`.
+- `offer_status`: `official_ad_page_found_needs_human_verification`, `ad_related_text_signal_needs_human_verification`, or `not_verified`. `official_ad_page_urls` excludes individual sponsored-story examples.
 - `inventory_status`: always `not_confirmed`. No crawler can infer current available slots or publisher consent.
 
 No outreach, accounts, personal contact details, listing creation, production Worker/D1, or authentication changes.
