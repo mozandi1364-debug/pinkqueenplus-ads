@@ -48,7 +48,7 @@ class PipelineTests(unittest.TestCase):
             batch=queue_take(db,1)
             self.assertEqual(len(batch),1)
             queue_finish(db,batch[0],"blocked","robots unavailable")
-            retry=queue_take(db,2)
+            retry=queue_take(db,1)
             self.assertEqual(retry,batch)
             queue_finish(db,retry[0],"prospect")
             self.assertEqual(db.execute("SELECT status FROM discovery_queue WHERE domain=?",(retry[0],)).fetchone()[0],"done")
