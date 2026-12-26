@@ -1,0 +1,27 @@
+name: AI publisher discovery pipeline tests
+on:
+  pull_request:
+    paths:
+      - "scripts/ai_publisher_discovery.py"
+      - "tests/test_ai_publisher_discovery.py"
+      - "docs/AI_PUBLISHER_DISCOVERY_PIPELINE.md"
+      - ".github/workflows/ai-publisher-discovery-pipeline.yml"
+  push:
+    branches:
+      - ai-publisher-discovery-pipeline-v1
+    paths:
+      - "scripts/ai_publisher_discovery.py"
+      - "tests/test_ai_publisher_discovery.py"
+      - ".github/workflows/ai-publisher-discovery-pipeline.yml"
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline pipeline tests
+        run: python -m unittest tests/test_ai_publisher_discovery.py -v
