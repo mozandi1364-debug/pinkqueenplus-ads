@@ -5,6 +5,7 @@ import argparse, csv, hashlib, json, re, sys, time, urllib.error, urllib.parse, 
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.robotparser import RobotFileParser
+from urllib.request import HTTPRedirectHandler
 
 AGENT = "PinkQueenPlusResearchBot"
 PATHS = ("/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/sponsor", "/partnerships", "/about")
@@ -72,9 +73,17 @@ def ollama_extract(text, url, model, endpoint):
     req=urllib.request.Request(endpoint.rstrip("/")+"/api/chat",data=body,headers={"Content-Type":"application/json"})
     with urllib.request.urlopen(req,timeout=180) as res: return json.loads(res.read())["message"]["content"]
 
+class SameHostRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old=urllib.parse.urlsplit(req.full_url); new=urllib.parse.urlsplit(newurl)
+        if new.scheme!="https" or new.hostname!=old.hostname:
+            raise ValueError("cross_origin_redirect_blocked")
+        return super().redirect_request(req,fp,code,msg,headers,newurl)
+
 def fetch(url, timeout, max_bytes):
     req=urllib.request.Request(url,headers={"User-Agent":AGENT+"/0.1 (+https://mozandi1364-debug.github.io/pinkqueenplus-ads/)","Accept":"text/html,text/plain;q=0.8"})
-    with urllib.request.urlopen(req,timeout=timeout) as res:
+    opener=urllib.request.build_opener(SameHostRedirect())
+    with opener.open(req,timeout=timeout) as res:
         final=urllib.parse.urlsplit(res.geturl()); original=urllib.parse.urlsplit(url)
         if final.scheme!="https" or final.hostname!=original.hostname: raise ValueError("cross_origin_redirect")
         ctype=res.headers.get("Content-Type","").lower()
