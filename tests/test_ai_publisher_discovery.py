@@ -22,9 +22,11 @@ class PipelineTests(unittest.TestCase):
     def test_no_evidence_when_no_ad_terms(self):
         self.assertEqual(exact_evidence("A simple publisher home page."),"")
     def test_html_parser_captures_title_text_and_links(self):
-        p=PageParser(); p.feed("<title>Example Journal</title><a href='/advertise'>Advertise with us</a>")
+        p=PageParser(); p.feed("<title>Example Journal</title><script>window.advertising = true;</script><style>.advertise { color:red }</style><a href='/advertise'>Advertise with us</a>")
         self.assertIn("Example Journal"," ".join(p.title_parts))
         self.assertEqual(p.links[0][0],"/advertise")
+        self.assertNotIn("window.advertising"," ".join(p.text))
+        self.assertNotIn(".advertise"," ".join(p.text))
     def test_inventory_cannot_be_promoted_by_crawler(self):
         row={"domain":"example.com","status":"prospect","robots_status":"fetched","source_urls":[],
              "offer_status":"not_verified","inventory_status":"not_confirmed","metrics":{}}
