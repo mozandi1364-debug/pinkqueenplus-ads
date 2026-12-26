@@ -10,6 +10,11 @@ from urllib.request import HTTPRedirectHandler
 AGENT = "PinkQueenPlusResearchBot"
 PATHS = ("/", "/advertise", "/advertise-with-us", "/advertise-mediakit", "/advertising", "/media-kit", "/media-pack", "/mediadaten", "/sponsor", "/about")
 AD_RE = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partner with us|advertising opportunities", re.I)
+AD_PAGE_RE = re.compile(r"(?:^|/)(?:advertis(?:e|ing)(?:[-_][a-z]+)*|media[-_]?kit|mediakit|media[-_]?pack|mediadaten|sponsorships?)(?:/|$)", re.I)
+
+def is_official_ad_page_url(url):
+    path=urllib.parse.urlsplit(url).path or "/"
+    return bool(AD_PAGE_RE.search(path) or path.rstrip("/").lower() in ("/sponsor","/sponsors"))
 
 class PageParser(HTMLParser):
     def __init__(self):
@@ -204,9 +209,10 @@ def process(domain, args, metrics):
             if "attempt_counter" in locals(): requests+=attempt_counter[0]
             errors.append({"url":url,"reason":str(e)[:100]})
     source_urls=sorted({p["url"] for p in pages}|{u for p in pages for u in p["ad_links"]})
+    official_ad_page_urls=sorted({u for p in pages for u in ([p["url"]]+p["ad_links"]) if is_official_ad_page_url(u)})
     row={"domain":domain,"status":"prospect" if pages else ("no_signal" if not errors else "partial"),
-         "robots_status":robots_status,"source_urls":source_urls,"pages":pages,"errors":errors,
-         "offer_status":("official_ad_page_link_found_needs_human_verification" if any(p["ad_links"] for p in pages) else "ad_related_text_signal_needs_human_verification") if pages else "not_verified",
+         "robots_status":robots_status,"source_urls":source_urls,"official_ad_page_urls":official_ad_page_urls,"pages":pages,"errors":errors,
+         "offer_status":("official_ad_page_found_needs_human_verification" if official_ad_page_urls else "ad_related_text_signal_needs_human_verification") if pages else "not_verified",
          "inventory_status":"not_confirmed","pricing":[],"audience":[],"languages":[],
          "observed_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
          "metrics":{"requests":requests,"pages":len(pages),"errors":len(errors),"evidence":evidence_count,
@@ -282,10 +288,10 @@ def main():
         except Exception: pass
     rows=list(latest.values())
     with open(args.csv,"w",newline="",encoding="utf-8") as f:
-        w=csv.DictWriter(f,fieldnames=["domain","status","robots_status","offer_status","inventory_status","source_urls","evidence_count","request_count","error_count"])
+        w=csv.DictWriter(f,fieldnames=["domain","status","robots_status","offer_status","inventory_status","official_ad_page_count","source_urls","evidence_count","request_count","error_count"])
         w.writeheader()
         for r in rows: w.writerow({"domain":r.get("domain"),"status":r.get("status"),"robots_status":r.get("robots_status"),
-          "offer_status":r.get("offer_status"),"inventory_status":r.get("inventory_status"),"source_urls":";".join(r.get("source_urls",[])),
+          "offer_status":r.get("offer_status"),"inventory_status":r.get("inventory_status"),"official_ad_page_count":len(r.get("official_ad_page_urls",[])),"source_urls":";".join(r.get("source_urls",[])),
           "evidence_count":r.get("metrics",{}).get("evidence",0),"request_count":r.get("metrics",{}).get("requests",0),
           "error_count":r.get("metrics",{}).get("errors",0)})
     totals["unique_completed_total"]=db.execute("SELECT COUNT(*) FROM discovery_queue WHERE status='done'").fetchone()[0]
