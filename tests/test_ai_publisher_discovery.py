@@ -39,6 +39,12 @@ class PipelineTests(unittest.TestCase):
         req=urllib.request.Request("https://example.com/start")
         with self.assertRaises(ValueError):
             handler.redirect_request(req,None,302,"Found",{},"https://other.example/path")
+    def test_root_to_www_canonical_redirect_is_allowed(self):
+        import urllib.request
+        handler=SameHostRedirect()
+        req=urllib.request.Request("https://example.com/robots.txt")
+        redirected=handler.redirect_request(req,None,301,"Moved",{},"https://www.example.com/robots.txt")
+        self.assertEqual(redirected.full_url,"https://www.example.com/robots.txt")
     def test_resume_reads_completed_domains(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"out.jsonl"; p.write_text(json.dumps({"domain":"example.com","status":"prospect"})+"\n")
