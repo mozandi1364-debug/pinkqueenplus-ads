@@ -8,7 +8,7 @@ from urllib.robotparser import RobotFileParser
 from urllib.request import HTTPRedirectHandler
 
 AGENT = "PinkQueenPlusResearchBot"
-PATHS = ("/", "/advertise", "/advertise-with-us", "/advertise-mediakit", "/advertising", "/advertising-opportunities", "/media-kit", "/mediakit", "/media-pack", "/mediadaten", "/sponsor", "/partnerships", "/about")
+PATHS = ("/", "/advertise", "/advertise-with-us", "/advertise-mediakit", "/advertising", "/media-kit", "/media-pack", "/mediadaten", "/sponsor", "/about")
 AD_RE = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partner with us|advertising opportunities", re.I)
 
 class PageParser(HTMLParser):
