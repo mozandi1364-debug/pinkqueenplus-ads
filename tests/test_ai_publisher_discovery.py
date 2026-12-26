@@ -1,6 +1,6 @@
 import json, tempfile, unittest
 from pathlib import Path
-from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser
+from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect
 
 class PipelineTests(unittest.TestCase):
     def test_normalize_domain(self):
@@ -23,6 +23,18 @@ class PipelineTests(unittest.TestCase):
         p=PageParser(); p.feed("<title>Example Journal</title><a href='/advertise'>Advertise with us</a>")
         self.assertIn("Example Journal"," ".join(p.title_parts))
         self.assertEqual(p.links[0][0],"/advertise")
+    def test_inventory_cannot_be_promoted_by_crawler(self):
+        row={"domain":"example.com","status":"prospect","robots_status":"fetched","source_urls":[],
+             "offer_status":"not_verified","inventory_status":"not_confirmed","metrics":{}}
+        self.assertIs(validate_record(row),row)
+        row["inventory_status"]="confirmed"
+        with self.assertRaises(ValueError): validate_record(row)
+    def test_cross_host_redirect_is_rejected(self):
+        import urllib.request
+        handler=SameHostRedirect()
+        req=urllib.request.Request("https://example.com/start")
+        with self.assertRaises(ValueError):
+            handler.redirect_request(req,None,302,"Found",{},"https://other.example/path")
     def test_resume_reads_completed_domains(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"out.jsonl"; p.write_text(json.dumps({"domain":"example.com"})+"\n")
