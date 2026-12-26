@@ -33,6 +33,7 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(is_official_ad_page_url("https://publisher.example/advertise/"))
         self.assertTrue(is_official_ad_page_url("https://publisher.example/mediakit/"))
         self.assertTrue(is_official_ad_page_url("https://publisher.example/advertising-opportunities/"))
+        self.assertTrue(is_official_ad_page_url("https://advertising.publisher.example/"))
         self.assertFalse(is_official_ad_page_url("https://publisher.example/sponsored/story-title/"))
         self.assertFalse(is_official_ad_page_url("https://publisher.example/sponsor/client/story/"))
     def test_inventory_cannot_be_promoted_by_crawler(self):
