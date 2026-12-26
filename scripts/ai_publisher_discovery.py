@@ -223,7 +223,7 @@ def queue_add(db, domains):
     db.commit()
 
 def queue_take(db, limit):
-    rows=db.execute("SELECT domain FROM discovery_queue WHERE status IN ('pending','retry') ORDER BY updated_at,domain LIMIT ?",(limit,)).fetchall()
+    rows=db.execute("SELECT domain FROM discovery_queue WHERE status IN ('pending','retry') ORDER BY CASE status WHEN 'retry' THEN 0 ELSE 1 END,updated_at,domain LIMIT ?",(limit,)).fetchall()
     for (domain,) in rows:
         db.execute("UPDATE discovery_queue SET status='processing',attempts=attempts+1,updated_at=CURRENT_TIMESTAMP WHERE domain=?",(domain,))
     db.commit()
