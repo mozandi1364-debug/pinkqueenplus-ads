@@ -1,8 +1,10 @@
 import json, tempfile, unittest
+from types import SimpleNamespace
+from urllib.error import HTTPError
 from unittest.mock import patch
 from urllib.error import URLError
 from pathlib import Path
-from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect, queue_init, queue_add, queue_take, queue_finish, fetch_with_retry
+from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect, queue_init, queue_add, queue_take, queue_finish, fetch_with_retry, process
 
 class PipelineTests(unittest.TestCase):
     def test_normalize_domain(self):
@@ -57,6 +59,19 @@ class PipelineTests(unittest.TestCase):
             result=fetch_with_retry("https://example.com/",2,1024,attempt_counter=counter)
         self.assertEqual(result,(200,"https://example.com/","ok"))
         self.assertEqual(counter,[2])
+    def test_optional_path_404s_do_not_make_domain_retryable(self):
+        class Robots:
+            def can_fetch(self,agent,url): return True
+            def crawl_delay(self,agent): return None
+            def request_rate(self,agent): return None
+        args=SimpleNamespace(timeout=1,delay=0,max_bytes=1024,ollama_model="",ollama_url="")
+        def fake_fetch(url,timeout,max_bytes):
+            if url=="https://example.com/": return (200,url,"<title>Example</title><p>General news</p>")
+            raise HTTPError(url,404,"Not Found",{},None)
+        with patch("scripts.ai_publisher_discovery.robots_for",return_value=(Robots(),"fetched",None,1)), patch("scripts.ai_publisher_discovery.fetch",side_effect=fake_fetch):
+            row=process("example.com",args,{})
+        self.assertEqual(row["status"],"no_signal")
+        self.assertEqual(row["metrics"]["errors"],0)
     def test_sqlite_queue_persists_and_retries_blocked_domains(self):
         with tempfile.TemporaryDirectory() as d:
             db=queue_init(str(Path(d)/"queue.sqlite3"))
