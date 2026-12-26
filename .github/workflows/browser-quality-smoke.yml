@@ -77,7 +77,7 @@ jobs:
               raise SystemExit("Required navigation links are missing")
           if "const match = location.pathname.match" not in source or "location.replace(target)" not in source:
               raise SystemExit("Scoped pretty-listing fallback is missing")
-          if '"/pinkqueenplus-ads/listing/"' not in source or "if (!match) return" not in source:
+          if '"/listing/?slug="' not in source or "if (!match) return" not in source:
               raise SystemExit("404 fallback must redirect only listing paths")
           print("404 PAGE VALIDATION: PASS")
           PY
