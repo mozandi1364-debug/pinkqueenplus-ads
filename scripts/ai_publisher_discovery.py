@@ -11,6 +11,16 @@ AGENT = "PinkQueenPlusResearchBot"
 PATHS = ("/", "/advertise", "/advertise-with-us", "/advertise-mediakit", "/advertising", "/media-kit", "/media-pack", "/mediadaten", "/sponsor", "/about")
 AD_RE = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partner with us|advertising opportunities", re.I)
 AD_PAGE_RE = re.compile(r"(?:^|/)(?:advertis(?:e|ing)(?:[-_][a-z]+)*|media[-_]?kit|mediakit|media[-_]?pack|mediadaten|sponsorships?)(?:/|$)", re.I)
+NEGATIVE_AD_RE = re.compile(
+    r"\b(?:do not|does not|don't|doesn't|isn't|cannot|can't|no longer)\s+"
+    r"(?:offer|accept|sell|provide|run|publish)\b.{0,100}"
+    r"(?:advertising|advertisements?|media kit|sponsor(?:ship)?|advertise)",
+    re.I,
+)
+NEGATIVE_AD_RE_ALT = re.compile(
+    r"\b(?:no|not)\s+(?:advertising|sponsored|sponsorship|media kit|advertisement)\b",
+    re.I,
+)
 EVIDENCE_RE = re.compile(
     r"advertis(?:e with us|ing opportunities|ing options|ing rates|ing solutions)|"
     r"media[ -]kits?|media[ -]packs?|rate cards?|sponsor(?:ship)? opportunities|"
@@ -87,6 +97,8 @@ def exact_evidence(text, terms=EVIDENCE_RE, width=220):
         start=max(0,match.start()-70); end=min(len(text),match.end()+width)
         quote=" ".join(text[start:end].split())
         quote=quote[:320]
+        if NEGATIVE_AD_RE.search(quote) or NEGATIVE_AD_RE_ALT.search(quote):
+            continue
         if len(quote)>=12 and not (EMAIL_RE.search(quote) or PHONE_RE.search(quote)):
             return quote
     return ""
@@ -222,7 +234,7 @@ def fetch(url, timeout, max_bytes):
         if len(data)>max_bytes: raise ValueError("response_too_large")
         return res.status,res.geturl(),data.decode("utf-8","replace")
 
-def fetch_with_retry(url, timeout, max_bytes, attempts=3, attempt_counter=None):
+def fetch_with_retry(url, timeout, max_bytes, attempts=3, attempt_counter=None, pace_seconds=0):
     last=None
     for attempt in range(attempts):
         if attempt_counter is not None: attempt_counter[0]+=1
@@ -248,12 +260,12 @@ def fetch_with_retry(url, timeout, max_bytes, attempts=3, attempt_counter=None):
                         pass
             if server_retry_after and wait>300:
                 raise
-            time.sleep(wait)
+            time.sleep(max(wait,pace_seconds))
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             last=e
             if attempt==attempts-1:
                 raise
-            time.sleep(2**attempt)
+            time.sleep(max(2**attempt,pace_seconds))
     raise last
 
 def robots_for(domain, timeout):
@@ -294,7 +306,9 @@ def process(domain, args, metrics):
         if requests>robots_requests: time.sleep(request_delay)
         attempt_counter=[0]
         try:
-            status,final,html=fetch_with_retry(url,args.timeout,args.max_bytes,attempt_counter=attempt_counter)
+            status,final,html=fetch_with_retry(
+                url,args.timeout,args.max_bytes,attempt_counter=attempt_counter,pace_seconds=request_delay
+            )
             requests+=attempt_counter[0]
             retries+=max(0,attempt_counter[0]-1)
             parser=PageParser(); parser.feed(html)
@@ -337,7 +351,7 @@ def process(domain, args, metrics):
     evidence_count=sum(r["stage"]=="evidence_qualified_prospect" for r in records)
     result={
         "domain":domain,
-        "status":"complete" if crawl_status in ("success","no_page") else crawl_status,
+        "status":("complete" if crawl_status in ("success","no_page") else crawl_status),
         "robots_status":robots_status,
         "robots_error":robots_error,
         "robots_disallowed_paths":robots_disallowed,
@@ -446,14 +460,24 @@ def queue_add(db, domains, partition_count=1):
 
 def import_known_domains(db, domains, source):
     pending=[]
+    denied_domains=[]
     for domain in domains:
         pending.append((domain,source))
+        if source=="policy_denylist":
+            denied_domains.append(domain)
         if len(pending)>=1000:
             db.executemany("INSERT OR IGNORE INTO known_domains(domain,source) VALUES (?,?)",pending)
             db.commit()
             pending.clear()
     if pending:
         db.executemany("INSERT OR IGNORE INTO known_domains(domain,source) VALUES (?,?)",pending)
+    if source=="policy_denylist":
+        if denied_domains:
+            placeholders=",".join("?" for _ in denied_domains)
+            db.execute(
+                f"UPDATE discovery_queue SET status='excluded',available_at=CURRENT_TIMESTAMP,last_error='policy_denylist' WHERE domain IN ({placeholders})",
+                denied_domains,
+            )
     db.commit()
 
 def ingest_seed_file(db, path, partition_count):
@@ -501,7 +525,10 @@ def queue_take(db, limit, partition_index=0, max_attempts=5, excluded_domains=()
 
 def queue_finish(db, domain, result, retry_base_seconds=30, max_attempts=5):
     status=result["status"]
-    state="done" if status=="complete" else "retry"
+    robots_disallowed=result.get("robots_disallowed_paths",0)
+    has_qualified_evidence=result.get("metrics",{}).get("evidence",0)>0
+    terminal_by_robots=robots_disallowed>0 and result.get("status")=="blocked"
+    state="done" if status=="complete" or has_qualified_evidence or terminal_by_robots else "retry"
     error=(result.get("robots_error") or (result.get("errors") or [{}])[0].get("reason")) if state=="retry" else None
     db.execute("BEGIN IMMEDIATE")
     attempt=db.execute("SELECT attempts FROM discovery_queue WHERE domain=?",(domain,)).fetchone()[0]

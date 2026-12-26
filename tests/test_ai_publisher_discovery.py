@@ -50,6 +50,11 @@ class PipelineTests(unittest.TestCase):
         self.assertIn(quote, text)
         self.assertTrue(quote)
         self.assertEqual(exact_evidence("An article about advertising history."), "")
+        self.assertEqual(
+            exact_evidence("We do not offer advertising opportunities or sponsorship."),
+            "",
+        )
+        self.assertEqual(exact_evidence("There is no advertising on this page."), "")
 
     def test_evidence_omits_contact_details(self):
         text = "Advertise with us. Contact editor@example.org for details."
@@ -143,6 +148,23 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result[0], 200)
         sleep.assert_called_once_with(0.0)
         self.assertEqual(counter, [2])
+
+    def test_retry_respects_robots_pacing(self):
+        counter = [0]
+        temporary = URLError("temporary")
+        with patch(
+            "scripts.ai_publisher_discovery.fetch",
+            side_effect=[temporary, (200, "https://example.com/", "ok")],
+        ), patch("scripts.ai_publisher_discovery.time.sleep") as sleep:
+            result = fetch_with_retry(
+                "https://example.com/",
+                2,
+                1024,
+                attempt_counter=counter,
+                pace_seconds=3,
+            )
+        self.assertEqual(result[0], 200)
+        sleep.assert_called_once_with(3)
 
     def test_http_retry_does_not_override_long_server_retry_after(self):
         counter = [0]
@@ -337,6 +359,21 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(counts["candidate_domains"], 1)
             self.assertEqual(counts["queue_conflicts"], 1)
             self.assertEqual(sum(db.execute("SELECT COUNT(*) FROM discovery_queue").fetchone()), 1)
+            db.close()
+
+    def test_existing_queue_entry_is_excluded_by_new_denylist(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = queue_init(str(Path(directory) / "queue.sqlite3"))
+            queue_add(db, ["denied.example", "allowed.example"])
+            import_known_domains(db, ["denied.example"], "policy_denylist")
+            row = db.execute(
+                "SELECT status FROM discovery_queue WHERE domain='denied.example'"
+            ).fetchone()
+            self.assertEqual(row[0], "excluded")
+            self.assertEqual(
+                queue_take(db, 10),
+                ["allowed.example"],
+            )
             db.close()
 
     def test_jsonl_csv_and_sqlite_exports_match(self):

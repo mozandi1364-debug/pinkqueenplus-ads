@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/ai_publisher_discovery.py"
       - "scripts/publisher-pilot-domains.txt"
+      - "scripts/publisher-pilot-retry-domains.txt"
       - ".github/workflows/ai-publisher-live-pilot.yml"
   workflow_dispatch:
     inputs:
@@ -23,6 +24,11 @@ on:
         description: Zero-based partition index for this worker
         type: number
         default: 0
+        required: true
+      seeds_file:
+        description: Read-only seed manifest to process
+        type: string
+        default: scripts/publisher-pilot-domains.txt
         required: true
 permissions:
   contents: read
@@ -47,7 +53,7 @@ jobs:
             publisher-discovery-${{ github.ref_name }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-
       - name: Run read-only, robots-compliant pilot
         run: |
-          python scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt \
+          python scripts/ai_publisher_discovery.py "${{ inputs.seeds_file || 'scripts/publisher-pilot-domains.txt' }}" \
             --max-domains "${{ inputs.max_domains || 10 }}" \
             --partition-count "${{ inputs.partition_count || 1 }}" \
             --partition-index "${{ inputs.partition_index || 0 }}" \

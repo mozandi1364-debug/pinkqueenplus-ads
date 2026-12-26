@@ -1,0 +1,6 @@
+# Previously partial/retryable domains from the 2026-12-26 hosted pilot
+nationalgeographic.com
+nature.com
+reuters.com
+techcrunch.com
+theguardian.com
