@@ -83,10 +83,42 @@ def fetch(url, timeout, max_bytes):
         if len(data)>max_bytes: raise ValueError("response_too_large")
         return res.status,res.geturl(),data.decode("utf-8","replace")
 
+def fetch_with_retry(url, timeout, max_bytes, attempts=3):
+    last=None
+    for attempt in range(attempts):
+        try:
+            return fetch(url,timeout,max_bytes)
+        except urllib.error.HTTPError as e:
+            last=e
+            if e.code not in (408,425,429,500,502,503,504) or attempt==attempts-1:
+                raise
+            retry=e.headers.get("Retry-After")
+            try:
+                wait=min(30.0,max(1.0,float(retry))) if retry else 2**attempt
+            except ValueError:
+                wait=2**attempt
+            time.sleep(wait)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            last=e
+            if attempt==attempts-1:
+                raise
+            time.sleep(2**attempt)
+    raise last
+
+def validate_record(row):
+    required=("domain","status","robots_status","source_urls","offer_status","inventory_status","metrics")
+    if any(key not in row for key in required):
+        raise ValueError("invalid_record_schema")
+    if row["inventory_status"] != "not_confirmed":
+        raise ValueError("inventory_must_remain_unconfirmed")
+    if not isinstance(row["source_urls"],list) or not isinstance(row["metrics"],dict):
+        raise ValueError("invalid_record_schema")
+    return row
+
 def robots_for(domain, timeout):
     url=f"https://{domain}/robots.txt"
     try:
-        _,_,body=fetch(url,timeout,128_000)
+        _,_,body=fetch_with_retry(url,timeout,128_000)
         rp=RobotFileParser(); rp.set_url(url); rp.parse(body.splitlines())
         return rp,"fetched",None
     except urllib.error.HTTPError as e:
@@ -120,7 +152,7 @@ def process(domain, args, metrics):
         if not rp.can_fetch(AGENT,url): continue
         if requests>1: time.sleep(args.delay)
         try:
-            status,final,html=fetch(url,args.timeout,args.max_bytes); requests+=1
+            status,final,html=fetch_with_retry(url,args.timeout,args.max_bytes); requests+=1
             parser=PageParser(); parser.feed(html)
             text=" ".join(parser.text); title=" ".join(parser.title_parts)
             adlinks=[]
@@ -166,11 +198,12 @@ def main():
     p.add_argument("--ollama-url",default="http://127.0.0.1:11434")
     args=p.parse_args()
     if args.max_domains<1 or args.delay<0 or args.timeout<1: p.error("invalid limits")
+    Path(args.output).parent.mkdir(parents=True,exist_ok=True); Path(args.csv).parent.mkdir(parents=True,exist_ok=True)
     seeds=load_seeds(args.seeds,args.max_domains); done=load_done(args.output)
     todo=[d for d in seeds if d not in done]
     totals={"seed_count":len(seeds),"already_completed":len(seeds)-len(todo),"processed":0,"requests":0,"pages":0,"errors":0,"evidence":0,"prospects":0}
     for domain in todo:
-        row=process(domain,args,totals); write_jsonl(args.output,row); totals["processed"]+=1
+        row=validate_record(process(domain,args,totals)); write_jsonl(args.output,row); totals["processed"]+=1
         for key in ("requests","pages","errors","evidence"): totals[key]+=row["metrics"][key]
         totals["prospects"]+=row["status"]=="prospect"
     rows=[]
