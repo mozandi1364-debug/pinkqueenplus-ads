@@ -13,8 +13,10 @@ AD_RE = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partner with us|adve
 AD_PAGE_RE = re.compile(r"(?:^|/)(?:advertis(?:e|ing)(?:[-_][a-z]+)*|media[-_]?kit|mediakit|media[-_]?pack|mediadaten|sponsorships?)(?:/|$)", re.I)
 
 def is_official_ad_page_url(url):
-    path=urllib.parse.urlsplit(url).path or "/"
-    return bool(AD_PAGE_RE.search(path) or path.rstrip("/").lower() in ("/sponsor","/sponsors"))
+    parsed=urllib.parse.urlsplit(url); path=parsed.path or "/"
+    host=(parsed.hostname or "").lower()
+    dedicated_ad_host=host.split(".")[0] in ("advertise","advertising","ads","mediakit","media-kit")
+    return bool(dedicated_ad_host or AD_PAGE_RE.search(path) or path.rstrip("/").lower() in ("/sponsor","/sponsors"))
 
 class PageParser(HTMLParser):
     def __init__(self):
