@@ -25,7 +25,7 @@ jobs:
       - name: Run read-only, robots-compliant 10-domain pilot
         run: |
           python scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt \
-            --max-domains 10 --delay 2 --timeout 15 --max-bytes 750000 \
+            --max-domains 10 --delay 1.5 --timeout 10 --max-bytes 500000 \
             --output out/publisher-pilot.jsonl --csv out/publisher-pilot.csv \
             --queue-db out/publisher-pilot.sqlite3
       - name: Upload pilot evidence and metrics
