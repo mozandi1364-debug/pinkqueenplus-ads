@@ -41,7 +41,7 @@
       // GitHub Pages serves unknown pretty listing paths through 404.html.
       // Route only listing slugs to the existing, working static listing page.
       const base = "/pinkqueenplus-ads";
-      const match = location.pathname.match(/^\\/pinkqueenplus-ads\\/listing\\/([a-z0-9-]{1,100})\\/?$/i);
+      const match = location.pathname.match(/^\/pinkqueenplus-ads\/listing\/([a-z0-9-]{1,100})\/?$/i);
       if (!match) return;
       const target = base + "/listing/?slug=" + encodeURIComponent(match[1]) + location.search;
       location.replace(target);
