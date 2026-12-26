@@ -1,0 +1,41 @@
+name: AI publisher discovery live pilot
+on:
+  push:
+    branches:
+      - ai-publisher-discovery-pipeline-v1
+    paths:
+      - "scripts/ai_publisher_discovery.py"
+      - "scripts/publisher-pilot-domains.txt"
+      - ".github/workflows/ai-publisher-live-pilot.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publisher-live-pilot
+  cancel-in-progress: false
+jobs:
+  live-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run read-only, robots-compliant 10-domain pilot
+        run: |
+          python scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt \
+            --max-domains 10 --delay 2 --timeout 15 --max-bytes 750000 \
+            --output out/publisher-pilot.jsonl --csv out/publisher-pilot.csv \
+            --queue-db out/publisher-pilot.sqlite3
+      - name: Upload pilot evidence and metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-publisher-live-pilot
+          path: |
+            out/publisher-pilot.jsonl
+            out/publisher-pilot.csv
+            out/publisher-pilot.sqlite3
+          if-no-files-found: warn
+          retention-days: 7
