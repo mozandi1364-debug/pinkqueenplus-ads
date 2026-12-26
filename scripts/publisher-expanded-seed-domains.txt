@@ -1,0 +1,27 @@
+# Lawful public official-publisher candidates (not evidence-qualified until crawled)
+theatlantic.com
+axios.com
+adweek.com
+bloomberg.com
+businessinsider.com
+cnbc.com
+digiday.com
+economist.com
+entrepreneur.com
+forbes.com
+fastcompany.com
+hbr.org
+inc.com
+latimes.com
+npr.org
+newyorker.com
+politico.com
+rollingstone.com
+semafor.com
+slate.com
+theverge.com
+time.com
+variety.com
+vice.com
+vox.com
+washingtonpost.com

@@ -6,12 +6,36 @@ on:
     paths:
       - "scripts/ai_publisher_discovery.py"
       - "scripts/publisher-pilot-domains.txt"
+      - "scripts/publisher-pilot-retry-domains.txt"
+      - "scripts/publisher-expanded-seed-domains.txt"
+      - "scripts/publisher-200-seed-domains.txt"
       - ".github/workflows/ai-publisher-live-pilot.yml"
   workflow_dispatch:
+    inputs:
+      max_domains:
+        description: Maximum seed domains to process in this run (bounded pilot)
+        type: number
+        default: 10
+        required: true
+      partition_count:
+        description: Deterministic partition count shared by all workers
+        type: number
+        default: 1
+        required: true
+      partition_index:
+        description: Zero-based partition index for this worker
+        type: number
+        default: 0
+        required: true
+      seeds_file:
+        description: Read-only seed manifest to process
+        type: string
+        default: scripts/publisher-pilot-domains.txt
+        required: true
 permissions:
   contents: read
 concurrency:
-  group: publisher-live-pilot
+  group: publisher-live-pilot-${{ inputs.partition_index || '0' }}
   cancel-in-progress: false
 jobs:
   live-pilot:
@@ -22,12 +46,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run read-only, robots-compliant 10-domain pilot
+      - name: Restore the partition checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          path: out/publisher-pilot.sqlite3
+          key: publisher-discovery-${{ github.ref_name }}-${{ hashFiles(inputs.seeds_file || 'scripts/publisher-pilot-domains.txt') }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            publisher-discovery-${{ github.ref_name }}-${{ hashFiles(inputs.seeds_file || 'scripts/publisher-pilot-domains.txt') }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-
+      - name: Run read-only, robots-compliant pilot
+        env:
+          SEEDS_FILE: ${{ inputs.seeds_file || 'scripts/publisher-pilot-domains.txt' }}
         run: |
-          python scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt \
-            --max-domains 10 --delay 1.5 --timeout 10 --max-bytes 500000 \
+          python scripts/ai_publisher_discovery.py "$SEEDS_FILE" \
+            --max-domains "${{ inputs.max_domains || 10 }}" \
+            --partition-count "${{ inputs.partition_count || 1 }}" \
+            --partition-index "${{ inputs.partition_index || 0 }}" \
+            --delay 1.5 --timeout 10 --max-bytes 500000 \
+            --existing-docs-dir docs \
             --output out/publisher-pilot.jsonl --csv out/publisher-pilot.csv \
             --queue-db out/publisher-pilot.sqlite3
+      - name: Save the partition checkpoint
+        if: always() && hashFiles('out/publisher-pilot.sqlite3') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: out/publisher-pilot.sqlite3
+          key: publisher-discovery-${{ github.ref_name }}-${{ hashFiles(inputs.seeds_file || 'scripts/publisher-pilot-domains.txt') }}-${{ inputs.partition_count || '1' }}-${{ inputs.partition_index || '0' }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload pilot evidence and metrics
         if: always()
         uses: actions/upload-artifact@v4
