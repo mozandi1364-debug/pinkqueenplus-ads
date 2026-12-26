@@ -85,8 +85,9 @@ def ollama_extract(text, url, model, endpoint):
 class SameHostRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         old=urllib.parse.urlsplit(req.full_url); new=urllib.parse.urlsplit(newurl)
-        if new.scheme!="https" or new.hostname!=old.hostname:
-            raise ValueError("cross_origin_redirect_blocked")
+        same_site_www = new.hostname == "www."+str(old.hostname) or old.hostname == "www."+str(new.hostname)
+        if new.scheme!="https" or (new.hostname!=old.hostname and not same_site_www):
+            raise ValueError("cross_origin_redirect_blocked:"+str(old.hostname)+"->"+str(new.hostname))
         return super().redirect_request(req,fp,code,msg,headers,newurl)
 
 def fetch(url, timeout, max_bytes):
@@ -94,7 +95,8 @@ def fetch(url, timeout, max_bytes):
     opener=urllib.request.build_opener(SameHostRedirect())
     with opener.open(req,timeout=timeout) as res:
         final=urllib.parse.urlsplit(res.geturl()); original=urllib.parse.urlsplit(url)
-        if final.scheme!="https" or final.hostname!=original.hostname: raise ValueError("cross_origin_redirect")
+        same_site_www = final.hostname == "www."+str(original.hostname) or original.hostname == "www."+str(final.hostname)
+        if final.scheme!="https" or (final.hostname!=original.hostname and not same_site_www): raise ValueError("cross_origin_redirect")
         ctype=res.headers.get("Content-Type","").lower()
         if "text/html" not in ctype and "text/plain" not in ctype: raise ValueError("non_html_content_type")
         data=res.read(max_bytes+1)
@@ -137,8 +139,8 @@ def validate_record(row):
 def robots_for(domain, timeout):
     url=f"https://{domain}/robots.txt"; counter=[0]
     try:
-        _,_,body=fetch_with_retry(url,timeout,128_000,attempt_counter=counter)
-        rp=RobotFileParser(); rp.set_url(url); rp.parse(body.splitlines())
+        _,final,body=fetch_with_retry(url,timeout,128_000,attempt_counter=counter)
+        rp=RobotFileParser(); rp.set_url(final); rp.parse(body.splitlines())
         return rp,"fetched",None,counter[0]
     except urllib.error.HTTPError as e:
         if e.code==404:
@@ -188,7 +190,7 @@ def process(domain, args, metrics):
                 if AD_RE.search(href+" "+label):
                     absolute=urllib.parse.urljoin(final,href)
                     p=urllib.parse.urlsplit(absolute)
-                    if p.scheme=="https" and p.hostname==domain: adlinks.append(absolute)
+                    if p.scheme=="https" and p.hostname in (domain,"www."+domain): adlinks.append(absolute)
             quote=exact_evidence(text)
             if quote or adlinks:
                 pages.append({"url":final,"title":title[:240],"ad_links":sorted(set(adlinks)),"quote":quote})
