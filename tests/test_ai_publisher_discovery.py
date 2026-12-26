@@ -1,6 +1,6 @@
 import json, tempfile, unittest
 from pathlib import Path
-from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect
+from scripts.ai_publisher_discovery import normalize_domain, load_seeds, exact_evidence, load_done, PageParser, validate_record, SameHostRedirect, queue_init, queue_add, queue_take, queue_finish
 
 class PipelineTests(unittest.TestCase):
     def test_normalize_domain(self):
@@ -41,4 +41,16 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(load_done(p),{"example.com"})
             with p.open("a") as f: f.write(json.dumps({"domain":"retry.example","status":"blocked"})+"\n")
             self.assertEqual(load_done(p),{"example.com"})
+    def test_sqlite_queue_persists_and_retries_blocked_domains(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=queue_init(str(Path(d)/"queue.sqlite3"))
+            queue_add(db,["a.example","b.example"])
+            batch=queue_take(db,1)
+            self.assertEqual(len(batch),1)
+            queue_finish(db,batch[0],"blocked","robots unavailable")
+            retry=queue_take(db,2)
+            self.assertEqual(retry,batch)
+            queue_finish(db,retry[0],"prospect")
+            self.assertEqual(db.execute("SELECT status FROM discovery_queue WHERE domain=?",(retry[0],)).fetchone()[0],"done")
+            db.close()
 if __name__=="__main__": unittest.main()
