@@ -77,8 +77,8 @@ jobs:
               raise SystemExit("Required navigation links are missing")
           if "const match = location.pathname.match" not in source or "location.replace(target)" not in source:
               raise SystemExit("Scoped pretty-listing fallback is missing")
-          if '"/listing/?slug="' not in source or "if (!match) return" not in source:
-              raise SystemExit("404 fallback must redirect only listing paths")
+          if 'query.set("slug", match[1])' not in source or "if (!match) return" not in source:
+              raise SystemExit("404 fallback must redirect only listing paths and preserve query parameters")
           print("404 PAGE VALIDATION: PASS")
           PY
       - name: Verify admin API error details are redacted
