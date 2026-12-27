@@ -70,7 +70,7 @@ test("inactive-vector cleanup leaves tracking intact when Vectorize deletion fai
     VECTORIZE: { async deleteByIds() { throw new Error("temporary delete failure"); } },
     DB: {
       prepare(sql) {
-        if (sql.startsWith("SELECT listing_id")) return { async all() { return { results: [{ listing_id: "inactive", vector_id: "listing-inactive" }] }; } };
+        if (sql.startsWith("SELECT i.listing_id")) return { async all() { return { results: [{ listing_id: "inactive", vector_id: "listing-inactive" }] }; } };
         return { bind() { return {}; } };
       },
       async batch() { batchCalls += 1; }
