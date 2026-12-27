@@ -71,6 +71,10 @@ You do not need to be an experienced developer to help. Useful contributions inc
 
 Please do not create duplicate issues or send unsolicited promotional messages.
 
+## Resources
+
+- [Where to advertise your business for free](resources/free-advertising-for-small-business/) — a practical, evidence-based guide to organic promotion and publisher collaboration.
+
 ## Developer documentation
 
 - [Community Guide](docs/COMMUNITY.md) — how to participate, ask questions and share feedback.
