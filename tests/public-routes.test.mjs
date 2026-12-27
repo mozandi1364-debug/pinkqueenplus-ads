@@ -144,6 +144,10 @@ test("semantic matching is optional, multilingual, transparent and disclosed", a
   assert.match(page, /automatic rules-only fallback/);
   assert.match(privacy, /EmbeddingGemma 2/);
   assert.match(privacy, /zero data retention/);
+  assert.match(privacy, /stored by PinkQueenPlus Ads in a dedicated Cloudflare Vectorize namespace/);
+  assert.match(privacy, /advertiser's query embedding is used for that preview and is not stored/);
+  assert.match(trust, /stored in a dedicated Cloudflare Vectorize namespace/);
+  assert.match(privacy, /cleanup record and retries/);
   assert.match(privacy, /Sensitive audience targeting is not supported/);
   assert.match(trust, /strict daily free inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
