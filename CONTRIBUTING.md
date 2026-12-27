@@ -1,52 +1,49 @@
 # Contributing to PinkQueenPlus Ads
 
-Thank you for your interest in PinkQueenPlus Ads.
+Thank you for considering a contribution.
 
-PinkQueenPlus Ads is an early-stage advertising marketplace intended to help advertisers discover publisher opportunities and help publishers present their websites, social channels, newsletters, podcasts and other media.
+PinkQueenPlus Ads is an early-stage free global advertising discovery marketplace. Contributions should improve reliability, accessibility, privacy, documentation or the experience of discovering genuine publisher opportunities.
 
-## Before contributing
+## Before opening an issue
 
-- Read the project README and review the live site.
-- Check existing issues and pull requests before opening a duplicate.
-- Keep proposals focused, evidence-based and respectful.
-- Do not include passwords, API tokens, private customer data or other secrets in issues or pull requests.
-- Do not submit fabricated listings, testimonials, metrics, traffic figures or campaign outcomes.
+- Search existing issues and pull requests for duplicates.
+- Use the relevant issue template when available.
+- Describe the affected route, expected behavior, actual behavior and reproducible steps.
+- Include browser/device details when relevant.
+- Remove credentials, tokens, private URLs and personal information from screenshots and logs.
 
-## Reporting a bug
-
-When reporting a bug, include:
-- The page or feature affected.
-- What you expected to happen.
-- What actually happened.
-- Reproduction steps.
-- Browser/device details, if relevant.
-- Screenshots only after removing personal or confidential information.
-
-## Suggesting a feature
-
-Explain the user problem first, who is affected, and the smallest practical solution. Include accessibility, mobile and privacy considerations where relevant.
-
-## Pull requests
+## Before opening a pull request
 
 1. Create a focused branch from the default branch.
-2. Keep changes small and explain the reason for each material change.
-3. Test affected pages and flows on mobile and desktop.
-4. Check links, metadata and browser-console errors where applicable.
-5. Describe what you tested and what you could not test.
+2. Keep the change limited to one coherent purpose.
+3. Add or update tests for behavior changes.
+4. Run the relevant test and build commands documented by the repository.
+5. Check mobile and desktop behavior for UI changes.
+6. Describe the test results and list anything you could not verify.
+7. Explain security, privacy, data and deployment implications.
 
-Do not include unrelated formatting changes or generated files.
+Do not include unrelated formatting changes or generated artifacts.
 
-## Product and trust principles
+## Product and evidence standards
 
-- Basic listings are intended to be free.
-- Advertisers and publishers communicate and agree directly.
-- PinkQueenPlus Ads does not promise traffic, sales, rankings or campaign results.
-- Do not add payment processing, wallets, escrow, commissions or withdrawals without explicit product approval.
-- Clearly distinguish self-reported metrics from independently verified information.
-- Protect user privacy and avoid collecting unnecessary personal data.
+- Do not add prices, currencies, paid placement, payment prompts, commissions, wallets, escrow or payment processing to public product experiences.
+- Advertisers and publishers arrange any collaboration directly.
+- Do not fabricate users, listings, publishers, testimonials, audience metrics, inventory, availability, campaign outcomes or traffic.
+- Keep candidates, discovered public pages, evidence-qualified prospects, human-reviewed prospects and confirmed inventory distinct.
+- A public page or research prospect is not proof of available advertising inventory.
+- Clearly label self-reported audience data; do not describe it as independently verified without documented review.
+- Do not contact publishers, submit third-party forms or send outreach as part of a contribution without explicit maintainer authorization.
+
+## Security and privacy
+
+Never commit secrets, API tokens, passwords, private customer data or unredacted personal contact information. Report vulnerabilities through the private reporting route described in [SECURITY.md](SECURITY.md), not a public issue.
 
 ## Licensing
 
-The repository currently has no declared open-source license. A public repository is not automatically licensed for reuse. Please do not assume that submitting a contribution grants broad reuse rights; licensing terms must be clarified by the project maintainer.
+This repository is licensed under the [MIT License](LICENSE). By submitting a contribution, you agree that it may be distributed under the repository's MIT license, subject to applicable third-party rights.
 
-Thank you for helping improve the project.
+## Review
+
+Maintainers may request changes, additional tests or clarification. A green CI run does not by itself authorize production deployment. Production changes require maintainer approval.
+
+Thank you for helping make the project more useful and trustworthy.
