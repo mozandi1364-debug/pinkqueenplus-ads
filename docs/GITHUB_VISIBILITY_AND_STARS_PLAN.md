@@ -126,7 +126,7 @@ Avoid inflated claims such as “millions of verified publishers,” “thousand
 
 ## 4. Search and presentation checklist
 
-Execution update (2026-12-27): README contributor onboarding and static build quick-start are in place; `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue templates and PR template are present; the public roadmap and community growth plan are published; PR #324 adds a dedicated Community Guide, structured community-question form, a factual community launch kit and a technical article about evidence-first discovery. The actual live demo has not yet been independently verified from a clean browser session, so no product screenshots or release announcement have been published.
+Execution update (2026-12-27): README contributor onboarding and static build quick-start are in place; `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue templates and PR template are present; the public roadmap and community growth plan are published; PR #324 merged the dedicated Community Guide, structured community-question form, a factual community launch kit and a technical article about evidence-first discovery. The actual live demo has not yet been independently verified from a clean browser session, so no product screenshots or release announcement have been published.
 
 - [x] Repository description states the user problem and intended audience.
 - [ ] Relevant, accurate topics are applied (not yet applied; repository-admin write action is unavailable in the current GitHub connector).
@@ -154,7 +154,7 @@ Execution update (2026-12-27): README contributor onboarding and static build qu
 - [x] Contribution, security and conduct documents are present.
 - [x] Bug, feature and pull-request templates are present; a community feedback template is being added in PR #324.
 - [x] Three bounded newcomer-friendly tasks are available: Issues #321 (real screenshots/demo), #325 (accessibility QA) and #326 (documentation link QA). Continue triage without hiding unresolved work.
-- [ ] Enable GitHub Discussions only after an authorized owner setting change and moderation plan.
+- [ ] Complete repository-settings task [#327](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/327): accurate topics, verified homepage, social preview and Discussions only if moderation is staffed.
 
 ### Week 2: Product proof
 - Record a short demo of a working public flow.
