@@ -184,7 +184,7 @@ test("Vectorize returns null when the index has no visible matches yet", async (
 test("Vectorize does not write before the D1 lifecycle migration is available", async () => {
   let upsertCalls = 0;
   const env = {
-    DB: { async batch() { throw new Error("no such table: pp_semantic_vector_index"); } },
+    DB: { prepare() { return { async all() { throw new Error("no such table: pp_semantic_vector_index"); } }; }, async batch() { throw new Error("unexpected D1 write"); } },
     VECTORIZE: {
       async getByIds() { return []; },
       async upsert() { upsertCalls += 1; },
