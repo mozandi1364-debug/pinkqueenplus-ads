@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-27  
 Status: Evidence-based snapshot, not a delivery promise.  
-Latest main commit: `4870fe466a3d4eb24d09ba7e2ee26ca5facb5114`.
+Latest main commit: `d13fa574339245aa9f92191acd6a436111334503`.
 
 This roadmap distinguishes deployed behavior from open pull requests and longer-term goals. A green check or preview deployment does not mean a change is part of the production site.
 
@@ -14,6 +14,7 @@ This roadmap distinguishes deployed behavior from open pull requests and longer-
 - Public project documentation, contribution guidance, security reporting instructions and a Code of Conduct.
 - Published Master Document 5 (remaining work) and an expanded organic GitHub/community growth plan.
 - Automated CI checks for syntax, focused Node.js tests, staging authentication isolation and a read-only public-site audit.
+- Read-only SEO audit fetched all 20 unique sitemap pages successfully; no title, description or canonical metadata issues and no dynamic-loading placeholders were detected. This does not prove interactive user journeys, Google indexing or rankings.
 - Main-branch checks for the latest commit are still running; report their results only after they complete. MFA and two-account isolation checks may be skipped on a main-branch push and must not be represented as passed by that run.
 
 The availability of a public page does not mean every account, listing or campaign journey is production-ready. Check the live site and current limitations before relying on a workflow.
@@ -32,18 +33,19 @@ PR #314 (pretty listing URL fallback) and PR #317 (resumable, evidence-first 200
 
 - Production merge and deployment of the open pull requests.
 - Any production database writes, Worker configuration changes or paid service activation.
-- Enabling GitHub Discussions, applying repository topics or changing repository homepage/metadata where the current GitHub connection does not expose the required repository-administration write action.
+- Repository settings task [#327](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/327): apply accurate topics, set homepage after live verification, configure a professional social preview and enable GitHub Discussions only when moderation capacity exists. The current connected GitHub tools do not expose repository-settings write actions.
 - Publisher outreach, third-party form submission or invitations; explicit owner approval and publisher consent are required.
 - Promotion of any discovery prospect to confirmed advertising inventory; current, direct publisher evidence and human review are required.
 
 ## Planned
 
-1. Verify the public demo on desktop and mobile, and replace README imagery only with real, privacy-safe product screenshots. Issue [#321](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321) tracks the screenshot/demo work.
-2. Complete and maintain the [Community Guide](COMMUNITY.md), newcomer onboarding and architecture explanation.
+1. Verify interactive user journeys on desktop and mobile; Issue [#321](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321) tracks real product screenshots and a short demo walkthrough.
+2. Complete the beginner-friendly accessibility and documentation audits in Issues [#325](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/325) and [#326](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/326).
 3. Human-review the eight evidence-qualified publisher prospects without contacting them.
 4. Resolve PR #316 conflicts and continue bounded, deduplicated discovery only after evidence quality is reviewed.
 5. Demonstrate end-to-end Vectorize retrieval only after approved-listing test data, the D1 lifecycle migration and an approved Worker deployment are available.
-6. Recruit real publishers and advertisers through consent-based participation, then verify the first genuine collaboration.
+6. Apply repository topics/homepage/social preview and decide on Discussions through owner settings task #327.
+7. Recruit real publishers and advertisers through consent-based participation, then verify the first genuine collaboration.
 
 ## Product and trust constraints
 
