@@ -9,6 +9,7 @@ from urllib.request import HTTPRedirectHandler
 
 AGENT = "PinkQueenPlusResearchBot"
 PATHS = ("/", "/advertise", "/advertise-with-us", "/advertise-mediakit", "/advertising", "/media-kit", "/media-pack", "/mediadaten", "/sponsor", "/about")
+DISCOVERED_AD_LINK_LIMIT = 4
 AD_RE = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partner with us|advertising opportunities", re.I)
 AD_PAGE_RE = re.compile(r"(?:^|/)(?:advertis(?:e|ing)(?:[-_][a-z]+)*|media[-_]?kit|mediakit|media[-_]?pack|mediadaten|sponsorships?)(?:/|$)", re.I)
 NEGATIVE_AD_RE = re.compile(
@@ -114,6 +115,27 @@ def exact_evidence(text, terms=EVIDENCE_RE, width=220):
         if len(quote)>=12 and not (EMAIL_RE.search(quote) or PHONE_RE.search(quote)):
             return quote
     return ""
+
+
+def discover_official_ad_links(links, base_url, domain):
+    """Return bounded, same-site HTTPS links to explicit advertising pages."""
+    discovered=set()
+    for href,label in links:
+        if not AD_RE.search(href+" "+label):
+            continue
+        absolute=urllib.parse.urljoin(base_url,href)
+        parsed=urllib.parse.urlsplit(absolute)
+        if parsed.scheme!="https" or parsed.hostname not in (domain,"www."+domain):
+            continue
+        if not is_official_ad_page_url(absolute):
+            continue
+        clean=urllib.parse.urlunsplit(parsed._replace(fragment=""))
+        discovered.add(clean)
+    return sorted(discovered)
+
+def url_visit_key(url):
+    parsed=urllib.parse.urlsplit(url)
+    return (parsed.netloc.lower(),parsed.path.rstrip("/") or "/",parsed.query)
 
 def evidence_type_for(excerpt):
     text=excerpt.lower()
@@ -298,6 +320,7 @@ def robots_for(domain, timeout, pace_seconds=0):
 def process(domain, args, metrics):
     started=time.monotonic()
     pages=[]; page_texts={}; errors=[]; requests=0; retries=0; robots_disallowed=0
+    discovered_links=set(); attempted_urls=set()
     observed_at=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
     provenance={"source":"user_supplied_seed","seed_file":str(Path(args.seeds).name),
                 "crawler":"ai_publisher_discovery.py","method":"direct_https"}
@@ -310,6 +333,7 @@ def process(domain, args, metrics):
         errors.append({"url":f"https://{domain}/robots.txt","reason":robots_error or "robots_fetch_failed"})
     for path in PATHS:
         url=f"https://{domain}{path}"
+        attempted_urls.add(url_visit_key(url))
         if rp is None:
             break
         if not rp.can_fetch(AGENT,url):
@@ -329,14 +353,10 @@ def process(domain, args, metrics):
             retries+=max(0,attempt_counter[0]-1)
             parser=PageParser(); parser.feed(html)
             text=" ".join(parser.text); title=" ".join(parser.title_parts)
-            adlinks=[]
-            for href,label in parser.links:
-                if AD_RE.search(href+" "+label):
-                    absolute=urllib.parse.urljoin(final,href)
-                    p=urllib.parse.urlsplit(absolute)
-                    if p.scheme=="https" and p.hostname in (domain,"www."+domain): adlinks.append(absolute)
+            adlinks=discover_official_ad_links(parser.links,final,domain)
+            discovered_links.update(adlinks)
             quote=exact_evidence(text) if is_official_ad_page_url(final) else ""
-            pages.append({"url":final,"title":title[:240],"ad_links":sorted(set(adlinks)),
+            pages.append({"url":final,"title":title[:240],"ad_links":adlinks,
                           "quote":quote,"status":status})
             page_texts[final]=text
         except urllib.error.HTTPError as e:
@@ -348,6 +368,45 @@ def process(domain, args, metrics):
             requests+=attempt_counter[0]
             retries+=max(0,attempt_counter[0]-1)
             errors.append({"url":url,"reason":str(e)[:100]})
+
+    # Follow a small number of explicit advertising/media-kit links discovered on
+    # public pages. This remains same-host, HTTPS-only and robots-compliant.
+    if rp is not None:
+        remaining=[url for url in sorted(discovered_links)
+                   if url_visit_key(url) not in attempted_urls]
+        for url in remaining[:DISCOVERED_AD_LINK_LIMIT]:
+            attempted_urls.add(url_visit_key(url))
+            if not rp.can_fetch(AGENT,url):
+                robots_disallowed+=1
+                continue
+            crawl_delay=rp.crawl_delay(AGENT) or 0
+            request_rate=rp.request_rate(AGENT)
+            rate_delay=(request_rate.seconds/request_rate.requests) if request_rate and request_rate.requests else 0
+            request_delay=max(args.delay,crawl_delay,rate_delay)
+            if requests>robots_requests: time.sleep(request_delay)
+            attempt_counter=[0]
+            try:
+                status,final,html=fetch_with_retry(
+                    url,args.timeout,args.max_bytes,attempt_counter=attempt_counter,pace_seconds=request_delay
+                )
+                requests+=attempt_counter[0]
+                retries+=max(0,attempt_counter[0]-1)
+                parser=PageParser(); parser.feed(html)
+                text=" ".join(parser.text); title=" ".join(parser.title_parts)
+                quote=exact_evidence(text) if is_official_ad_page_url(final) else ""
+                pages.append({"url":final,"title":title[:240],"ad_links":[],
+                              "quote":quote,"status":status})
+                page_texts[final]=text
+            except urllib.error.HTTPError as e:
+                requests+=attempt_counter[0]
+                retries+=max(0,attempt_counter[0]-1)
+                if e.code not in (404,410):
+                    errors.append({"url":url,"reason":str(e)[:100]})
+            except Exception as e:
+                requests+=attempt_counter[0]
+                retries+=max(0,attempt_counter[0]-1)
+                errors.append({"url":url,"reason":str(e)[:100]})
+
     if rp is None:
         crawl_status="blocked"
         robots_result="fetch_failed"
