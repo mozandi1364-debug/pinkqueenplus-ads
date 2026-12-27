@@ -160,5 +160,6 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.note, /stored in the dedicated Vectorize namespace/);
   assert.match(semantic.note, /query embeddings are not retained/);
   assert.match(semantic.note, /inactive listing vectors are pruned/);
+  assert.match(semantic.note, /failed deletions retained for retry/);
   assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
 });
