@@ -35,7 +35,7 @@
     {
       "name": "Multilingual semantic publisher matching",
       "state": "Available · optional",
-      "note": "Advertiser-only matching combines Cloudflare Workers AI EmbeddingGemma 2 with explainable criteria, a strict 500 estimated-neuron daily budget and automatic rules-only fallback. Embeddings are not stored and sensitive audience targeting is blocked. Results require active approved listings."
+      "note": "Advertiser-only matching combines Cloudflare Workers AI EmbeddingGemma 2 with explainable criteria, a strict 500 estimated-neuron daily budget and automatic rules-only fallback. Embeddings for active approved listings are stored in the dedicated Vectorize namespace; advertiser query embeddings are not retained, and inactive listing vectors are pruned on the next successful semantic matching request. Sensitive audience targeting is blocked. Results require active approved listings."
     },
     {
       "name": "API availability",
