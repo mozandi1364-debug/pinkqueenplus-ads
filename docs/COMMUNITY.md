@@ -8,7 +8,8 @@ Welcome. PinkQueenPlus Ads is an early-stage, free global advertising discovery 
 2. Read the [Code of Conduct](../CODE_OF_CONDUCT.md) and [Contributing Guide](../CONTRIBUTING.md).
 3. Review the [public roadmap](ROADMAP.md).
 4. Browse [open issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues) and [beginner-friendly contribution opportunities](https://github.com/mozandi1364-debug/pinkqueenplus-ads/contribute).
-5. Before opening a new issue, search for an existing report or proposal.
+5. Try one of the current beginner-friendly tasks: [capture real product screenshots](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321), [test accessibility](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/325), or [verify documentation links](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/326).
+6. Before opening a new issue, search for an existing report or proposal.
 
 ## Ways to participate
 
