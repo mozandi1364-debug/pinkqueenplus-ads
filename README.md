@@ -65,7 +65,7 @@ You do not need to be an experienced developer to help. Useful contributions inc
 
 1. Read the [Community Guide](docs/COMMUNITY.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
 2. Check [open issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues) and choose a task with clear acceptance criteria.
-3. For a beginner-friendly contribution, see [good first issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/contribute).
+3. For beginner-friendly tasks, see [good first issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/contribute), including [real product screenshots](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321), [accessibility testing](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/325) and [documentation link QA](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/326).
 4. Before coding, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development Guide](docs/DEVELOPMENT.md).
 5. Share feedback through a [community question or idea](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/new/choose).
 
