@@ -25,7 +25,7 @@ test("production monitor passes only when health, auth boundary and public route
   assert.ok(result.checks.every(item => item.ok));
 });
 
-test("production monitor fails closed when database health or admin protection regresses", async () => {
+test("production monitor fails closed when database health, admin protection or critical public routes regress", async () => {
   const fetcher = async url => {
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "disconnected" });
     if (url.endsWith("/api/admin/listings")) return response(200, { listings: [] });
@@ -39,5 +39,5 @@ test("production monitor fails closed when database health or admin protection r
   };
   const result = await runProductionChecks(fetcher, { worker: "https://worker.test", pages: "https://pages.test" });
   assert.equal(result.ok, false);
-  assert.equal(result.checks.filter(item => !item.ok).length, 2);
+  assert.equal(result.checks.filter(item => !item.ok).length, 5);
 });
