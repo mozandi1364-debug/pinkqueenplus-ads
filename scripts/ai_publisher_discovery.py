@@ -46,6 +46,11 @@ def redact_contact_details(text):
     value=OBFUSCATED_EMAIL_RE.sub("[contact omitted]", value)
     return PHONE_RE.sub("[contact omitted]", value)
 
+MAX_EVIDENCE_WORDS = 25
+
+def limit_evidence_excerpt(text):
+    return " ".join(redact_contact_details(text).split()[:MAX_EVIDENCE_WORDS])
+
 CSV_FIELDS = (
     "record_id", "stage", "domain", "source_url", "evidence_excerpt",
     "evidence_type", "discovered_at", "provenance", "robots_result",
@@ -112,8 +117,7 @@ def load_seeds(path, limit):
 def exact_evidence(text, terms=EVIDENCE_RE, width=220):
     for match in terms.finditer(text):
         start=max(0,match.start()-70); end=min(len(text),match.end()+width)
-        quote=" ".join(text[start:end].split())
-        quote=redact_contact_details(quote)[:320]
+        quote=limit_evidence_excerpt(" ".join(text[start:end].split()))
         if (NEGATIVE_AD_RE.search(quote) or NEGATIVE_AD_RE_ALT.search(quote)
             or NEGATIVE_AD_RE_AVAILABILITY.search(quote) or NEGATIVE_AD_RE_NO_LONGER.search(quote)):
             continue
@@ -138,7 +142,7 @@ def stable_id(domain, source_url, stage, excerpt=""):
 
 def make_record(domain, source_url, stage, excerpt, robots_status, crawl_status, observed_at, provenance):
     qualified=stage=="evidence_qualified_prospect"
-    excerpt=redact_contact_details(excerpt) if qualified else ""
+    excerpt=limit_evidence_excerpt(excerpt) if qualified else ""
     return {
         "record_id":stable_id(domain,source_url,stage,excerpt),
         "stage":stage,
@@ -178,6 +182,8 @@ def validate_record(row):
     if row["stage"]=="evidence_qualified_prospect":
         if not row["evidence_excerpt"] or not row["evidence_type"]:
             raise ValueError("qualified_record_requires_evidence")
+        if len(row["evidence_excerpt"].split())>MAX_EVIDENCE_WORDS:
+            raise ValueError("evidence_excerpt_too_long")
         if row["robots_result"] not in ("allowed","not_found_allowed"):
             raise ValueError("qualified_record_requires_robots_permission")
         if row["crawl_status"]!="success":
@@ -415,7 +421,7 @@ def sanitize_existing_records(db):
         if row.get("stage")!="evidence_qualified_prospect":
             continue
         old_excerpt=row.get("evidence_excerpt","")
-        safe_excerpt=redact_contact_details(old_excerpt)
+        safe_excerpt=limit_evidence_excerpt(old_excerpt)
         if safe_excerpt==old_excerpt:
             continue
         row["evidence_excerpt"]=safe_excerpt
