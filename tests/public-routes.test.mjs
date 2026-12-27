@@ -145,11 +145,6 @@ test("advertiser navigation uses the free access label", async () => {
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
 
-  const vectorMigration = await read("../migrations/20261227_semantic_vector_index.sql");
-  assert.match(vectorMigration, /CREATE TABLE IF NOT EXISTS pp_semantic_vector_index/);
-  assert.match(vectorMigration, /listing_id TEXT PRIMARY KEY/);
-  assert.match(vectorMigration, /vector_id TEXT NOT NULL UNIQUE/);
-
 test("public capability registry documents optional semantic matching without internal secrets", async () => {
   const capabilities = JSON.parse(await read("../status/capabilities.json"));
   const semantic = capabilities.capabilities.find(item => item.name === "Multilingual semantic publisher matching");
@@ -162,4 +157,8 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.note, /inactive listing vectors are pruned/);
   assert.match(semantic.note, /failed deletions retained for retry/);
   assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
+  const vectorMigration = await read("../migrations/20261227_semantic_vector_index.sql");
+  assert.match(vectorMigration, /CREATE TABLE IF NOT EXISTS pp_semantic_vector_index/);
+  assert.match(vectorMigration, /listing_id TEXT PRIMARY KEY/);
+  assert.match(vectorMigration, /vector_id TEXT NOT NULL UNIQUE/);
 });
