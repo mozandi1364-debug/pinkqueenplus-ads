@@ -38,11 +38,25 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
     id: "listing-" + String(listing.id).slice(0, 56),
     values: vectors[index + 1],
     namespace: "approved-listings",
-    metadata: { listingId: String(listing.id) }
+    metadata: { listingId: String(listing.id), updatedAt: String(listing.updated_at || "") }
   }));
   if (records.some(record => !record.id || !Array.isArray(record.values) || record.values.length !== 256)) return null;
   try {
-    await env.VECTORIZE.upsert(records);
+    let existing = [];
+    if (typeof env.VECTORIZE.getByIds === "function") {
+      try {
+        const response = await env.VECTORIZE.getByIds(records.map(record => record.id));
+        existing = Array.isArray(response) ? response : Array.isArray(response?.vectors) ? response.vectors : [];
+      } catch {
+        existing = [];
+      }
+    }
+    const existingById = new Map(existing.map(vector => [vector.id, vector]));
+    const changed = records.filter(record => {
+      const current = existingById.get(record.id);
+      return !current || String(current.metadata?.updatedAt || "") !== record.metadata.updatedAt;
+    });
+    if (changed.length) await env.VECTORIZE.upsert(changed);
     const result = await env.VECTORIZE.query(vectors[0], {
       topK: listings.length,
       namespace: "approved-listings",
@@ -957,7 +971,7 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 30").all();
+        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status,updated_at FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 30").all();
         const listings = result.results || [];
         if (!listings.length) {
           return response(request, {
