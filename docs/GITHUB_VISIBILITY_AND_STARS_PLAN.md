@@ -187,16 +187,25 @@ Track these separately; none should be substituted for another.
 | Demo usage | People tried the actual product | Product interest, measured with privacy safeguards |
 | Publisher/advertiser onboarding | Real marketplace participation | Business validation, only with consent and accurate records |
 
-### Suggested milestones (targets, not promises)
+### Ambitious community milestones (targets, not promises)
 
-- Foundation: README, demo, metadata and contributor guidance complete.
-- First community signal: 3 independent, useful external interactions.
-- First contributor: 1 accepted contribution from someone outside the owner account.
-- Early recognition: 10 organic stars.
-- Growing project: 25 organic stars and 3 external contributors.
-- Stronger validation: 50 organic stars plus repeat demo usage and genuine marketplace participation.
+The ambition is to build a community of thousands—not to manufacture a large star count. These are long-term goals, not forecasts or claims of current traction:
 
-Do not optimize for a star milestone at the expense of product quality, safety or truthful reporting. A repository with fewer stars and real users is healthier than one with artificial stars.
+| Stage | Organic GitHub stars | Genuine community supporters* | Evidence required to call the stage achieved |
+|---|---:|---:|---|
+| Foundation | 100 | 50 | Working demo, clear documentation, first independent contributors |
+| Early community | 500 | 250 | Repeat external contributions, useful issue participation and returning demo users |
+| Established project | 1,000 | 500 | Maintained releases, active external maintainers/contributors and real product use |
+| International reach | 5,000 | 2,500 | Sustained contributions across multiple regions and documented user value |
+| Large community | 10,000 | 5,000 | Reliable maintenance capacity, community moderation and measurable retention |
+| Major milestone | 20,000 | 10,000 | Broad independent adoption, recurring contributors and a resilient maintainer team |
+| North-star ambition | 50,000 | 25,000 | Long-term, independently verifiable global adoption and healthy community governance |
+
+*Community supporters must be counted transparently and without double-counting where practical: people who voluntarily contribute code/docs, participate meaningfully in discussions, report reproducible issues, or use the product and opt in to community updates. Followers, email subscribers, stars, demo users and marketplace participants are different metrics and must never be added together as if they were unique people.
+
+**First execution checkpoints:** reach 20 organic stars, then 50, then 100; at each checkpoint review what brought genuine visitors and improve the product. After 100, use the larger milestones above. The 20/50 checkpoints are stepping stones, not the ceiling.
+
+Do not optimize for a star milestone at the expense of product quality, safety or truthful reporting. A repository with fewer stars and real users is healthier than one with artificial stars. Never promise that a target will be reached by a particular date.
 
 ## 7. Weekly operating routine
 
