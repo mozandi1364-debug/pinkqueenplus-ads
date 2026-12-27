@@ -1,7 +1,8 @@
 # PinkQueenPlus Ads — Public Roadmap
 
 Last reviewed: 2026-12-27  
-Status: Evidence-based snapshot, not a delivery promise.
+Status: Evidence-based snapshot, not a delivery promise.  
+Latest main commit: `7a27579ee94e6b27e26a90ff4feeb270c285b524`.
 
 This roadmap distinguishes deployed behavior from open pull requests and longer-term goals. A green check or preview deployment does not mean a change is part of the production site.
 
@@ -10,8 +11,10 @@ This roadmap distinguishes deployed behavior from open pull requests and longer-
 - Public repository and GitHub Pages site.
 - Static frontend with a Cloudflare Worker API and D1-backed application architecture.
 - MIT-licensed source code.
-- Public project documentation, contribution guidance and security reporting instructions.
+- Public project documentation, contribution guidance, security reporting instructions and a Code of Conduct.
+- Published Master Document 5 (remaining work) and an expanded organic GitHub/community growth plan.
 - Automated CI checks for syntax, focused Node.js tests, staging authentication isolation and a read-only public-site audit.
+- Latest main-commit checks: CI, account UI, read-only marketing audit, monitor and build/deploy completed successfully; Cloudflare Pages preview deployment completed successfully. MFA and two-account isolation checks were skipped on the main-branch push and must not be represented as passed by that run.
 
 The availability of a public page does not mean every account, listing or campaign journey is production-ready. Check the live site and current limitations before relying on a workflow.
 
@@ -31,7 +34,7 @@ Open PRs and their previews are not production features until merged and deploye
 
 - Production merge and deployment of the open pull requests.
 - Any production database writes, Worker configuration changes or paid service activation.
-- Enabling GitHub Discussions, repository topics or other repository settings where an authorized owner action is required.
+- Enabling GitHub Discussions, applying repository topics or changing repository homepage/metadata where the current GitHub connection does not expose the required repository-administration write action.
 - Publisher outreach, third-party form submission or invitations; explicit owner approval and publisher consent are required.
 - Promotion of any discovery prospect to confirmed advertising inventory; current, direct publisher evidence and human review are required.
 
@@ -53,6 +56,10 @@ Open PRs and their previews are not production features until merged and deploye
 - Do not fabricate users, listings, traffic, audience metrics, campaign outcomes, contributors or GitHub engagement.
 - Do not contact publishers or submit external forms without explicit owner approval.
 - Do not merge or deploy production changes without the required maintainer approval.
+
+## Community growth
+
+See [GitHub Visibility and Organic Community Growth Plan](GITHUB_VISIBILITY_AND_STARS_PLAN.md) for the long-term ambition (up to 50,000 organic stars and 25,000 genuine community supporters), staged checkpoints, ethical growth rules and measurement definitions. These are targets, not current metrics or guarantees.
 
 ## How to update this roadmap
 
