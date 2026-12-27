@@ -76,6 +76,22 @@ https://github.com/mozandi1364-debug/pinkqueenplus-ads
 
 Use the Show HN format only after confirming a genuinely usable public demo and checking the current Show HN guidelines. If the demo is not working, do not publish this draft as a Show HN post.
 
+
+## Free global distribution paths — verified rules, not automatic submissions
+
+Use these channels selectively. A link being free to submit does not guarantee approval, featuring, traffic or users. No account is created and no post is published by this repository documentation.
+
+- **GitHub:** keep issues focused, maintain beginner-friendly tasks, welcome outside pull requests, and invite developers to contribute through the repository's issue tracker. Do not buy or exchange stars.
+- **Product Hunt:** launch submission is free, but requires a personal account and a usable product page with real screenshots/gallery assets. New accounts may need to wait one week before posting. PinkQueenPlus Ads should wait until the public experience is reliably usable and the demo can be tested end to end. Never buy votes. Official guidance: https://help.producthunt.com/en/articles/17734646-8-launch-faq-and-myths and https://help.producthunt.com/en/articles/481909-how-can-i-get-access-to-post
+- **DEV Community:** publish a genuinely useful engineering article (for example, evidence-first publisher discovery, robots compliance or privacy-safe deduplication), not a promotional advert. DEV requires disclosure for AI-assisted/generated posts and says AI-generated articles must not promote a business or program. Human review and authorship are essential. https://dev.to/guidelines-for-ai-assisted-articles-on-dev
+- **Hacker News:** do not submit a Show HN yet. Its current notice says Show HNs are temporarily restricted while the community addresses low-quality submissions; participate genuinely first and re-check the rules before any later submission. https://news.ycombinator.com/showlim
+- **Reddit and founder communities:** only contribute to threads where project feedback/showcases are explicitly allowed; answer questions with useful technical detail and disclose affiliation. Do not cross-post identical promotion or send unsolicited DMs.
+- **Open-source directories and newsletters:** verify each directory's current free tier, submission terms, moderation rules and whether a backlink is mandatory before listing. Reject paid priority, paid placement or reciprocal-link requirements.
+
+## AI coding agents on GitHub — access limitation
+
+GitHub Copilot cloud coding-agent assignment is available on paid Copilot plans according to GitHub's current documentation. The repository can prepare well-scoped issues and PR acceptance criteria, but maintainers must verify that the Copilot agent option is actually available in their GitHub account before assigning work. Do not describe an issue assigned to a human, a workflow run, or an agent roster row as an AI agent execution. Official docs: https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/overview
+
 ## Publishing checklist
 
 - [ ] Read the target community's rules and recent posts.
