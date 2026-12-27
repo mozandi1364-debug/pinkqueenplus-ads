@@ -108,9 +108,14 @@ test("Vectorize stores approved listing embeddings and returns indexed similarit
 });
 
 
-test("Vectorize skips unchanged listing embeddings to avoid repeat writes", async () => {
+test("Vectorize skips unchanged listing embeddings and D1 tracking writes", async () => {
   let upsertCalls = 0;
+  let d1BatchCalls = 0;
   const env = {
+    DB: {
+      prepare() { return { bind() { return {}; } }; },
+      async batch() { d1BatchCalls += 1; }
+    },
     VECTORIZE: {
       async getByIds(ids) {
         return [{ id: ids[0], metadata: { listingId: listings[0].id, updatedAt: "2026-12-27 08:00:00" } }];
@@ -122,6 +127,7 @@ test("Vectorize skips unchanged listing embeddings to avoid repeat writes", asyn
   const unchanged = [{ ...listings[0], updated_at: "2026-12-27 08:00:00" }];
   await vectorizeSemanticScores(env, unchanged, [Array(256).fill(0), Array(256).fill(1)]);
   assert.equal(upsertCalls, 0);
+  assert.equal(d1BatchCalls, 0);
 });
 
 test("Vectorize refreshes an embedding when its listing timestamp changes", async () => {
