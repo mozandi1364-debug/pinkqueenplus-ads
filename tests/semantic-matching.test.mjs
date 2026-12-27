@@ -175,6 +175,21 @@ test("Vectorize returns null when the index has no visible matches yet", async (
   assert.equal(scores, null);
 });
 
+test("Vectorize does not write before the D1 lifecycle migration is available", async () => {
+  let upsertCalls = 0;
+  const env = {
+    DB: { async batch() { throw new Error("no such table: pp_semantic_vector_index"); } },
+    VECTORIZE: {
+      async getByIds() { return []; },
+      async upsert() { upsertCalls += 1; },
+      async query() { return { matches: [] }; }
+    }
+  };
+  const scores = await vectorizeSemanticScores(env, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(scores, null);
+});
+
 test("Vectorize safely falls back when the binding is unavailable", async () => {
   const scores = await vectorizeSemanticScores({}, listings, [Array(256).fill(0), Array(256).fill(1)]);
   assert.equal(scores, null);
