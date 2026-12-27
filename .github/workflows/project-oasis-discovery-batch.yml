@@ -1,0 +1,71 @@
+name: Project Oasis global publisher discovery batch
+
+on:
+  pull_request:
+    paths:
+      - "scripts/ai_publisher_discovery.py"
+      - "scripts/project-oasis-2026-12-27-seed-domains.txt"
+      - ".github/workflows/project-oasis-discovery-batch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    name: Read-only discovery partition ${{ matrix.partition_index }}
+    strategy:
+      fail-fast: false
+      matrix:
+        partition_index: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: project-oasis-discovery-${{ github.head_ref || github.ref_name }}-${{ matrix.partition_index }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare existing seed exclusions
+        run: |
+          mkdir -p out
+          cat scripts/publisher-200-seed-domains.txt scripts/publisher-expanded-seed-domains.txt > out/existing-domain-snapshot.txt
+      - name: Restore partition checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          path: out/project-oasis-part-${{ matrix.partition_index }}.sqlite3
+          key: project-oasis-${{ github.head_ref || github.ref_name }}-${{ hashFiles('scripts/project-oasis-2026-12-27-seed-domains.txt') }}-4-${{ matrix.partition_index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            project-oasis-${{ github.head_ref || github.ref_name }}-${{ hashFiles('scripts/project-oasis-2026-12-27-seed-domains.txt') }}-4-${{ matrix.partition_index }}-
+      - name: Run bounded, robots-compliant global publisher discovery
+        run: |
+          python scripts/ai_publisher_discovery.py scripts/project-oasis-2026-12-27-seed-domains.txt \
+            --max-domains 200 \
+            --partition-count 4 \
+            --partition-index "${{ matrix.partition_index }}" \
+            --delay 1.5 --timeout 10 --max-bytes 500000 \
+            --max-attempts 5 --retry-base-seconds 15 \
+            --existing-docs-dir docs \
+            --existing-domains out/existing-domain-snapshot.txt \
+            --output out/project-oasis-part-${{ matrix.partition_index }}.jsonl \
+            --csv out/project-oasis-part-${{ matrix.partition_index }}.csv \
+            --queue-db out/project-oasis-part-${{ matrix.partition_index }}.sqlite3
+      - name: Save partition checkpoint
+        if: always() && hashFiles('out/project-oasis-part-${{ matrix.partition_index }}.sqlite3') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: out/project-oasis-part-${{ matrix.partition_index }}.sqlite3
+          key: project-oasis-${{ github.head_ref || github.ref_name }}-${{ hashFiles('scripts/project-oasis-2026-12-27-seed-domains.txt') }}-4-${{ matrix.partition_index }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload discovery evidence and checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-oasis-evidence-part-${{ matrix.partition_index }}
+          path: |
+            out/project-oasis-part-${{ matrix.partition_index }}.jsonl
+            out/project-oasis-part-${{ matrix.partition_index }}.csv
+            out/project-oasis-part-${{ matrix.partition_index }}.sqlite3
+          if-no-files-found: warn
+          retention-days: 7
