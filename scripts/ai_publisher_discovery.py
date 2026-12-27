@@ -39,7 +39,18 @@ EVIDENCE_RE = re.compile(
     re.I,
 )
 EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
+OBFUSCATED_EMAIL_RE = re.compile(r"\b[\w.+-]+\s*(?:\[\s*at\s*\]|\(\s*at\s*\))\s*[\w.-]+\.[A-Za-z]{2,}\b", re.I)
 PHONE_RE = re.compile(r"(?:\+\d[\d(). -]{7,}\d|\(\d{3}\)\s*\d{3}[-.\s]\d{4}|\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b)")
+def redact_contact_details(text):
+    value=EMAIL_RE.sub("[contact omitted]", str(text or ""))
+    value=OBFUSCATED_EMAIL_RE.sub("[contact omitted]", value)
+    return PHONE_RE.sub("[contact omitted]", value)
+
+MAX_EVIDENCE_WORDS = 25
+
+def limit_evidence_excerpt(text):
+    return " ".join(redact_contact_details(text).split()[:MAX_EVIDENCE_WORDS])
+
 CSV_FIELDS = (
     "record_id", "stage", "domain", "source_url", "evidence_excerpt",
     "evidence_type", "discovered_at", "provenance", "robots_result",
@@ -106,12 +117,11 @@ def load_seeds(path, limit):
 def exact_evidence(text, terms=EVIDENCE_RE, width=220):
     for match in terms.finditer(text):
         start=max(0,match.start()-70); end=min(len(text),match.end()+width)
-        quote=" ".join(text[start:end].split())
-        quote=quote[:320]
+        quote=limit_evidence_excerpt(" ".join(text[start:end].split()))
         if (NEGATIVE_AD_RE.search(quote) or NEGATIVE_AD_RE_ALT.search(quote)
             or NEGATIVE_AD_RE_AVAILABILITY.search(quote) or NEGATIVE_AD_RE_NO_LONGER.search(quote)):
             continue
-        if len(quote)>=12 and not (EMAIL_RE.search(quote) or PHONE_RE.search(quote)):
+        if len(quote)>=12 and not (EMAIL_RE.search(quote) or OBFUSCATED_EMAIL_RE.search(quote) or PHONE_RE.search(quote)):
             return quote
     return ""
 
@@ -132,6 +142,7 @@ def stable_id(domain, source_url, stage, excerpt=""):
 
 def make_record(domain, source_url, stage, excerpt, robots_status, crawl_status, observed_at, provenance):
     qualified=stage=="evidence_qualified_prospect"
+    excerpt=limit_evidence_excerpt(excerpt) if qualified else ""
     return {
         "record_id":stable_id(domain,source_url,stage,excerpt),
         "stage":stage,
@@ -171,11 +182,14 @@ def validate_record(row):
     if row["stage"]=="evidence_qualified_prospect":
         if not row["evidence_excerpt"] or not row["evidence_type"]:
             raise ValueError("qualified_record_requires_evidence")
+        if len(row["evidence_excerpt"].split())>MAX_EVIDENCE_WORDS:
+            raise ValueError("evidence_excerpt_too_long")
         if row["robots_result"] not in ("allowed","not_found_allowed"):
             raise ValueError("qualified_record_requires_robots_permission")
         if row["crawl_status"]!="success":
             raise ValueError("qualified_record_requires_successful_crawl")
-        if EMAIL_RE.search(row["evidence_excerpt"]) or PHONE_RE.search(row["evidence_excerpt"]):
+        if (EMAIL_RE.search(row["evidence_excerpt"]) or OBFUSCATED_EMAIL_RE.search(row["evidence_excerpt"])
+            or PHONE_RE.search(row["evidence_excerpt"])):
             raise ValueError("contact_details_not_allowed_in_evidence")
     elif row["evidence_excerpt"] or row["evidence_type"]:
         raise ValueError("unqualified_record_cannot_claim_evidence")
@@ -398,6 +412,29 @@ def process(domain, args, metrics):
         result["local_ai_extraction"]=extracted
     return result
 
+def sanitize_existing_records(db):
+    for old_id, raw in db.execute("SELECT record_id,record_json FROM discovery_records").fetchall():
+        try:
+            row=json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if row.get("stage")!="evidence_qualified_prospect":
+            continue
+        old_excerpt=row.get("evidence_excerpt","")
+        safe_excerpt=limit_evidence_excerpt(old_excerpt)
+        if safe_excerpt==old_excerpt:
+            continue
+        row["evidence_excerpt"]=safe_excerpt
+        new_id=stable_id(row["domain"],row["source_url"],row["stage"],safe_excerpt)
+        row["record_id"]=new_id
+        row["evidence_type"]=evidence_type_for(safe_excerpt)
+        if new_id!=old_id:
+            db.execute("DELETE FROM discovery_records WHERE record_id=?",(new_id,))
+        db.execute(
+            "UPDATE discovery_records SET record_id=?,record_json=? WHERE record_id=?",
+            (new_id,json.dumps(row,ensure_ascii=False),old_id),
+        )
+
 def queue_init(path):
     db=sqlite3.connect(path,timeout=30)
     db.execute("PRAGMA busy_timeout=30000")
@@ -425,7 +462,17 @@ def queue_init(path):
     db.execute("CREATE TABLE IF NOT EXISTS discovery_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_discovery_records_domain ON discovery_records(domain,stage)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_discovery_records_stage ON discovery_records(stage,discovered_at)")
+    sanitize_existing_records(db)
     db.execute("UPDATE discovery_queue SET status='retry',available_at=CURRENT_TIMESTAMP WHERE status='processing'")
+    db.execute("""UPDATE discovery_queue SET status='blocked'
+                  WHERE status='retry' AND (
+                    last_error LIKE 'robots_http_%'
+                    OR last_error LIKE 'cross_origin_redirect_blocked:%'
+                    OR last_error='response_too_large'
+                    OR last_error LIKE 'HTTP Error 403:%'
+                    OR last_error LIKE '%CERTIFICATE_VERIFY_FAILED%'
+                    OR last_error LIKE '%UNSAFE_LEGACY_RENEGOTIATION_DISABLED%'
+                  )""")
     db.commit()
     return db
 
@@ -544,7 +591,16 @@ def queue_finish(db, domain, result, retry_base_seconds=30, max_attempts=5):
     robots_disallowed=result.get("robots_disallowed_paths",0)
     terminal_by_robots=robots_disallowed>0 and result.get("status")=="blocked"
     state="done" if status=="complete" or terminal_by_robots else "retry"
-    error=(result.get("robots_error") or (result.get("errors") or [{}])[0].get("reason")) if state=="retry" else None
+    error=(result.get("robots_error") or (result.get("errors") or [{}])[0].get("reason")) if state in ("retry","blocked") else None
+    permanent_error=bool(error) and (
+        str(error).startswith(("robots_http_","cross_origin_redirect_blocked:"))
+        or str(error)=="response_too_large"
+        or str(error).startswith("HTTP Error 403:")
+        or "CERTIFICATE_VERIFY_FAILED" in str(error)
+        or "UNSAFE_LEGACY_RENEGOTIATION_DISABLED" in str(error)
+    )
+    if state=="retry" and permanent_error:
+        state="blocked"
     db.execute("BEGIN IMMEDIATE")
     attempt=db.execute("SELECT attempts FROM discovery_queue WHERE domain=?",(domain,)).fetchone()[0]
     if state=="retry" and attempt>=max_attempts:
