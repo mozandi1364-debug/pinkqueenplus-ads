@@ -48,6 +48,7 @@ test("Vectorize stores approved listing embeddings and returns indexed similarit
         queried = true;
         assert.equal(vector.length, 256);
         assert.equal(options.topK, 1);
+        assert.equal(options.namespace, "approved-listings");
         assert.equal(options.returnMetadata, "all");
         return { matches: [{ id: "listing-" + listings[0].id, score: 0.91 }] };
       }
@@ -58,6 +59,7 @@ test("Vectorize stores approved listing embeddings and returns indexed similarit
   assert.equal(upserted.length, 1);
   assert.equal(upserted[0].id, "listing-" + listings[0].id);
   assert.equal(upserted[0].metadata.listingId, listings[0].id);
+  assert.equal(upserted[0].namespace, "approved-listings");
   assert.equal(queried, true);
   assert.equal(scores.get(listings[0].id), 0.91);
 });
