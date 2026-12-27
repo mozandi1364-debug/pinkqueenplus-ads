@@ -37,6 +37,7 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
   const records = listings.map((listing, index) => ({
     id: "listing-" + String(listing.id).slice(0, 56),
     values: vectors[index + 1],
+    namespace: "approved-listings",
     metadata: { listingId: String(listing.id) }
   }));
   if (records.some(record => !record.id || !Array.isArray(record.values) || record.values.length !== 256)) return null;
@@ -44,6 +45,7 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
     await env.VECTORIZE.upsert(records);
     const result = await env.VECTORIZE.query(vectors[0], {
       topK: listings.length,
+      namespace: "approved-listings",
       returnMetadata: "all"
     });
     if (!Array.isArray(result?.matches) || !result.matches.length) return null;
