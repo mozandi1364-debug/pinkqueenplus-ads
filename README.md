@@ -59,9 +59,20 @@ The platform does not currently establish independently verified live impression
 
 See the repository source and current deployment checks for implementation details. Do not assume that an open pull request or preview deployment is part of the production site.
 
-## Get involved
+## Join the community — make your first contribution in 10 minutes
 
-You do not need to be an experienced developer to help. Useful contributions include reproducible bug reports, mobile and accessibility testing, documentation improvements, careful code review and product feedback.
+You do not need to be an experienced developer. Choose one small, real action:
+
+- **Publisher or creator:** review the [publisher onboarding page](https://pinkqueenplus-ads-preview.pages.dev/publishers/) and tell us whether the next step is clear.
+- **Advertiser:** review the [advertiser page](https://pinkqueenplus-ads-preview.pages.dev/advertisers/) and tell us what you need before contacting a publisher.
+- **Mobile or accessibility tester:** report one confusing step, broken link or accessibility issue.
+- **Developer:** choose a scoped task from [good first issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/contribute).
+- **Documentation helper:** suggest one factual correction or clearer explanation.
+
+**Start here: [Your first 10-minute contribution](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/348).** You can comment “I want to help” and name your role; a maintainer can help you choose a small next step.
+
+Publishers can also go directly to [publisher onboarding](https://pinkqueenplus-ads-preview.pages.dev/publishers/). Please submit only your own publication and truthful information.
+
 
 1. Read the [Community Guide](docs/COMMUNITY.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
 2. Check [open issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues) and choose a task with clear acceptance criteria.
