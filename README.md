@@ -4,7 +4,7 @@
 
 PinkQueenPlus Ads is an early-stage open-source project exploring how advertisers can discover websites, social channels, newsletters, podcasts and creator-led media, while publishers can present their advertising opportunities.
 
-- **Live website:** https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+- **Canonical live website:** https://pinkqueenplus-ads-preview.pages.dev/
 - **Repository:** https://github.com/mozandi1364-debug/pinkqueenplus-ads
 - **API health:** https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/health
 - **License:** MIT
@@ -31,13 +31,13 @@ The platform is designed around:
 
 ## Explore
 
-- [Open the live marketplace](https://mozandi1364-debug.github.io/pinkqueenplus-ads/)
-- [Browse listings](https://mozandi1364-debug.github.io/pinkqueenplus-ads/listings/)
-- [For advertisers](https://mozandi1364-debug.github.io/pinkqueenplus-ads/advertisers/)
-- [For publishers](https://mozandi1364-debug.github.io/pinkqueenplus-ads/publishers/)
-- [Trust and operating standards](https://mozandi1364-debug.github.io/pinkqueenplus-ads/trust/)
-- [Privacy policy](https://mozandi1364-debug.github.io/pinkqueenplus-ads/privacy/)
-- [Terms of service](https://mozandi1364-debug.github.io/pinkqueenplus-ads/terms/)
+- [Open the live marketplace](https://pinkqueenplus-ads-preview.pages.dev/)
+- [Browse listings](https://pinkqueenplus-ads-preview.pages.dev/listings/)
+- [For advertisers](https://pinkqueenplus-ads-preview.pages.dev/advertisers/)
+- [For publishers](https://pinkqueenplus-ads-preview.pages.dev/publishers/)
+- [Trust and operating standards](https://pinkqueenplus-ads-preview.pages.dev/trust/)
+- [Privacy policy](https://pinkqueenplus-ads-preview.pages.dev/privacy/)
+- [Terms of service](https://pinkqueenplus-ads-preview.pages.dev/terms/)
 
 Check the live site before relying on any particular flow; routes and capabilities may change during development.
 
@@ -54,7 +54,7 @@ The platform does not currently establish independently verified live impression
 - **Frontend:** static HTML, CSS and JavaScript.
 - **API:** Cloudflare Worker.
 - **Database:** Cloudflare D1 (SQLite).
-- **Hosting:** GitHub Pages public site; Cloudflare services support API and preview/runtime functionality.
+- **Hosting:** Cloudflare Pages public site at https://pinkqueenplus-ads-preview.pages.dev/; the old GitHub Pages URL remains a legacy mirror and is not the canonical address.
 - **AI/search:** optional semantic and discovery components are under development; production end-to-end capability must be verified before being described as active.
 
 See the repository source and current deployment checks for implementation details. Do not assume that an open pull request or preview deployment is part of the production site.
