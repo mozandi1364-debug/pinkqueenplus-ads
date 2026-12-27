@@ -31,7 +31,7 @@ export async function semanticVectorsForListings(env, criteria, listings) {
   }
 }
  
-export async function pruneInactiveVectorizeListings(env, activeListings) {
+export async function pruneInactiveVectorizeListings(env) {
   if (!env.DB || !env.VECTORIZE || typeof env.VECTORIZE.deleteByIds !== "function") return false;
   try {
     const indexed = await env.DB.prepare("SELECT i.listing_id,i.vector_id FROM pp_semantic_vector_index i LEFT JOIN pp_listings l ON l.id=i.listing_id AND l.status='active' WHERE l.id IS NULL LIMIT 500").all();
@@ -996,7 +996,7 @@ export default {
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
         const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status,updated_at FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 30").all();
         const listings = result.results || [];
-        await pruneInactiveVectorizeListings(env, listings);
+        await pruneInactiveVectorizeListings(env);
         if (!listings.length) {
           return response(request, {
             criteria: parsed.criteria,
