@@ -24,6 +24,7 @@ Repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads
 | ID | Pull request | Current verified state | Remaining acceptance work |
 |---|---|---|---|
 | M5-PR-002 | [PR #315 — Connect Workers AI semantic matching to Vectorize](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/315) | Open draft; head `c1fb7693146819d0d127a19daa5152da23118589`; GitHub reports mergeable. Its 19 check runs show 18 success and 1 skipped; no submitted PR review is recorded. | Review namespace isolation, approved-listing-only indexing, D1 lifecycle migration, read-before-write behavior, update/delete handling and deterministic fallback. After explicit owner approval, integrate separately; apply the D1 migration and deploy the Worker only with approval. Then prove live write/read/match with an actually approved test listing. Do not describe Vectorize as production-operational before that proof. |
+| M5-PR-005 | [PR #336 — Keep listing metadata strictly free-only](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/336) | Open; source/test-only change; mergeability is still being calculated. | Review the regression test and ensure the new submission path stores `free`, not `negotiable`; after owner-approved merge/deployment, verify the live Worker path and existing records without writing production data. |
 
 **Integrated and removed from the active queue:** PR #314 (pretty listing URL fallback) merged; PR #317 (resumable 200-domain discovery) merged; PR #331 (bounded same-host official advertising/media-kit follow-up) merged. PR #316 was closed without merge because its scope was superseded by PR #331. The 200-domain run must not be repeated.
 
@@ -65,12 +66,12 @@ No new merge, production D1 write, Worker change or deployment is authorized by 
 | M5-ARCH-001 | Decide whether Cloudflare Pages `pages.dev` becomes the canonical host. No custom domain is owned and no domain purchase is permitted. | Explicit owner decision, then verify canonical tags, redirects, sitemap, robots, search indexing and consistent live content. |
 | M5-SEC-002 | Recheck same-origin authentication and session-cookie security as hosting routes evolve. | Verify HttpOnly/Secure/SameSite cookie behavior, CSRF protections, CSP, HSTS, frame/referrer/permissions policies and no sensitive token exposure in browser storage. |
 | M5-SEO-001 | Verify every public listing detail route and dynamic sitemap against real approved listings after inventory exists. | Live tests for valid, missing, malformed, private and unavailable records; correct canonical/OG/Twitter/structured data and no private-field leakage. |
-| M5-LEGAL-001 | Perform a fresh repository-wide and live-site scan for currency symbols, monetary amounts, placement-price fields and payment prompts. | Zero public UI occurrences, including legacy or hidden forms, mobile layouts, metadata and listing detail pages. Remove any remaining monetary wording/fields only through reviewed changes. |
+| M5-LEGAL-001 | Perform a fresh repository-wide and live-site scan for currency symbols, monetary amounts, placement-price fields and payment prompts. | Repository source scan (2026-12-27) found public listing APIs mask `price_text` and hardcode `free`, but the submission handler still stored the legacy value `negotiable` and an internal agent instruction still mentioned placement price. PR #336 proposes the source/test correction. This item remains open until that PR is reviewed and integrated with owner approval, the live public site and Worker are rescanned, and all public routes/metadata/mobile layouts show no monetary fields or prompts. |
 | M5-ANALYTICS-001 | Implement trustworthy, privacy-aware conversion measurement when real campaigns exist. | Distinguish raw redirects from unique visitors, inquiries and verified outcomes; do not claim sales or conversions from redirect counts. |
 
 ## F. Owner decisions / external dependencies
 
-- Review and explicitly approve PR #315 before merge. PRs #314 and #317 and #331 are already merged; PR #316 was superseded and closed.
+- Review and explicitly approve PRs #315 and #336 before merge. PRs #314 and #317 and #331 are already merged; PR #316 was superseded and closed.
 - Provide an owner-controlled mailbox and consent for a real email-delivery test.
 - Provide or approve isolated staging accounts for authentication and ownership tests.
 - Decide whether the existing Cloudflare Pages `pages.dev` hostname may become canonical.
