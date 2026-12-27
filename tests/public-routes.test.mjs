@@ -144,10 +144,11 @@ test("semantic matching is optional, multilingual, transparent and disclosed", a
   assert.match(page, /automatic rules-only fallback/);
   assert.match(privacy, /EmbeddingGemma 2/);
   assert.match(privacy, /zero data retention/);
-  assert.match(privacy, /stored by PinkQueenPlus Ads in a dedicated Cloudflare Vectorize namespace/);
-  assert.match(privacy, /advertiser's query embedding is used for that preview and is not stored/);
-  assert.match(trust, /stored in a dedicated Cloudflare Vectorize namespace/);
-  assert.match(privacy, /cleanup record and retries/);
+  assert.match(page, /currently deployed in-memory matching path does not retain embeddings/);
+  assert.match(page, /Vectorize-backed index is implemented in a pending release/);
+  assert.match(privacy, /currently deployed in-memory semantic path uses embeddings for the request without retaining them/);
+  assert.match(privacy, /after that mode is enabled/);
+  assert.match(trust, /Vectorize-backed storage is implemented in a pending release/);
   assert.match(privacy, /Sensitive audience targeting is not supported/);
   assert.match(trust, /strict daily free inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
