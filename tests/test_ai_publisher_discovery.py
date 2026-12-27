@@ -317,15 +317,22 @@ class PipelineTests(unittest.TestCase):
     def test_permanent_policy_and_transport_errors_are_blocked_not_retried(self):
         with tempfile.TemporaryDirectory() as directory:
             db = queue_init(str(Path(directory) / "queue.sqlite3"))
-            queue_add(db, ["blocked.example", "retry.example"])
-            batch = queue_take(db, 2)
-            self.assertEqual(len(batch), 2)
+            queue_add(db, ["blocked.example", "forbidden.example", "retry.example"])
+            batch = queue_take(db, 3)
+            self.assertEqual(len(batch), 3)
             queue_finish(
                 db,
                 "blocked.example",
                 {"domain": "blocked.example", "status": "partial", "records": [],
                  "errors": [{"reason": "cross_origin_redirect_blocked:blocked.example->other.example"}],
                  "robots_error": None},
+                retry_base_seconds=0,
+            )
+            queue_finish(
+                db,
+                "forbidden.example",
+                {"domain": "forbidden.example", "status": "partial", "records": [],
+                 "errors": [{"reason": "HTTP Error 403: Forbidden"}], "robots_error": None},
                 retry_base_seconds=0,
             )
             queue_finish(
@@ -337,6 +344,7 @@ class PipelineTests(unittest.TestCase):
             )
             states = dict(db.execute("SELECT domain,status FROM discovery_queue").fetchall())
             self.assertEqual(states["blocked.example"], "blocked")
+            self.assertEqual(states["forbidden.example"], "blocked")
             self.assertEqual(states["retry.example"], "retry")
             self.assertEqual(queue_take(db, 5), ["retry.example"])
             db.close()
