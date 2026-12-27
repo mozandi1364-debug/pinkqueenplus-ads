@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -33,10 +34,32 @@ test("listing cards and detail pages use the same stable title-and-ID slug", asy
   assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
 
-test("branded 404 page remains script-free for static-host security", async () => {
+test("branded 404 page only redirects valid pretty listing paths and preserves query parameters", async () => {
   const fallback = await read("../404.html");
-  assert.match(fallback, /<title>Page not found \| PinkQueenPlus Ads<\/title>/);
-  assert.doesNotMatch(fallback, /<script/i);
+  assert.ok(fallback.includes("<title>Page not found | PinkQueenPlus Ads</title>"));
+  assert.ok(fallback.includes("const match = location.pathname.match"));
+  assert.ok(fallback.includes('query.set("slug", match[1])'));
+  assert.ok(fallback.includes("location.replace(target)"));
+  assert.ok(fallback.includes("if (!match) return"));
+  const scriptStart = fallback.indexOf("<script>") + "<script>".length;
+  const scriptEnd = fallback.indexOf("</script>", scriptStart);
+  const script = scriptStart >= "<script>".length && scriptEnd > scriptStart
+    ? fallback.slice(scriptStart, scriptEnd)
+    : "";
+  assert.ok(script, "The scoped fallback script must exist");
+  const run = (pathname, search) => {
+    let redirected = null;
+    vm.runInNewContext(script, {
+      URLSearchParams,
+      location: { pathname, search, replace(value) { redirected = value; } }
+    });
+    return redirected;
+  };
+  assert.equal(
+    run("/pinkqueenplus-ads/listing/ai-tools-germany/", "?utm_source=newsletter&slug=old"),
+    "/pinkqueenplus-ads/listing/?utm_source=newsletter&slug=ai-tools-germany"
+  );
+  assert.equal(run("/pinkqueenplus-ads/not-a-listing/", "?utm_source=newsletter"), null);
 });
 
 test("status page is discoverable from the homepage and sitemap", async () => {
