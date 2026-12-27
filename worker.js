@@ -34,9 +34,8 @@ export async function semanticVectorsForListings(env, criteria, listings) {
 export async function pruneInactiveVectorizeListings(env, activeListings) {
   if (!env.DB || !env.VECTORIZE || typeof env.VECTORIZE.deleteByIds !== "function") return false;
   try {
-    const indexed = await env.DB.prepare("SELECT listing_id,vector_id FROM pp_semantic_vector_index").all();
-    const activeIds = new Set((Array.isArray(activeListings) ? activeListings : []).map(item => String(item.id)));
-    const stale = (indexed.results || []).filter(item => item.vector_id && !activeIds.has(String(item.listing_id)));
+    const indexed = await env.DB.prepare("SELECT i.listing_id,i.vector_id FROM pp_semantic_vector_index i LEFT JOIN pp_listings l ON l.id=i.listing_id AND l.status='active' WHERE l.id IS NULL LIMIT 500").all();
+    const stale = (indexed.results || []).filter(item => item.vector_id);
     for (let offset = 0; offset < stale.length; offset += 100) {
       const batch = stale.slice(offset, offset + 100);
       await env.VECTORIZE.deleteByIds(batch.map(item => String(item.vector_id)));
