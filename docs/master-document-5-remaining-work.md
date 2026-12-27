@@ -27,9 +27,13 @@ No implementation pull requests remain open from this rollout. The following cha
 - PR #337 merged: monetary-neutral public copy on `/pricing/`, `/trust/` and `/publisher-opportunities/`; removed the monetary capability registry item. Merge commit: `62bf51e5259f753126cfbf11eb98ea12032dd865`.
 - PR #338 merged: quota-safe Vectorize semantic matching, `approved-listings` namespace, transient advertiser query embeddings, D1 tracking recovery and bounded stale-vector cleanup. Merge commit: `fb335cd767199fd39ab22e098a2b564a6b663080`.
 - PR #339 merged: D1 schema now permits the free-only listing value while preserving existing listing metadata and indexes. Merge commit: `1fa1045663528169131d6637d76cddd01a9694a9`.
+- PR #340 merged: removed the remaining monetary terminology from public About, Campaign Toolkit, market, Matching, Messages, Privacy, resource and Terms pages. Merge commit: `cdebd13457f2982b8b43094bffcddaaf043001b4`.
+- PR #341 merged: updated Matching, Privacy, Trust and the capability registry to describe the deployed Vectorize path truthfully, and fixed the Vectorize result-mode label. Merge commit: `891b8366f44ff7029cdd889bfd4b2ff3d8d49099`.
 - PR #315 was closed as superseded by PR #338. PRs #314, #317 and #331 were already merged; PR #316 was superseded and closed.
 
 Production rollout completed under the owner's explicit approval:
+- PR #340's Pages deployment succeeded; a live audit rechecked all 26 public HTML routes and found no monetary wording, amounts, currency symbols, price-entry fields or payment prompts.
+- PR #341's Pages deployment succeeded; live Matching, Privacy, Trust and `status/capabilities.json` fetches confirm the deployed Vectorize disclosures are visible.
 - Applied `20261227_free_listing_pricing_model.sql` and `20261227_semantic_vector_index.sql` to production D1 database `pinkqueenplus-ads-db`.
 - Verified `pp_listings.pricing_model` accepts `free`, the semantic index table exists, all six listing indexes remain, and `PRAGMA foreign_key_check` returns no rows.
 - Deployed Worker version `103` (`11efd6b6-c90b-4449-95d3-a41315580414`) at 100% traffic. Deployment ID: `2f2aedf8-55ec-403b-897c-201557f75ca6`.
@@ -81,7 +85,7 @@ Production rollout completed under the owner's explicit approval:
 - Decide whether the existing Cloudflare Pages `pages.dev` hostname may become canonical.
 - Provide one genuine publisher listing through the normal account and moderation flow so Vectorize write/read/match can be tested without fabricating data.
 - Review discovery evidence and explicitly authorize any publisher contact or outreach.
-- The 2026-12-27 approval covered merging PRs #336, #337, #338 and #339, applying the two D1 migrations, and deploying Worker version 103. Any unrelated destructive data change or external publisher contact still requires separate permission.
+- The 2026-12-27 approval covered merging PRs #336, #337, #338, #339, #340 and #341, applying the two D1 migrations, and deploying Worker version 103. Any unrelated destructive data change or external publisher contact still requires separate permission.
 
 ## Completion rules
 
