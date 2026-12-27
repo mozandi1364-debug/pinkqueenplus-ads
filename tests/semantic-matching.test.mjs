@@ -99,18 +99,26 @@ test("Vectorize refreshes an embedding when its listing timestamp changes", asyn
   assert.equal(upserted[0].metadata.updatedAt, "2026-12-27 08:00:00");
 });
 
-test("Vectorize falls back to upsert when the existing-vector lookup fails", async () => {
-  let upserted = [];
+test("Vectorize avoids quota-consuming writes when the existing-vector lookup fails", async () => {
+  let upsertCalls = 0;
   const env = {
     VECTORIZE: {
       async getByIds() { throw new Error("temporary read failure"); },
-      async upsert(records) { upserted = records; },
+      async upsert() { upsertCalls += 1; },
       async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.84 }] }; }
     }
   };
   const scores = await vectorizeSemanticScores(env, listings, [Array(256).fill(0), Array(256).fill(1)]);
-  assert.equal(upserted.length, 1);
-  assert.equal(scores.get(listings[0].id), 0.84);
+  assert.equal(upsertCalls, 0);
+  assert.equal(scores, null);
+});
+
+test("Vectorize avoids writes when read-before-write is unsupported", async () => {
+  let upsertCalls = 0;
+  const env = { VECTORIZE: { async upsert() { upsertCalls += 1; }, async query() { return { matches: [] }; } } };
+  const scores = await vectorizeSemanticScores(env, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(scores, null);
 });
 
 test("Vectorize returns null when the index has no visible matches yet", async () => {
