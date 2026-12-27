@@ -206,7 +206,7 @@ test("D1 listing schema accepts free-only submissions and preserves existing lis
   const migration = await read("../migrations/20261227_free_listing_pricing_model.sql");
   assert.match(migration, /pricing_model TEXT NOT NULL DEFAULT 'free' CHECK\(pricing_model IN \('free','fixed','cpm','package','barter','negotiable'\)\)/);
   assert.match(migration, /INSERT INTO pp_listings_new[\s\S]*SELECT[\s\S]*FROM pp_listings/);
-  assert.match(migration, /NULL, status, created_at, updated_at/);
+  assert.match(migration, /price_text, status, created_at, updated_at/);
   assert.match(migration, /'free',[\s\S]*metrics_status, rejection_reason/);
   assert.match(migration, /DROP TABLE pp_listings/);
   assert.match(migration, /ALTER TABLE pp_listings_new RENAME TO pp_listings/);
