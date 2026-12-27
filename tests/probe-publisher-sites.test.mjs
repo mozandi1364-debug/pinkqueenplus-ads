@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseRobots, robotsAllows, probePublisherDomains } from "../scripts/probe-publisher-sites.mjs";
+
+test("robots rules honor longest match and allow override", () => {
+ const rules=parseRobots("User-agent: *\nDisallow: /\nAllow: /about\nDisallow: /private");
+ assert.equal(robotsAllows(rules,"/"),false); assert.equal(robotsAllows(rules,"/about"),true); assert.equal(robotsAllows(rules,"/private"),false);
+});
+test("invalid and duplicate domains are filtered", async()=>{
+ const report=await probePublisherDomains(["example.com","https://www.example.com","not a domain"],{maxRequests:1,delayMs:0,fetchImpl:async()=>new Response("User-agent: *\nDisallow: /",{status:200,headers:{"content-type":"text/plain"}})});
+ assert.equal(report.domainsProcessed,1); assert.equal(report.requestsMade,1);
+});
+test("advertising language is a review signal only",async()=>{
+ const fetchImpl=async url=>url.endsWith("/robots.txt")?new Response("User-agent: *\nAllow: /",{status:200,headers:{"content-type":"text/plain"}}):new Response('<html><head><title>Example News</title></head><body><a href="/advertise">Advertise with us</a></body></html>',{status:200,headers:{"content-type":"text/html"}});
+ const report=await probePublisherDomains(["example.com"],{maxRequests:7,delayMs:0,fetchImpl});
+ assert.equal(report.results[0].candidateAdvertisingEvidence,true); assert.equal(report.results[0].reviewStatus,"needs_human_review");
+});
+test("non-HTML pages are rejected",async()=>{
+ const fetchImpl=async url=>url.endsWith("/robots.txt")?new Response("User-agent: *\nAllow: /",{status:200,headers:{"content-type":"text/plain"}}):new Response("{}",{status:200,headers:{"content-type":"application/json"}});
+ const report=await probePublisherDomains(["example.org"],{maxRequests:7,delayMs:0,fetchImpl}); assert.equal(report.results[0].candidateAdvertisingEvidence,false);
+});
+test("domain and request caps are enforced",async()=>{
+ let calls=0; const report=await probePublisherDomains(["a.example","b.example","c.example"],{maxDomains:2,maxRequests:2,delayMs:0,fetchImpl:async()=>{calls++;return new Response("User-agent: *\nDisallow: /",{status:200,headers:{"content-type":"text/plain"}})}});
+ assert.equal(report.domainsProcessed,2); assert.equal(report.requestsMade,2); assert.equal(calls,2);
+});

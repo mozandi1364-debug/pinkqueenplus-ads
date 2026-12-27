@@ -3,6 +3,9 @@ name: Global prospecting tests
 on:
   pull_request:
     paths:
+      - "scripts/probe-publisher-sites.mjs"
+      - "tests/probe-publisher-sites.test.mjs"
+      - "docs/PUBLISHER_DISCOVERY_PILOT.md"
       - "outreach/prospecting.mjs"
       - "tests/global-prospecting.test.mjs"
       - "docs/GLOBAL_PROSPECTING.md"
@@ -15,6 +18,7 @@ on:
       - ".github/workflows/global-prospecting-tests.yml"
   push:
     branches:
+      - fix/publisher-discovery-rebased
       - global-prospecting-foundation
       - prospect-database-admin-integration
       - prospect-opt-in-handoff
@@ -42,7 +46,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check prospecting and Worker syntax
-        run: node --check outreach/prospecting.mjs && node --check worker.js
-      - name: Run prospecting and existing email specialist tests
-        run: node --test tests/global-prospecting.test.mjs tests/prospecting-api.test.mjs tests/email-outreach-specialists.test.mjs
+      - name: Check publisher probe, prospecting and Worker syntax
+        run: node --check scripts/probe-publisher-sites.mjs && node --check outreach/prospecting.mjs && node --check worker.js
+      - name: Run publisher probe, prospecting and existing email specialist tests
+        run: node --test tests/probe-publisher-sites.test.mjs tests/global-prospecting.test.mjs tests/prospecting-api.test.mjs tests/email-outreach-specialists.test.mjs
