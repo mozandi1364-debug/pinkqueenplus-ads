@@ -75,6 +75,14 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
       return !current || String(current.metadata?.updatedAt || "") !== record.metadata.updatedAt;
     });
     if (changed.length) {
+      if (env.DB) {
+        if (typeof env.DB.prepare !== "function") return null;
+        try {
+          await env.DB.prepare("SELECT listing_id FROM pp_semantic_vector_index LIMIT 0").all();
+        } catch {
+          return null;
+        }
+      }
       await env.VECTORIZE.upsert(changed);
       if (env.DB?.batch) {
         await env.DB.batch(changed.map(record => env.DB.prepare(
