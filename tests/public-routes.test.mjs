@@ -41,7 +41,11 @@ test("branded 404 page only redirects valid pretty listing paths and preserves q
   assert.ok(fallback.includes('query.set("slug", match[1])'));
   assert.ok(fallback.includes("location.replace(target)"));
   assert.ok(fallback.includes("if (!match) return"));
-  const script = fallback.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+  const scriptStart = fallback.indexOf("<script>") + "<script>".length;
+  const scriptEnd = fallback.indexOf("</script>", scriptStart);
+  const script = scriptStart >= "<script>".length && scriptEnd > scriptStart
+    ? fallback.slice(scriptStart, scriptEnd)
+    : "";
   assert.ok(script, "The scoped fallback script must exist");
   const run = (pathname, search) => {
     let redirected = null;
