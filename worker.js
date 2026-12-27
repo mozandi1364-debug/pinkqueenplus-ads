@@ -31,6 +31,26 @@ export async function semanticVectorsForListings(env, criteria, listings) {
   }
 }
  
+export async function pruneInactiveVectorizeListings(env, activeListings) {
+  if (!env.DB || !env.VECTORIZE || typeof env.VECTORIZE.deleteByIds !== "function") return false;
+  try {
+    const indexed = await env.DB.prepare("SELECT listing_id,vector_id FROM pp_semantic_vector_index").all();
+    const activeIds = new Set((Array.isArray(activeListings) ? activeListings : []).map(item => String(item.id)));
+    const stale = (indexed.results || []).filter(item => item.vector_id && !activeIds.has(String(item.listing_id)));
+    for (let offset = 0; offset < stale.length; offset += 100) {
+      const batch = stale.slice(offset, offset + 100);
+      await env.VECTORIZE.deleteByIds(batch.map(item => String(item.vector_id)));
+      await env.DB.batch(batch.map(item => env.DB.prepare(
+        "DELETE FROM pp_semantic_vector_index WHERE listing_id=? AND vector_id=?"
+      ).bind(item.listing_id, item.vector_id)));
+    }
+    return true;
+  } catch {
+    console.warn("VECTORIZE_STALE_VECTOR_CLEANUP_UNAVAILABLE");
+    return false;
+  }
+}
+
 export async function vectorizeSemanticScores(env, listings, vectors) {
   if (!env.VECTORIZE || !Array.isArray(listings) || !Array.isArray(vectors) ||
       vectors.length !== listings.length + 1 || !listings.length || listings.length > 30) return null;
@@ -56,6 +76,11 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
       return !current || String(current.metadata?.updatedAt || "") !== record.metadata.updatedAt;
     });
     if (changed.length) await env.VECTORIZE.upsert(changed);
+    if (env.DB?.batch) {
+      await env.DB.batch(records.map(record => env.DB.prepare(
+        "INSERT INTO pp_semantic_vector_index(listing_id,vector_id,updated_at) VALUES(?,?,?) ON CONFLICT(listing_id) DO UPDATE SET vector_id=excluded.vector_id,updated_at=excluded.updated_at,indexed_at=CURRENT_TIMESTAMP"
+      ).bind(record.metadata.listingId, record.id, record.metadata.updatedAt)));
+    }
     const result = await env.VECTORIZE.query(vectors[0], {
       topK: listings.length,
       namespace: "approved-listings",
@@ -972,6 +997,7 @@ export default {
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
         const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status,updated_at FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 30").all();
         const listings = result.results || [];
+        await pruneInactiveVectorizeListings(env, listings);
         if (!listings.length) {
           return response(request, {
             criteria: parsed.criteria,
