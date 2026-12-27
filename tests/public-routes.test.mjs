@@ -193,6 +193,22 @@ test("public capability registry documents optional semantic matching without in
 });
 
 
+test("remaining public informational pages contain no monetary or payment terminology", async () => {
+  const paths = [
+    "../about/index.html",
+    "../campaign-kit/index.html",
+    "../markets/europe/index.html",
+    "../markets/germany/index.html",
+    "../matching/index.html",
+    "../messages/index.html",
+    "../privacy/index.html",
+    "../resources/free-advertising-for-small-business/index.html",
+    "../terms/index.html"
+  ];
+  const pages = await Promise.all(paths.map(read));
+  assert.doesNotMatch(pages.join("\\n"), /\\b(?:price|pricing|paid placement|placement fee|fees?|commission|currency|payment|payments|wallet|escrow|withdrawal|banking|card details)\\b|€|£|\\$/i);
+});
+
 test("publisher submission stores only free legacy pricing metadata and never suggests paid placements", async () => {
   const worker = await read("../worker.js");
   assert.match(worker, /const pricingModel = "free";/);
