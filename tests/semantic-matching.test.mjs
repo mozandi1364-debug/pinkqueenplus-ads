@@ -43,6 +43,7 @@ test("Vectorize stores approved listing embeddings and returns indexed similarit
   let queried = false;
   const env = {
     VECTORIZE: {
+      async getByIds() { return []; },
       async upsert(records) { upserted = records; return { mutationId: "mutation-1" }; },
       async query(vector, options) {
         queried = true;
@@ -62,6 +63,40 @@ test("Vectorize stores approved listing embeddings and returns indexed similarit
   assert.equal(upserted[0].namespace, "approved-listings");
   assert.equal(queried, true);
   assert.equal(scores.get(listings[0].id), 0.91);
+});
+
+
+test("Vectorize skips unchanged listing embeddings to avoid repeat writes", async () => {
+  let upsertCalls = 0;
+  const env = {
+    VECTORIZE: {
+      async getByIds(ids) {
+        return [{ id: ids[0], metadata: { listingId: listings[0].id, updatedAt: "2026-12-27 08:00:00" } }];
+      },
+      async upsert() { upsertCalls += 1; },
+      async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.88 }] }; }
+    }
+  };
+  const unchanged = [{ ...listings[0], updated_at: "2026-12-27 08:00:00" }];
+  await vectorizeSemanticScores(env, unchanged, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+});
+
+test("Vectorize refreshes an embedding when its listing timestamp changes", async () => {
+  let upserted = [];
+  const env = {
+    VECTORIZE: {
+      async getByIds(ids) {
+        return [{ id: ids[0], metadata: { listingId: listings[0].id, updatedAt: "2026-12-26 08:00:00" } }];
+      },
+      async upsert(records) { upserted = records; },
+      async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.88 }] }; }
+    }
+  };
+  const changed = [{ ...listings[0], updated_at: "2026-12-27 08:00:00" }];
+  await vectorizeSemanticScores(env, changed, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upserted.length, 1);
+  assert.equal(upserted[0].metadata.updatedAt, "2026-12-27 08:00:00");
 });
 
 test("Vectorize safely falls back when the binding is unavailable", async () => {
