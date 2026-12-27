@@ -159,10 +159,11 @@ test("semantic matching is optional, multilingual, transparent and disclosed", a
   assert.match(privacy, /EmbeddingGemma 2/);
   assert.match(privacy, /zero data retention/);
   assert.match(page, /currently deployed in-memory matching path does not retain embeddings/);
-  assert.match(page, /Vectorize-backed index is implemented in a pending release/);
+  assert.match(page, /Vectorize-backed approved-listing index and D1 tracking migration are deployed/);
+  assert.match(page, /Vectorize semantic \+ explainable rules/);
   assert.match(privacy, /currently deployed in-memory semantic path uses embeddings for the request without retaining them/);
   assert.match(privacy, /after that mode is enabled/);
-  assert.match(trust, /Vectorize-backed storage is implemented in a pending release/);
+  assert.match(trust, /deployed Vectorize-backed index stores embeddings only for active approved publisher listings/);
   assert.match(privacy, /Sensitive audience targeting is not supported/);
   assert.match(trust, /strict daily free inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
@@ -183,8 +184,8 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.note, /500 estimated-neuron daily budget/);
   assert.match(semantic.note, /rules-only fallback/);
   assert.match(semantic.note, /currently deployed path uses in-memory embeddings/);
-  assert.match(semantic.note, /pending release/);
-  assert.match(semantic.note, /Worker deployment plus the D1 tracking migration/);
+  assert.match(semantic.note, /deployed path uses the dedicated approved-listings Vectorize namespace/);
+  assert.match(semantic.note, /No approved active listings currently exist/);
   const vectorMigration = await read("../migrations/20261227_semantic_vector_index.sql");
   assert.match(vectorMigration, /CREATE TABLE IF NOT EXISTS pp_semantic_vector_index/);
   assert.match(vectorMigration, /listing_id TEXT PRIMARY KEY/);
