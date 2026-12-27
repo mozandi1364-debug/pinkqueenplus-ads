@@ -167,10 +167,9 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.state, /Available/);
   assert.match(semantic.note, /500 estimated-neuron daily budget/);
   assert.match(semantic.note, /rules-only fallback/);
-  assert.match(semantic.note, /stored in the dedicated Vectorize namespace/);
-  assert.match(semantic.note, /query embeddings are not retained/);
-  assert.match(semantic.note, /inactive listing vectors are pruned/);
-  assert.match(semantic.note, /failed deletions retained for retry/);
+  assert.match(semantic.note, /currently deployed path uses in-memory embeddings/);
+  assert.match(semantic.note, /pending release/);
+  assert.match(semantic.note, /Worker deployment plus the D1 tracking migration/);
   assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
   const vectorMigration = await read("../migrations/20261227_semantic_vector_index.sql");
   assert.match(vectorMigration, /CREATE TABLE IF NOT EXISTS pp_semantic_vector_index/);
