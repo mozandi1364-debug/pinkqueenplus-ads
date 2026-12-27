@@ -84,7 +84,7 @@ test("six dedicated market pages have canonical metadata and sitemap entries", a
 test("public capability registry covers all required service features without sensitive fields", async () => {
   const registry = JSON.parse(await read("../status/capabilities.json"));
   const names = registry.capabilities.map(item => item.name);
-  for (const required of ["Email verification", "Password recovery", "Multi-factor authentication (MFA)", "Authentication", "Messaging", "Listing moderation", "API availability", "Database availability", "Payment processing"]) {
+  for (const required of ["Email verification", "Password recovery", "Multi-factor authentication (MFA)", "Authentication", "Messaging", "Listing moderation", "API availability", "Database availability"]) {
     assert.ok(names.includes(required), "Missing public capability: " + required);
   }
   assert.doesNotMatch(JSON.stringify(registry), /token|secret|password_hash|database_id|admin_key/i);
@@ -142,8 +142,10 @@ test("public copy consistently presents free access without commercial placement
   assert.ok(!home.includes(">Pricing<"), "Homepage must use the Free access label.");
   assert.doesNotMatch(publishers, /advertising terms|pricing information|placement fee|CPM/i);
   assert.match(publishers, /free publisher listing/i);
-  assert.match(publisherGuide, /No placement prices or payments are part of PinkQueenPlus Ads/);
-  assert.match(pricing, /does not sell advertising positions, charge listing fees, offer paid visibility or upgrades, collect commissions, or process advertising payments/);
+  assert.match(publisherGuide, /Marketplace access and standard listings are available to participants/);
+  assert.doesNotMatch(publisherGuide, /placement prices|payments through the platform|collect payments|paid placement|placement fee|CPM/i);
+  assert.match(pricing, /helps advertisers discover publishers/);
+  assert.doesNotMatch(pricing, /advertising positions|listing fees|paid visibility|upgrades|commissions|payments|currency|price|rate/i);
   assert.doesNotMatch(pricing, /\$0|€\s?\d|CPM proposal|package rate|negotiable quote/i);
 });
 
