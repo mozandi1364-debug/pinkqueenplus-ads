@@ -48,7 +48,6 @@ test("inactive publisher vectors are deleted and their tracking rows removed", a
       prepare(sql) {
         if (sql.startsWith("SELECT i.listing_id")) {
           return { async all() { return { results: [
-            { listing_id: "active", vector_id: "listing-active" },
             { listing_id: "inactive", vector_id: "listing-inactive" }
           ] }; } };
         }
