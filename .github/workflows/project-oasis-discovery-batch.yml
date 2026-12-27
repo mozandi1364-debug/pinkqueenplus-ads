@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 25
     concurrency:
       group: project-oasis-discovery-${{ github.head_ref || github.ref_name }}-${{ matrix.partition_index }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
