@@ -63,6 +63,7 @@ See the repository source and current deployment checks for implementation detai
 
 - [Public roadmap](docs/ROADMAP.md) — available work, open PRs, blockers and planned milestones.
 - [Development guide](docs/DEVELOPMENT.md) — prerequisites, static build, focused tests and local preview limitations.
+- [GitHub visibility and organic community growth](docs/GITHUB_VISIBILITY_AND_STARS_PLAN.md) — staged global community goals and ethical growth practices.
 
 ## Contributing
 
