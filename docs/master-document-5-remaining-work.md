@@ -28,6 +28,7 @@ Repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads
 **Integrated and removed from the active queue:** PR #314 (pretty listing URL fallback) merged; PR #317 (resumable 200-domain discovery) merged; PR #331 (bounded same-host official advertising/media-kit follow-up) merged. PR #316 was closed without merge because its scope was superseded by PR #331. The 200-domain run must not be repeated.
 
 No new merge, production D1 write, Worker change or deployment is authorized by this checklist.
+
 ## B. Publisher discovery and real marketplace supply
 
 | ID | Remaining work | Acceptance evidence |
