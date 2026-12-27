@@ -19,16 +19,22 @@ Repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads
 - Preserve the existing public site and user data. No destructive changes without explicit approval.
 - Prefer read-only checks, bounded jobs, checkpoints, deduplication, privacy redaction, and free-tier-safe resource usage.
 
-## A. Open pull requests — review and integration pending
+## A. Pull request integration
 
-| ID | Pull request | Current verified state | Remaining acceptance work |
-|---|---|---|---|
-| M5-PR-007 | [PR #338 — Integrate quota-safe Vectorize matching with free-only public safeguards](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/338) | Open; branch based on the latest main after PRs #336 and #337; all validation checks are queued/in progress at the time of this update. | Wait for every required check to complete successfully. Then merge, apply the additive D1 tracking migration, deploy the Worker only after verifying bindings and migration state, and run a controlled end-to-end test. No production migration or Worker deployment has yet occurred. |
+No implementation pull requests remain open from this rollout. The following changes are integrated into `main`:
 
-**Integrated and removed from the active queue:** PR #314 (pretty listing URL fallback) merged; PR #317 (resumable 200-domain discovery) merged; PR #331 (bounded same-host official advertising/media-kit follow-up) merged. PR #316 was closed without merge because its scope was superseded by PR #331. The 200-domain run must not be repeated.
+- PR #336 merged: free-only publisher submission metadata (`pricing_model = free`) and removed the internal paid-placement instruction. Merge commit: `0c67131ce22e9906501a4698fded5da7570c0f9a`.
+- PR #337 merged: monetary-neutral public copy on `/pricing/`, `/trust/` and `/publisher-opportunities/`; removed the monetary capability registry item. Merge commit: `62bf51e5259f753126cfbf11eb98ea12032dd865`.
+- PR #338 merged: quota-safe Vectorize semantic matching, `approved-listings` namespace, transient advertiser query embeddings, D1 tracking recovery and bounded stale-vector cleanup. Merge commit: `fb335cd767199fd39ab22e098a2b564a6b663080`.
+- PR #339 merged: D1 schema now permits the free-only listing value while preserving existing listing metadata and indexes. Merge commit: `1fa1045663528169131d6637d76cddd01a9694a9`.
+- PR #315 was closed as superseded by PR #338. PRs #314, #317 and #331 were already merged; PR #316 was superseded and closed.
 
-The owner explicitly approved merging the previously listed PRs and the necessary rollout on 2026-12-27. PRs #336 and #337 are now merged; PR #338 remains gated on green CI before merge and controlled rollout.
-
+Production rollout completed under the owner's explicit approval:
+- Applied `20261227_free_listing_pricing_model.sql` and `20261227_semantic_vector_index.sql` to production D1 database `pinkqueenplus-ads-db`.
+- Verified `pp_listings.pricing_model` accepts `free`, the semantic index table exists, all six listing indexes remain, and `PRAGMA foreign_key_check` returns no rows.
+- Deployed Worker version `103` (`11efd6b6-c90b-4449-95d3-a41315580414`) at 100% traffic. Deployment ID: `2f2aedf8-55ec-403b-897c-201557f75ca6`.
+- Live Worker health returned `operational` with database `connected`; public listings API returned an empty list and the expected approved-only notice.
+- Production currently has zero approved active listings. Therefore a real Vectorize embedding write/read/match acceptance test remains blocked until a genuine publisher listing is approved. Do not claim matching is exercised on live inventory yet.
 ## B. Publisher discovery and real marketplace supply
 
 | ID | Remaining work | Acceptance evidence |
