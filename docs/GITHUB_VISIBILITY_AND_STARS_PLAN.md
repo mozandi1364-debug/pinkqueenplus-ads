@@ -153,7 +153,7 @@ Execution update (2026-12-27): README contributor onboarding and static build qu
 ### Days 4–7: Contributor readiness
 - [x] Contribution, security and conduct documents are present.
 - [x] Bug, feature and pull-request templates are present; a community feedback template is being added in PR #324.
-- [x] At least one newcomer-friendly task is available as Issue #321; continue triage without hiding unresolved work.
+- [x] Three bounded newcomer-friendly tasks are available: Issues #321 (real screenshots/demo), #325 (accessibility QA) and #326 (documentation link QA). Continue triage without hiding unresolved work.
 - [ ] Enable GitHub Discussions only after an authorized owner setting change and moderation plan.
 
 ### Week 2: Product proof
