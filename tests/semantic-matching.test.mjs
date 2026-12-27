@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { semanticVectorsForListings, vectorizeSemanticScores } from "../worker.js";
+import worker, { pruneInactiveVectorizeListings, semanticVectorsForListings, vectorizeSemanticScores } from "../worker.js";
 
 const criteria = { category: "technology", country: "Germany", language: "English", mediaFormat: "website", audienceKeywords: ["AI"] };
 const listings = [{ id: "a".repeat(32), title: "AI tools", description: "Technology software", category: "technology", country: "Germany", media_format: "website", language: "English" }];
@@ -36,6 +36,49 @@ test("semantic inference uses one bounded multilingual batch and 256 dimensions"
   assert.equal(called, true);
   assert.equal(vectors.length, 2);
   assert.equal(vectors[0].length, 256);
+});
+
+
+test("inactive publisher vectors are deleted and their tracking rows removed", async () => {
+  const deleted = [];
+  const removed = [];
+  const env = {
+    VECTORIZE: { async deleteByIds(ids) { deleted.push(...ids); return { mutationId: "delete-1" }; } },
+    DB: {
+      prepare(sql) {
+        if (sql.startsWith("SELECT listing_id")) {
+          return { async all() { return { results: [
+            { listing_id: "active", vector_id: "listing-active" },
+            { listing_id: "inactive", vector_id: "listing-inactive" }
+          ] }; } };
+        }
+        return { bind(...values) { return { sql, values }; } };
+      },
+      async batch(statements) { removed.push(...statements); return []; }
+    }
+  };
+  const ok = await pruneInactiveVectorizeListings(env, [{ id: "active" }]);
+  assert.equal(ok, true);
+  assert.deepEqual(deleted, ["listing-inactive"]);
+  assert.equal(removed.length, 1);
+  assert.deepEqual(removed[0].values, ["inactive", "listing-inactive"]);
+});
+
+test("inactive-vector cleanup leaves tracking intact when Vectorize deletion fails", async () => {
+  let batchCalls = 0;
+  const env = {
+    VECTORIZE: { async deleteByIds() { throw new Error("temporary delete failure"); } },
+    DB: {
+      prepare(sql) {
+        if (sql.startsWith("SELECT listing_id")) return { async all() { return { results: [{ listing_id: "inactive", vector_id: "listing-inactive" }] }; } };
+        return { bind() { return {}; } };
+      },
+      async batch() { batchCalls += 1; }
+    }
+  };
+  const ok = await pruneInactiveVectorizeListings(env, []);
+  assert.equal(ok, false);
+  assert.equal(batchCalls, 0);
 });
 
 test("Vectorize stores approved listing embeddings and returns indexed similarity scores", async () => {
