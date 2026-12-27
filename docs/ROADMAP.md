@@ -24,10 +24,10 @@ The availability of a public page does not mean every account, listing or campai
 | Work | Status | Acceptance required |
 |---|---|---|
 | Vectorize semantic matching | [PR #315](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/315) draft | Review namespace isolation, D1 lifecycle migration and fallback; prove live indexing and retrieval with an approved listing before production activation. |
-| Same-host publisher advertising-page discovery | [PR #316](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/316) open | Resolve conflicts with the merged 200-domain pipeline, rerun tests and review robots compliance, bounded fetches and evidence provenance. |
+| Same-host publisher advertising-page discovery | [PR #331](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/331) merged | Follows up to four explicit same-host HTTPS advertising/media-kit pages per domain with robots checks, crawl pacing, bounded retries and evidence provenance. |
 
 
-PR #314 (pretty listing URL fallback) and PR #317 (resumable, evidence-first 200-domain discovery) are merged. PRs #318, #320, #322 and #323 delivered Master Document 5, README/roadmap/community-growth documentation and follow-up status corrections. PR #324 is adding the Community Guide, structured feedback form and community launch resources. Open PRs and their previews are not production features until merged and deployed with live verification.
+PR #314 (pretty listing URL fallback), PR #317 (resumable, evidence-first 200-domain discovery), and PR #331 (bounded same-host HTTPS follow-up of explicit advertising/media-kit pages) are merged. PRs #318, #320, #322 and #323 delivered Master Document 5, README/roadmap/community-growth documentation and follow-up status corrections. PR #324 added the Community Guide, structured feedback form and community launch resources. Open PRs and their previews are not production features until merged and deployed with live verification.
 
 ## Blocked or requiring maintainer decision
 
