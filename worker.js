@@ -74,12 +74,12 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
       const current = existingById.get(record.id);
       return !current || String(current.metadata?.updatedAt || "") !== record.metadata.updatedAt;
     });
-    if (changed.length) await env.VECTORIZE.upsert(changed);
     if (env.DB?.batch) {
       await env.DB.batch(records.map(record => env.DB.prepare(
         "INSERT INTO pp_semantic_vector_index(listing_id,vector_id,updated_at) VALUES(?,?,?) ON CONFLICT(listing_id) DO UPDATE SET vector_id=excluded.vector_id,updated_at=excluded.updated_at,indexed_at=CURRENT_TIMESTAMP"
       ).bind(record.metadata.listingId, record.id, record.metadata.updatedAt)));
     }
+    if (changed.length) await env.VECTORIZE.upsert(changed);
     const result = await env.VECTORIZE.query(vectors[0], {
       topK: listings.length,
       namespace: "approved-listings",
