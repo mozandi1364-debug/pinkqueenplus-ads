@@ -44,7 +44,7 @@ jobs:
             --partition-count 4 \
             --partition-index "${{ matrix.partition_index }}" \
             --delay 1.5 --timeout 10 --max-bytes 500000 \
-            --max-attempts 5 --retry-base-seconds 30 \
+            --max-attempts 5 --retry-base-seconds 15 \
             --existing-docs-dir docs \
             --output out/publisher-200-part-${{ matrix.partition_index }}.jsonl \
             --csv out/publisher-200-part-${{ matrix.partition_index }}.csv \
