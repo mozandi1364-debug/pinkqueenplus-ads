@@ -75,6 +75,17 @@ test("public static admin routes contain no moderator console or credential prom
   }
 });
 
+test("public listing APIs mask legacy pricing fields and accept no placement-price input", async () => {
+  const worker = await read("../worker.js");
+  const home = await read("../index.html");
+  const listingForm = home.slice(home.indexOf('id="listingForm"'), home.indexOf("</form>", home.indexOf('id="listingForm"')));
+  assert.ok((worker.match(/NULL AS price_text/g) || []).length >= 2);
+  assert.match(worker, /'free' AS pricing_model/);
+  assert.match(worker, /contact,price_text,media_format/);
+  assert.doesNotMatch(listingForm, /name=["'](?:price|priceText|pricingModel|currency)["']/i);
+  assert.match(home, /No price, rate or payment details are requested/);
+});
+
 test("public listing filters are parameterized in the Worker and indexed in D1", async () => {
   const worker = await read("../worker.js");
   const migration = await read("../migrations/20261225_listing_filter_indexes.sql");
