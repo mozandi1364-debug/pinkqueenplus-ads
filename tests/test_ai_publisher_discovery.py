@@ -72,6 +72,12 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("Advertise with us", excerpt)
         self.assertNotRegex(excerpt, EMAIL_RE)
 
+    def test_evidence_excerpt_is_limited_to_25_words(self):
+        text = "Advertise with us. " + " ".join(["audience"] * 40)
+        excerpt = exact_evidence(text)
+        self.assertIn("Advertise with us", excerpt)
+        self.assertLessEqual(len(excerpt.split()), 25)
+
     def test_evidence_redacts_obfuscated_email_addresses(self):
         text = "Advertise with us. For sales inquiries contact sales[at]gizmodo.com."
         excerpt = exact_evidence(text)
@@ -131,6 +137,8 @@ class PipelineTests(unittest.TestCase):
             validate_record(dict(record, evidence_excerpt="Advertise with us: editor@example.org"))
         with self.assertRaisesRegex(ValueError, "contact_details"):
             validate_record(dict(record, evidence_excerpt="Advertise with us. Contact sales[at]gizmodo.com"))
+        with self.assertRaisesRegex(ValueError, "evidence_excerpt_too_long"):
+            validate_record(dict(record, evidence_excerpt=" ".join(["advertising"] * 26)))
         with self.assertRaisesRegex(ValueError, "unconfirmed"):
             validate_record(dict(record, inventory_status="confirmed"))
 
