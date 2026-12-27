@@ -262,7 +262,7 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
       "Review local advertising law and platform rules before launch.",
       "Check cultural references and claims with a qualified local reviewer; do not stereotype audiences.",
       "Do not infer sensitive personal traits or target individuals using sensitive attributes.",
-      "Confirm placement, creative, price and audience fit directly with the publisher."
+      "Confirm that the proposed placement, creative and audience fit a mutually agreed free collaboration."
     ];
     const gaps = [];
     if (!language) gaps.push("declared_language");
@@ -1043,7 +1043,7 @@ export default {
         const monthlyReach = body.monthlyReach === "" || body.monthlyReach === null || body.monthlyReach === undefined ? null : Number(body.monthlyReach);
         if (monthlyReach !== null && (!Number.isSafeInteger(monthlyReach) || monthlyReach < 0 || monthlyReach > 1000000000)) return response(request, { error: "Monthly reach must be a whole number between 0 and 1,000,000,000." }, 400);
         // Free-only marketplace: legacy pricing columns remain for compatibility but no longer accept or expose prices.
-        const pricingModel = "negotiable";
+        const pricingModel = "free";
         const metricsStatus = body.metricsEvidenceUrl ? "evidence_submitted" : monthlyReach !== null ? "self_reported" : "not_provided";
         const id = R(16);
         await env.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')").bind(id, user.id, body.title.trim(), body.description.trim(), body.category.trim(), body.country.trim(), validText(body.city, 100) ? body.city.trim() : null, body.website || null, body.contact.trim(), null, body.mediaFormat.trim(), body.language.trim(), body.audienceDescription.trim(), monthlyReach, body.metricsEvidenceUrl || null, pricingModel, metricsStatus).run();
