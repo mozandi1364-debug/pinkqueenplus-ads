@@ -11,7 +11,7 @@ Previous document: Master Document 5 (superseded)
 ## 1. Non-negotiable project rules
 
 - PinkQueenPlus Ads remains a free global advertising discovery marketplace.
-- Do not buy a domain, upgrade a plan, purchase credits, or use paid services.
+- Official canonical public host: `https://pinkqueenplus-ads-preview.pages.dev/`. Keep the existing free Cloudflare Pages hostname; do not buy a domain, upgrade a plan, purchase credits, or use paid services.
 - The public product must not display prices, currencies, paid-placement wording, fees, commissions, wallets, escrow, withdrawals, or online-payment flows.
 - Advertisers and publishers arrange any collaboration directly and freely; the platform does not process payments.
 - Never fabricate publishers, listings, users, reviews, metrics, inventory, availability, campaign results, or testimonials.
@@ -54,9 +54,10 @@ Previous document: Master Document 5 (superseded)
 
 ## 5. Hosting, SEO, privacy and product integrity
 
+Canonical-host decision: the owner has selected `https://pinkqueenplus-ads-preview.pages.dev/` as the official canonical host. Live verification on 2026-12-27 confirmed a successful Cloudflare Pages Production deployment from `main`, the root page and key public routes, canonical metadata pointing to the Pages hostname, `robots.txt` pointing to the Pages sitemap, and a 21-URL sitemap using only the Pages hostname. GitHub Pages remains accessible as a legacy mirror; a cross-host redirect and Google Search Console canonical/indexing confirmation have not been verified and must not be claimed.
+
 | ID | Remaining work | Acceptance evidence |
 |---|---|---|
-| M6-ARCH-001 | Decide whether the Cloudflare Pages `pages.dev` hostname becomes the canonical host. No custom domain is owned and no domain purchase is permitted. | Explicit owner decision, then verify canonical tags, redirects, sitemap, robots, search indexing and consistent live content. |
 | M6-SEC-002 | Recheck same-origin authentication and session-cookie security as hosting routes evolve. | Verify HttpOnly/Secure/SameSite cookie behavior, CSRF protections, CSP, HSTS, frame/referrer/permissions policies and no sensitive token exposure in browser storage. |
 | M6-SEO-001 | Verify every public listing detail route and dynamic sitemap after real approved listings exist. | Live tests for valid, missing, malformed, private and unavailable records; correct canonical/OG/Twitter/structured data and no private-field leakage. |
 | M6-ANALYTICS-001 | Implement trustworthy, privacy-aware conversion measurement when real campaigns exist. | Distinguish raw redirects from unique visitors, inquiries and verified outcomes. Do not claim sales or conversions from redirect counts. |
@@ -65,7 +66,6 @@ Previous document: Master Document 5 (superseded)
 
 - Provide an owner-controlled mailbox and consent for a real email-delivery test.
 - Provide or approve isolated staging accounts for authentication and ownership tests.
-- Decide whether the existing Cloudflare Pages `pages.dev` hostname may become canonical.
 - Provide one genuine publisher listing through the normal account and moderation flow so Vectorize write/read/match can be tested without fabricating data.
 - Review the discovery evidence and explicitly authorize any publisher contact or outreach.
 - Any unrelated production change, destructive data change, or external publisher contact requires separate explicit approval.
