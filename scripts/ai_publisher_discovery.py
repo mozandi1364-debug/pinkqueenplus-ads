@@ -419,11 +419,14 @@ def sanitize_existing_records(db):
         if safe_excerpt==old_excerpt:
             continue
         row["evidence_excerpt"]=safe_excerpt
-        row["record_id"]=stable_id(row["domain"],row["source_url"],row["stage"],safe_excerpt)
+        new_id=stable_id(row["domain"],row["source_url"],row["stage"],safe_excerpt)
+        row["record_id"]=new_id
         row["evidence_type"]=evidence_type_for(safe_excerpt)
+        if new_id!=old_id:
+            db.execute("DELETE FROM discovery_records WHERE record_id=?",(new_id,))
         db.execute(
             "UPDATE discovery_records SET record_id=?,record_json=? WHERE record_id=?",
-            (row["record_id"],json.dumps(row,ensure_ascii=False),old_id),
+            (new_id,json.dumps(row,ensure_ascii=False),old_id),
         )
 
 def queue_init(path):
