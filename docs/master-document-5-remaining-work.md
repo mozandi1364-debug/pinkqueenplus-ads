@@ -1,6 +1,6 @@
 # PinkQueenPlus Ads — Master Document 5: Remaining Work Only
-Date: 2026-12-27
-Status: Active execution checklist
+Date: 2026-12-27 (refreshed after main-branch integration checks)
+Status: Active execution checklist — stale PR entries reconciled against GitHub
 Repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads
 
 > This document contains only unfinished work, pending owner decisions, and blocked acceptance tests. Completed implementation and discovery work has been removed from the active checklist and is not to be counted again. Update this document only when new evidence exists.
@@ -23,19 +23,17 @@ Repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads
 
 | ID | Pull request | Current verified state | Remaining acceptance work |
 |---|---|---|---|
-| M5-PR-001 | [PR #314 — Fix pretty listing links on GitHub Pages](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/314) | Open; not merged; GitHub reports mergeable. | Review the diff and checks; after owner approval, merge separately. Then verify real public listing URLs, fallback behavior, refresh/deep links, malformed IDs and 404 behavior on the deployed site. |
-| M5-PR-002 | [PR #315 — Connect Workers AI semantic matching to Vectorize](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/315) | Open; not merged; GitHub reports mergeable. | Review namespace isolation, approved-listing-only indexing, read-before-write behavior, update handling and fallback. After owner-approved integration, prove end-to-end write/read/match using an actually approved test listing. Do not call Vectorize production-operational until this succeeds. |
-| M5-PR-003 | [PR #316 — Follow discovered publisher advertising pages](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/316) | Open; not merged; GitHub reports mergeable. | Review same-host HTTPS, robots compliance, bounded fetches, retry rules and evidence provenance. After owner-approved merge, run a bounded test and confirm no cross-host or disallowed-page traversal. |
-| M5-PR-004 | [PR #317 — Resume publisher discovery without retrying permanent policy blocks](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/317) | Open; not merged; GitHub reports mergeable. The 200-domain run and its evidence batch are on this PR branch, not yet integrated into main. | Review the complete 200-domain evidence batch, privacy redaction, checkpoint/resume behavior and tests. After owner approval, merge and verify the batch document and workflow are present on main. Do not repeat the completed 200-seed run. |
+| M5-PR-002 | [PR #315 — Connect Workers AI semantic matching to Vectorize](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/315) | Open draft; head `c1fb7693146819d0d127a19daa5152da23118589`; GitHub reports mergeable. Its 19 check runs show 18 success and 1 skipped; no submitted PR review is recorded. | Review namespace isolation, approved-listing-only indexing, D1 lifecycle migration, read-before-write behavior, update/delete handling and deterministic fallback. After explicit owner approval, integrate separately; apply the D1 migration and deploy the Worker only with approval. Then prove live write/read/match with an actually approved test listing. Do not describe Vectorize as production-operational before that proof. |
 
-No PR in this section is authorized for automatic merge or deployment.
+**Integrated and removed from the active queue:** PR #314 (pretty listing URL fallback) merged; PR #317 (resumable 200-domain discovery) merged; PR #331 (bounded same-host official advertising/media-kit follow-up) merged. PR #316 was closed without merge because its scope was superseded by PR #331. The 200-domain run must not be repeated.
 
+No new merge, production D1 write, Worker change or deployment is authorized by this checklist.
 ## B. Publisher discovery and real marketplace supply
 
 | ID | Remaining work | Acceptance evidence |
 |---|---|---|
-| M5-GROW-001 | Human-review the 8 unique evidence-qualified domains from the completed 200-seed run. All 9 page records remain `requires_human_review`; inventory and price/availability remain `not_confirmed`. | Record a reviewer decision and source/date for each domain. Do not promote any record to confirmed inventory without direct, current evidence from the publisher. |
-| M5-GROW-002 | Build the next bounded discovery batch after PR #317 is reviewed/integrated. The long-term target remains 10,000,000 evidence-backed opportunities; progress must be incremental, resumable and deduplicated. | A new run ID, seed list, checkpoint files, final queue counts, deduplicated domain count, evidence-qualified records, privacy scan and human-review document. Never count raw URLs or candidates as qualified prospects. |
+| M5-GROW-001 | Human-review the 8 unique evidence-qualified domains from the completed 200-seed run. All 9 page records remain `requires_human_review`; inventory and price/availability remain `not_confirmed`. A read-only page recheck on 2026-12-27 found: Axios page renders only a shell; Daily News Egypt page is dated 2012; Gizmodo's official ad page is accessible (published 2024-07-04); Jerusalem Post's official ad page is accessible but its audience figures are publisher claims; News24's page has an Advertising heading but little direct sales detail; NME's ad page is dated 2016; The Scotsman's page routes business marketing through Localeyes; Times of Oman describes banner formats and links rate cards but gives no verified current availability. These snapshots do not authorize promotion or outreach. | Record a reviewer decision and source/date for each domain. Do not promote any record to confirmed inventory without direct, current evidence from the publisher. |
+| M5-GROW-002 | Prepare the next bounded discovery batch using the now-integrated checkpointed pipeline. Do not reuse the completed 200-seed manifest; source a fresh, deduplicated seed list and run only after checking current free-tier and workflow limits. The long-term target remains 10,000,000 evidence-backed opportunities. | A new run ID, seed list, checkpoint files, final queue counts, deduplicated domain count, evidence-qualified records, privacy scan and human-review document. Never count raw URLs or candidates as qualified prospects. |
 | M5-GROW-003 | Reach the first 20 real publishers and obtain the first genuine collaboration. Current production listing count is zero; research prospects are not publishers who consented to list. | Explicit publisher consent, verified identity/source, accurate listing details, moderation approval and a live public listing. No unsolicited outreach. |
 | M5-GROW-004 | Verify actual advertising inventory, formats, audience evidence and availability with publishers. | Current publisher-supplied evidence and human review. Keep price and payment details out of the platform UI and data surfaced publicly. |
 | M5-GROW-005 | Acquire the first real advertisers and validate advertiser demand without fabricating campaigns or results. | Real user consent, a genuine inquiry/collaboration record and end-to-end audit evidence. |
@@ -71,7 +69,7 @@ No PR in this section is authorized for automatic merge or deployment.
 
 ## F. Owner decisions / external dependencies
 
-- Approve or reject each PR before merge. All four PRs above remain open at the date of this document.
+- Review and explicitly approve PR #315 before merge. PRs #314 and #317 and #331 are already merged; PR #316 was superseded and closed.
 - Provide an owner-controlled mailbox and consent for a real email-delivery test.
 - Provide or approve isolated staging accounts for authentication and ownership tests.
 - Decide whether the existing Cloudflare Pages `pages.dev` hostname may become canonical.
