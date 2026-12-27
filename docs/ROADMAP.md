@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-27  
 Status: Evidence-based snapshot, not a delivery promise.  
-Latest main commit: `d13fa574339245aa9f92191acd6a436111334503`.
+Latest main commit: `5a9f9ea70dd75cfacbd5f6fc015aaaff78413265`.
 
 This roadmap distinguishes deployed behavior from open pull requests and longer-term goals. A green check or preview deployment does not mean a change is part of the production site.
 
@@ -14,7 +14,7 @@ This roadmap distinguishes deployed behavior from open pull requests and longer-
 - Public project documentation, contribution guidance, security reporting instructions and a Code of Conduct.
 - Published Master Document 5 (remaining work) and an expanded organic GitHub/community growth plan.
 - Automated CI checks for syntax, focused Node.js tests, staging authentication isolation and a read-only public-site audit.
-- Read-only SEO audit fetched all 20 unique sitemap pages successfully; no title, description or canonical metadata issues and no dynamic-loading placeholders were detected. This does not prove interactive user journeys, Google indexing or rankings.
+- Read-only SEO audit fetched all 20 previously deployed sitemap pages successfully; no title, description or canonical metadata issues and no dynamic-loading placeholders were detected. After the new content merge, the GitHub Pages deployment artifact contains 21 sitemap URLs including the new guide; the post-deploy live audit is being rerun. These checks do not prove Google indexing or rankings.
 - Main-branch checks for the latest commit are still running; report their results only after they complete. MFA and two-account isolation checks may be skipped on a main-branch push and must not be represented as passed by that run.
 
 The availability of a public page does not mean every account, listing or campaign journey is production-ready. Check the live site and current limitations before relying on a workflow.
@@ -39,7 +39,7 @@ PR #314 (pretty listing URL fallback) and PR #317 (resumable, evidence-first 200
 
 ## Planned
 
-1. Verify interactive user journeys on desktop and mobile; Issue [#321](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321) tracks real product screenshots and a short demo walkthrough.
+1. Verify interactive user journeys on desktop and mobile; Issue [#321](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321) tracks real product screenshots and a short demo walkthrough. The new free-business-promotion guide is deployed; a post-deploy 21-page SEO audit is the next verification.
 2. Complete the beginner-friendly accessibility and documentation audits in Issues [#325](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/325) and [#326](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/326).
 3. Human-review the eight evidence-qualified publisher prospects without contacting them.
 4. Resolve PR #316 conflicts and continue bounded, deduplicated discovery only after evidence quality is reviewed.
