@@ -426,6 +426,14 @@ def queue_init(path):
     db.execute("CREATE INDEX IF NOT EXISTS idx_discovery_records_domain ON discovery_records(domain,stage)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_discovery_records_stage ON discovery_records(stage,discovered_at)")
     db.execute("UPDATE discovery_queue SET status='retry',available_at=CURRENT_TIMESTAMP WHERE status='processing'")
+    db.execute("""UPDATE discovery_queue SET status='blocked'
+                  WHERE status='retry' AND (
+                    last_error LIKE 'robots_http_%'
+                    OR last_error LIKE 'cross_origin_redirect_blocked:%'
+                    OR last_error='response_too_large'
+                    OR last_error LIKE '%CERTIFICATE_VERIFY_FAILED%'
+                    OR last_error LIKE '%UNSAFE_LEGACY_RENEGOTIATION_DISABLED%'
+                  )""")
     db.commit()
     return db
 
@@ -544,7 +552,15 @@ def queue_finish(db, domain, result, retry_base_seconds=30, max_attempts=5):
     robots_disallowed=result.get("robots_disallowed_paths",0)
     terminal_by_robots=robots_disallowed>0 and result.get("status")=="blocked"
     state="done" if status=="complete" or terminal_by_robots else "retry"
-    error=(result.get("robots_error") or (result.get("errors") or [{}])[0].get("reason")) if state=="retry" else None
+    error=(result.get("robots_error") or (result.get("errors") or [{}])[0].get("reason")) if state in ("retry","blocked") else None
+    permanent_error=bool(error) and (
+        str(error).startswith(("robots_http_","cross_origin_redirect_blocked:"))
+        or str(error)=="response_too_large"
+        or "CERTIFICATE_VERIFY_FAILED" in str(error)
+        or "UNSAFE_LEGACY_RENEGOTIATION_DISABLED" in str(error)
+    )
+    if state=="retry" and permanent_error:
+        state="blocked"
     db.execute("BEGIN IMMEDIATE")
     attempt=db.execute("SELECT attempts FROM discovery_queue WHERE domain=?",(domain,)).fetchone()[0]
     if state=="retry" and attempt>=max_attempts:
