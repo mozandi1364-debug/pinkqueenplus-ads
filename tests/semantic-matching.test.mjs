@@ -46,7 +46,7 @@ test("inactive publisher vectors are deleted and their tracking rows removed", a
     VECTORIZE: { async deleteByIds(ids) { deleted.push(...ids); return { mutationId: "delete-1" }; } },
     DB: {
       prepare(sql) {
-        if (sql.startsWith("SELECT listing_id")) {
+        if (sql.startsWith("SELECT i.listing_id")) {
           return { async all() { return { results: [
             { listing_id: "active", vector_id: "listing-active" },
             { listing_id: "inactive", vector_id: "listing-inactive" }
