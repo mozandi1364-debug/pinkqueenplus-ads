@@ -431,6 +431,7 @@ def queue_init(path):
                     last_error LIKE 'robots_http_%'
                     OR last_error LIKE 'cross_origin_redirect_blocked:%'
                     OR last_error='response_too_large'
+                    OR last_error LIKE 'HTTP Error 403:%'
                     OR last_error LIKE '%CERTIFICATE_VERIFY_FAILED%'
                     OR last_error LIKE '%UNSAFE_LEGACY_RENEGOTIATION_DISABLED%'
                   )""")
@@ -556,6 +557,7 @@ def queue_finish(db, domain, result, retry_base_seconds=30, max_attempts=5):
     permanent_error=bool(error) and (
         str(error).startswith(("robots_http_","cross_origin_redirect_blocked:"))
         or str(error)=="response_too_large"
+        or str(error).startswith("HTTP Error 403:")
         or "CERTIFICATE_VERIFY_FAILED" in str(error)
         or "UNSAFE_LEGACY_RENEGOTIATION_DISABLED" in str(error)
     )
