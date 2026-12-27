@@ -59,6 +59,11 @@ The platform does not currently establish independently verified live impression
 
 See the repository source and current deployment checks for implementation details. Do not assume that an open pull request or preview deployment is part of the production site.
 
+## Developer documentation
+
+- [Public roadmap](docs/ROADMAP.md) — available work, open PRs, blockers and planned milestones.
+- [Development guide](docs/DEVELOPMENT.md) — prerequisites, static build, focused tests and local preview limitations.
+
 ## Contributing
 
 Contributions are welcome, especially:
