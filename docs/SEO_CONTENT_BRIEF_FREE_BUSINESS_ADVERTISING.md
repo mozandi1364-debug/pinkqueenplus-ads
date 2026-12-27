@@ -11,14 +11,13 @@
 | Keyword | Monthly search volume | SEO difficulty |
 |---|---:|---:|
 | where to advertise my business for free | 390 | 30 |
-| where to advertise my business for free (suggestion snapshot) | 880 | not returned |
 | advertise business for free | 880 | 36 |
 | free business advertising | 880 | 39 |
 | free small business advertising | 390 | 31 |
 | how to promote your local business | 590 | 42 |
 | advertise online free | 590 | 49 |
 
-Use the localized keyword overview as the primary metric: 390 average monthly searches, difficulty 30, United States, English. The earlier unlocalized suggestion snapshot returned 880 for a related term; do not combine the two figures or present the higher number as the localized primary keyword metric.
+Use the localized keyword overview as the primary metric: 390 average monthly searches, difficulty 30, United States, English. Related terms such as “advertise business for free” and “free business advertising” returned 880 in the same keyword-suggestion dataset.
 
 ## SERP observations
 
