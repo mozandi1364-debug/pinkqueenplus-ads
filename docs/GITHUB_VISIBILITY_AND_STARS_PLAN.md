@@ -1,7 +1,7 @@
 # PinkQueenPlus Ads — GitHub Visibility, Community & Star Growth Plan
 
 Date: 2026-12-27  
-Status: Action plan — not a claim of completed growth  
+Status: Living execution plan — progress must be tied to merged commits and independently verified activity  
 Repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads  
 Primary goal: Make the repository useful, understandable, trustworthy and discoverable so that developers who genuinely value it choose to star, watch, fork or contribute.
 
@@ -14,7 +14,7 @@ The repository is public and currently has:
 - 0 forks.
 - 0 repository topics.
 - GitHub Discussions disabled.
-- 25 open issues.
+- Open issue count is deliberately not copied into this plan because GitHub's repository-level `open_issues_count` includes pull requests; use the Issues view when reporting issue counts.
 - MIT license.
 - JavaScript as the detected primary language.
 
@@ -126,32 +126,35 @@ Avoid inflated claims such as “millions of verified publishers,” “thousand
 
 ## 4. Search and presentation checklist
 
+Execution update (2026-12-27): README contributor onboarding and static build quick-start are in place; `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue templates and PR template are present; the public roadmap and community growth plan are published; a dedicated Community Guide and structured community-question form are being added in PR #324. The actual live demo has not yet been verified from a clean browser session, so no product screenshots or release announcement have been published.
+
 - [ ] Repository description states the user problem and intended audience.
-- [ ] Relevant, accurate topics are applied.
-- [ ] Homepage points to a verified live site.
-- [ ] README has a clear opening, screenshots, quick-start, status and limitations.
+- [ ] Relevant, accurate topics are applied (not yet applied; repository-admin write action is unavailable in the current GitHub connector).
+- [ ] Homepage points to a verified live site (repository homepage metadata is currently empty; the live site URL itself still needs independent verification).
+- [x] README has a clear opening, quick-start, status and limitations; real product screenshots remain pending live visual verification.
 - [ ] Live demo works on mobile and desktop.
 - [ ] Documentation links are not broken.
 - [ ] License is visible.
-- [ ] Contribution and security instructions are easy to find.
-- [ ] Issues have useful labels and reproducible acceptance criteria.
+- [x] Contribution and security instructions are easy to find.
+- [x] Bug and feature issue forms exist; a structured community question/feedback form is being added in PR #324. Continue issue triage without closing unresolved work.
 - [ ] Release notes describe real changes.
-- [ ] Social preview image is professional and readable.
+- [ ] Social preview image is professional and readable (pending a real, privacy-safe product visual; do not use a mockup as product evidence).
 - [ ] No secrets, private data, fabricated metrics or misleading badges are published.
 
 ## 5. A realistic 30-day execution sequence
 
 ### Days 1–3: Foundation
-- Audit README, repository description, topics, homepage and social preview.
-- Verify every linked demo and documentation page.
-- Capture real desktop and mobile screenshots.
-- Rewrite the README around the actual product and current limitations.
+- [x] Audit README and current repository metadata.
+- [x] Improve README around the actual product, contributor paths and current limitations.
+- [ ] Apply repository topics and homepage metadata when a repository-admin write path is available.
+- [ ] Verify every linked demo and documentation page from a clean desktop and mobile browser.
+- [ ] Capture real desktop and mobile screenshots only after live behavior is verified.
 
 ### Days 4–7: Contributor readiness
-- Add or improve contribution, security and conduct documents.
-- Add issue and pull-request templates.
-- Label and triage open issues without hiding unresolved work.
-- Select 3–5 genuinely useful newcomer tasks.
+- [x] Contribution, security and conduct documents are present.
+- [x] Bug, feature and pull-request templates are present; a community feedback template is being added in PR #324.
+- [x] At least one newcomer-friendly task is available as Issue #321; continue triage without hiding unresolved work.
+- [ ] Enable GitHub Discussions only after an authorized owner setting change and moderation plan.
 
 ### Week 2: Product proof
 - Record a short demo of a working public flow.
@@ -222,7 +225,7 @@ Suggested report format:
 
 | Date | Stars | Forks | External contributors | Demo status | Meaningful community activity | Evidence |
 |---|---:|---:|---:|---|---|---|
-| Baseline 2026-12-27 | 1 | 0 | Not yet measured | Verify before reporting | Not yet measured | Public repository metadata |
+| Baseline 2026-12-27 | 1 | 0 | Not yet measured | Not independently verified in this execution | Not yet measured | GitHub repository metadata; see live repository |
 
 ## 8. Non-negotiable trust rules
 
