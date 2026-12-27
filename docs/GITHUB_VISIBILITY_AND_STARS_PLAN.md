@@ -126,7 +126,7 @@ Avoid inflated claims such as “millions of verified publishers,” “thousand
 
 ## 4. Search and presentation checklist
 
-Execution update (2026-12-27): README contributor onboarding and static build quick-start are in place; `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue templates and PR template are present; the public roadmap and community growth plan are published; a dedicated Community Guide and structured community-question form are being added in PR #324. The actual live demo has not yet been verified from a clean browser session, so no product screenshots or release announcement have been published.
+Execution update (2026-12-27): README contributor onboarding and static build quick-start are in place; `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue templates and PR template are present; the public roadmap and community growth plan are published; PR #324 adds a dedicated Community Guide, structured community-question form, a factual community launch kit and a technical article about evidence-first discovery. The actual live demo has not yet been independently verified from a clean browser session, so no product screenshots or release announcement have been published.
 
 - [ ] Repository description states the user problem and intended audience.
 - [ ] Relevant, accurate topics are applied (not yet applied; repository-admin write action is unavailable in the current GitHub connector).
