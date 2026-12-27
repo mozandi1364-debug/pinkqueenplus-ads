@@ -42,14 +42,13 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
   }));
   if (records.some(record => !record.id || !Array.isArray(record.values) || record.values.length !== 256)) return null;
   try {
-    let existing = [];
-    if (typeof env.VECTORIZE.getByIds === "function") {
-      try {
-        const response = await env.VECTORIZE.getByIds(records.map(record => record.id));
-        existing = Array.isArray(response) ? response : Array.isArray(response?.vectors) ? response.vectors : [];
-      } catch {
-        existing = [];
-      }
+    if (typeof env.VECTORIZE.getByIds !== "function") return null;
+    let existing;
+    try {
+      const response = await env.VECTORIZE.getByIds(records.map(record => record.id));
+      existing = Array.isArray(response) ? response : Array.isArray(response?.vectors) ? response.vectors : [];
+    } catch {
+      return null;
     }
     const existingById = new Map(existing.map(vector => [vector.id, vector]));
     const changed = records.filter(record => {
