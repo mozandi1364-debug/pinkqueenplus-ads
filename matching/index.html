@@ -32,7 +32,7 @@
 <div class="field full"><button class="btn" type="submit">Preview publisher matches</button></div>
 </form>
 <p id="matchStatus" class="status" role="status">No request submitted.</p>
-<p class="muted">Semantic mode uses multilingual text embeddings with a bounded free allowance. The currently deployed in-memory matching path does not retain embeddings. A Vectorize-backed index is implemented in a pending release; when enabled, it will store embeddings for active approved publisher listings while keeping advertiser query embeddings transient. The system does not target sensitive personal attributes.</p>
+<p class="muted">Semantic mode uses multilingual text embeddings with a bounded free inference allowance. The Vectorize-backed approved-listing index and D1 tracking migration are deployed. Only active approved publisher listings are eligible for indexing; advertiser query embeddings remain transient. No approved active listings currently exist, so no live publisher matches can be returned. The system does not target sensitive personal attributes.</p>
 </section>
 <section id="reachPanel" class="panel hidden" aria-live="polite"></section>
 <section id="results" aria-live="polite"></section>
@@ -95,7 +95,7 @@
     try{
       const useSemantic=form.get("semantic")==="on";
       const data=await req(useSemantic?"/api/matching/semantic-preview":"/api/matching/preview",{method:"POST",body:JSON.stringify(criteria)});
-      const mode=data.matchingMode==="multilingual_semantic_plus_explainable_rules"?"Multilingual semantic + explainable rules":data.matchingMode==="explainable_rules_fallback"?"Rules-only fallback":data.matchingMode==="no_inventory"?"No active inventory":useSemantic?"Semantic mode unavailable":"Explainable rules";
+      const mode=data.matchingMode==="vectorize_semantic_plus_explainable_rules"?"Vectorize semantic + explainable rules":data.matchingMode==="multilingual_semantic_plus_explainable_rules"?"Multilingual semantic + explainable rules":data.matchingMode==="explainable_rules_fallback"?"Rules-only fallback":data.matchingMode==="no_inventory"?"No active inventory":useSemantic?"Semantic mode unavailable":"Explainable rules";
       $("matchStatus").textContent=data.matches.length+" active publisher match(es) returned · "+mode.
       const reach=data.reachEstimate||{};
       $("reachPanel").classList.remove("hidden");$("reachPanel").replaceChildren(
