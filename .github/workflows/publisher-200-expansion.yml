@@ -8,6 +8,7 @@ on:
       - "scripts/ai_publisher_discovery.py"
       - "scripts/publisher-200-seed-domains.txt"
       - ".github/workflows/publisher-200-expansion.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,6 +44,7 @@ jobs:
             --partition-count 4 \
             --partition-index "${{ matrix.partition_index }}" \
             --delay 1.5 --timeout 10 --max-bytes 500000 \
+            --max-attempts 5 --retry-base-seconds 30 \
             --existing-docs-dir docs \
             --output out/publisher-200-part-${{ matrix.partition_index }}.jsonl \
             --csv out/publisher-200-part-${{ matrix.partition_index }}.csv \
