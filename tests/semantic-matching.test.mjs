@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { semanticVectorsForListings } from "../worker.js";
+import worker, { pruneInactiveVectorizeListings, semanticVectorsForListings, vectorizeSemanticScores } from "../worker.js";
 
 const criteria = { category: "technology", country: "Germany", language: "English", mediaFormat: "website", audienceKeywords: ["AI"] };
 const listings = [{ id: "a".repeat(32), title: "AI tools", description: "Technology software", category: "technology", country: "Germany", media_format: "website", language: "English" }];
@@ -36,6 +36,197 @@ test("semantic inference uses one bounded multilingual batch and 256 dimensions"
   assert.equal(called, true);
   assert.equal(vectors.length, 2);
   assert.equal(vectors[0].length, 256);
+});
+
+
+test("inactive publisher vectors are deleted and their tracking rows removed", async () => {
+  const deleted = [];
+  const removed = [];
+  const env = {
+    VECTORIZE: { async deleteByIds(ids) { deleted.push(...ids); return { mutationId: "delete-1" }; } },
+    DB: {
+      prepare(sql) {
+        if (sql.startsWith("SELECT i.listing_id")) {
+          return { async all() { return { results: [
+            { listing_id: "inactive", vector_id: "listing-inactive" }
+          ] }; } };
+        }
+        return { bind(...values) { return { sql, values }; } };
+      },
+      async batch(statements) { removed.push(...statements); return []; }
+    }
+  };
+  const ok = await pruneInactiveVectorizeListings(env);
+  assert.equal(ok, true);
+  assert.deepEqual(deleted, ["listing-inactive"]);
+  assert.equal(removed.length, 1);
+  assert.deepEqual(removed[0].values, ["inactive", "listing-inactive"]);
+});
+
+test("inactive-vector cleanup leaves tracking intact when Vectorize deletion fails", async () => {
+  let batchCalls = 0;
+  const env = {
+    VECTORIZE: { async deleteByIds() { throw new Error("temporary delete failure"); } },
+    DB: {
+      prepare(sql) {
+        if (sql.startsWith("SELECT i.listing_id")) return { async all() { return { results: [{ listing_id: "inactive", vector_id: "listing-inactive" }] }; } };
+        return { bind() { return {}; } };
+      },
+      async batch() { batchCalls += 1; }
+    }
+  };
+  const ok = await pruneInactiveVectorizeListings(env);
+  assert.equal(ok, false);
+  assert.equal(batchCalls, 0);
+});
+
+test("Vectorize stores approved listing embeddings and returns indexed similarity scores", async () => {
+  let upserted = [];
+  let queried = false;
+  const env = {
+    VECTORIZE: {
+      async getByIds() { return []; },
+      async upsert(records) { upserted = records; return { mutationId: "mutation-1" }; },
+      async query(vector, options) {
+        queried = true;
+        assert.equal(vector.length, 256);
+        assert.equal(options.topK, 1);
+        assert.equal(options.namespace, "approved-listings");
+        assert.equal(options.returnMetadata, "all");
+        return { matches: [{ id: "listing-" + listings[0].id, score: 0.91 }] };
+      }
+    }
+  };
+  const vectors = [Array(256).fill(0.1), Array(256).fill(0.2)];
+  const scores = await vectorizeSemanticScores(env, listings, vectors);
+  assert.equal(upserted.length, 1);
+  assert.equal(upserted[0].id, "listing-" + listings[0].id);
+  assert.equal(upserted[0].metadata.listingId, listings[0].id);
+  assert.equal(upserted[0].namespace, "approved-listings");
+  assert.equal(queried, true);
+  assert.equal(scores.get(listings[0].id), 0.91);
+});
+
+
+test("Vectorize skips unchanged listing embeddings and D1 tracking writes", async () => {
+  let upsertCalls = 0;
+  let d1BatchCalls = 0;
+  const env = {
+    DB: {
+      prepare() { return { bind() { return { async all() { return { results: [{ listing_id: listings[0].id, vector_id: "listing-" + listings[0].id, updated_at: "2026-12-27 08:00:00" }] }; } }; } }; },
+      async batch() { d1BatchCalls += 1; }
+    },
+    VECTORIZE: {
+      async getByIds(ids) {
+        return [{ id: ids[0], metadata: { listingId: listings[0].id, updatedAt: "2026-12-27 08:00:00" } }];
+      },
+      async upsert() { upsertCalls += 1; },
+      async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.88 }] }; }
+    }
+  };
+  const unchanged = [{ ...listings[0], updated_at: "2026-12-27 08:00:00" }];
+  await vectorizeSemanticScores(env, unchanged, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(d1BatchCalls, 0);
+});
+
+test("Vectorize refreshes an embedding when its listing timestamp changes", async () => {
+  let upserted = [];
+  const env = {
+    VECTORIZE: {
+      async getByIds(ids) {
+        return [{ id: ids[0], metadata: { listingId: listings[0].id, updatedAt: "2026-12-26 08:00:00" } }];
+      },
+      async upsert(records) { upserted = records; },
+      async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.88 }] }; }
+    }
+  };
+  const changed = [{ ...listings[0], updated_at: "2026-12-27 08:00:00" }];
+  await vectorizeSemanticScores(env, changed, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upserted.length, 1);
+  assert.equal(upserted[0].metadata.updatedAt, "2026-12-27 08:00:00");
+});
+
+
+
+test("Vectorize repairs a missing D1 tracking row without rewriting an unchanged vector", async () => {
+  let upsertCalls = 0;
+  let batchCalls = 0;
+  const env = {
+    DB: {
+      prepare(sql) {
+        return {
+          bind() {
+            return { async all() { return { results: [] }; } };
+          }
+        };
+      },
+      async batch(statements) { batchCalls += 1; assert.equal(statements.length, 1); }
+    },
+    VECTORIZE: {
+      async getByIds(ids) { return [{ id: ids[0], metadata: { listingId: listings[0].id, updatedAt: "2026-12-27 08:00:00" } }]; },
+      async upsert() { upsertCalls += 1; },
+      async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.88 }] }; }
+    }
+  };
+  const unchanged = [{ ...listings[0], updated_at: "2026-12-27 08:00:00" }];
+  await vectorizeSemanticScores(env, unchanged, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(batchCalls, 1);
+});
+
+test("Vectorize avoids quota-consuming writes when the existing-vector lookup fails", async () => {
+  let upsertCalls = 0;
+  const env = {
+    VECTORIZE: {
+      async getByIds() { throw new Error("temporary read failure"); },
+      async upsert() { upsertCalls += 1; },
+      async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.84 }] }; }
+    }
+  };
+  const scores = await vectorizeSemanticScores(env, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(scores, null);
+});
+
+test("Vectorize avoids writes when read-before-write is unsupported", async () => {
+  let upsertCalls = 0;
+  const env = { VECTORIZE: { async upsert() { upsertCalls += 1; }, async query() { return { matches: [] }; } } };
+  const scores = await vectorizeSemanticScores(env, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(scores, null);
+});
+
+test("Vectorize returns null when the index has no visible matches yet", async () => {
+  const env = {
+    VECTORIZE: {
+      async getByIds() { return []; },
+      async upsert() { return { mutationId: "pending" }; },
+      async query() { return { matches: [] }; }
+    }
+  };
+  const scores = await vectorizeSemanticScores(env, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(scores, null);
+});
+
+test("Vectorize does not write before the D1 lifecycle migration is available", async () => {
+  let upsertCalls = 0;
+  const env = {
+    DB: { prepare() { return { bind() { return { async all() { throw new Error("no such table: pp_semantic_vector_index"); } }; } }; }, async batch() { throw new Error("unexpected D1 write"); } },
+    VECTORIZE: {
+      async getByIds() { return []; },
+      async upsert() { upsertCalls += 1; },
+      async query() { return { matches: [] }; }
+    }
+  };
+  const scores = await vectorizeSemanticScores(env, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(scores, null);
+});
+
+test("Vectorize safely falls back when the binding is unavailable", async () => {
+  const scores = await vectorizeSemanticScores({}, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(scores, null);
 });
 
 test("semantic inference stops when the daily free budget reservation is denied", async () => {
