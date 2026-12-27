@@ -78,7 +78,7 @@ test("public static admin routes contain no moderator console or credential prom
 test("public listing APIs mask legacy pricing fields and accept no placement-price input", async () => {
   const worker = await read("../worker.js");
   const home = await read("../index.html");
-  const listingForm = home.slice(home.indexOf('id="listingForm"'), home.indexOf("</form>", home.indexOf('id="listingForm"')));
+  const listingForm = home.slice(home.indexOf('id="listing-form"'), home.indexOf("</form>", home.indexOf('id="listing-form"')));
   assert.ok((worker.match(/NULL AS price_text/g) || []).length >= 2);
   assert.match(worker, /'free' AS pricing_model/);
   assert.match(worker, /contact,price_text,media_format/);
