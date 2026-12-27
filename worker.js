@@ -74,21 +74,28 @@ export async function vectorizeSemanticScores(env, listings, vectors) {
       const current = existingById.get(record.id);
       return !current || String(current.metadata?.updatedAt || "") !== record.metadata.updatedAt;
     });
-    if (changed.length) {
-      if (env.DB) {
-        if (typeof env.DB.prepare !== "function") return null;
-        try {
-          await env.DB.prepare("SELECT listing_id FROM pp_semantic_vector_index LIMIT 0").all();
-        } catch {
-          return null;
-        }
+    let needsTracking = [];
+    if (env.DB) {
+      if (typeof env.DB.prepare !== "function") return null;
+      try {
+        const placeholders = records.map(() => "?").join(",");
+        const trackedResult = await env.DB.prepare(
+          "SELECT listing_id,vector_id,updated_at FROM pp_semantic_vector_index WHERE listing_id IN (" + placeholders + ")"
+        ).bind(...records.map(record => record.metadata.listingId)).all();
+        const tracked = new Map((trackedResult.results || []).map(row => [String(row.listing_id), row]));
+        needsTracking = records.filter(record => {
+          const row = tracked.get(record.metadata.listingId);
+          return !row || String(row.vector_id) !== record.id || String(row.updated_at || "") !== record.metadata.updatedAt;
+        });
+      } catch {
+        return null;
       }
-      await env.VECTORIZE.upsert(changed);
-      if (env.DB?.batch) {
-        await env.DB.batch(changed.map(record => env.DB.prepare(
-          "INSERT INTO pp_semantic_vector_index(listing_id,vector_id,updated_at) VALUES(?,?,?) ON CONFLICT(listing_id) DO UPDATE SET vector_id=excluded.vector_id,updated_at=excluded.updated_at,indexed_at=CURRENT_TIMESTAMP"
-        ).bind(record.metadata.listingId, record.id, record.metadata.updatedAt)));
-      }
+    }
+    if (changed.length) await env.VECTORIZE.upsert(changed);
+    if (needsTracking.length && env.DB?.batch) {
+      await env.DB.batch(needsTracking.map(record => env.DB.prepare(
+        "INSERT INTO pp_semantic_vector_index(listing_id,vector_id,updated_at) VALUES(?,?,?) ON CONFLICT(listing_id) DO UPDATE SET vector_id=excluded.vector_id,updated_at=excluded.updated_at,indexed_at=CURRENT_TIMESTAMP"
+      ).bind(record.metadata.listingId, record.id, record.metadata.updatedAt)));
     }
     const result = await env.VECTORIZE.query(vectors[0], {
       topK: listings.length,
