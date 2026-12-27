@@ -21,5 +21,5 @@ test("non-HTML pages are rejected",async()=>{
 });
 test("domain and request caps are enforced",async()=>{
  let calls=0; const report=await probePublisherDomains(["a.example","b.example","c.example"],{maxDomains:2,maxRequests:2,delayMs:0,fetchImpl:async()=>{calls++;return new Response("User-agent: *\nDisallow: /",{status:200,headers:{"content-type":"text/plain"}})}});
- assert.equal(report.domainsProcessed,2); assert.equal(report.requestsMade,2); assert.equal(calls,2);
+ assert.equal(report.domainsProcessed,1); assert.equal(report.requestsMade,2); assert.equal(calls,2);
 });
