@@ -57,7 +57,7 @@ test("inactive publisher vectors are deleted and their tracking rows removed", a
       async batch(statements) { removed.push(...statements); return []; }
     }
   };
-  const ok = await pruneInactiveVectorizeListings(env, [{ id: "active" }]);
+  const ok = await pruneInactiveVectorizeListings(env);
   assert.equal(ok, true);
   assert.deepEqual(deleted, ["listing-inactive"]);
   assert.equal(removed.length, 1);
@@ -76,7 +76,7 @@ test("inactive-vector cleanup leaves tracking intact when Vectorize deletion fai
       async batch() { batchCalls += 1; }
     }
   };
-  const ok = await pruneInactiveVectorizeListings(env, []);
+  const ok = await pruneInactiveVectorizeListings(env);
   assert.equal(ok, false);
   assert.equal(batchCalls, 0);
 });
