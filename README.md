@@ -74,6 +74,8 @@ Please do not create duplicate issues or send unsolicited promotional messages.
 ## Developer documentation
 
 - [Community Guide](docs/COMMUNITY.md) — how to participate, ask questions and share feedback.
+- [Community launch kit](docs/COMMUNITY_LAUNCH_KIT.md) — factual, tailored post drafts and publishing safeguards.
+- [Evidence-first discovery article](docs/articles/EVIDENCE_FIRST_PUBLISHER_DISCOVERY.md) — methodology and evidence-quality principles.
 - [Public roadmap](docs/ROADMAP.md) — available work, open PRs, blockers and planned milestones.
 - [Development guide](docs/DEVELOPMENT.md) — prerequisites, static build, focused tests and local preview limitations.
 - [GitHub visibility and organic community growth](docs/GITHUB_VISIBILITY_AND_STARS_PLAN.md) — staged global community goals and ethical growth practices.
