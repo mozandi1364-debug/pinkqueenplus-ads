@@ -193,6 +193,30 @@ test("public capability registry documents optional semantic matching without in
 });
 
 
+test("remaining public informational pages contain no monetary or payment terminology", async () => {
+  const paths = [
+    "../index.html",
+    "../about/index.html",
+    "../campaign-kit/index.html",
+    "../markets/europe/index.html",
+    "../markets/germany/index.html",
+    "../matching/index.html",
+    "../messages/index.html",
+    "../privacy/index.html",
+    "../resources/free-advertising-for-small-business/index.html",
+    "../terms/index.html",
+    "../trust/index.html"
+  ];
+  const pages = await Promise.all(paths.map(read));
+  const visible = pages.map(page => page
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+  ).join(" ");
+  const metadata = pages.map(page => (page.match(/<title>[\s\S]*?<\/title>|<meta\b[^>]*>/gi) || []).join(" ")).join(" ");
+  assert.doesNotMatch(visible + " " + metadata, /\b(?:price|pricing|paid placement|placement fee|fees?|commission|currency|payment|payments|wallet|escrow|withdrawal|banking|card details)\b|€|£|\$/i);
+});
+
 test("publisher submission stores only free legacy pricing metadata and never suggests paid placements", async () => {
   const worker = await read("../worker.js");
   assert.match(worker, /const pricingModel = "free";/);
