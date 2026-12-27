@@ -39,7 +39,13 @@ EVIDENCE_RE = re.compile(
     re.I,
 )
 EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
+OBFUSCATED_EMAIL_RE = re.compile(r"\b[\w.+-]+\s*(?:\[\s*at\s*\]|\(\s*at\s*\))\s*[\w.-]+\.[A-Za-z]{2,}\b", re.I)
 PHONE_RE = re.compile(r"(?:\+\d[\d(). -]{7,}\d|\(\d{3}\)\s*\d{3}[-.\s]\d{4}|\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b)")
+def redact_contact_details(text):
+    value=EMAIL_RE.sub("[contact omitted]", str(text or ""))
+    value=OBFUSCATED_EMAIL_RE.sub("[contact omitted]", value)
+    return PHONE_RE.sub("[contact omitted]", value)
+
 CSV_FIELDS = (
     "record_id", "stage", "domain", "source_url", "evidence_excerpt",
     "evidence_type", "discovered_at", "provenance", "robots_result",
@@ -107,11 +113,11 @@ def exact_evidence(text, terms=EVIDENCE_RE, width=220):
     for match in terms.finditer(text):
         start=max(0,match.start()-70); end=min(len(text),match.end()+width)
         quote=" ".join(text[start:end].split())
-        quote=quote[:320]
+        quote=redact_contact_details(quote)[:320]
         if (NEGATIVE_AD_RE.search(quote) or NEGATIVE_AD_RE_ALT.search(quote)
             or NEGATIVE_AD_RE_AVAILABILITY.search(quote) or NEGATIVE_AD_RE_NO_LONGER.search(quote)):
             continue
-        if len(quote)>=12 and not (EMAIL_RE.search(quote) or PHONE_RE.search(quote)):
+        if len(quote)>=12 and not (EMAIL_RE.search(quote) or OBFUSCATED_EMAIL_RE.search(quote) or PHONE_RE.search(quote)):
             return quote
     return ""
 
@@ -132,6 +138,7 @@ def stable_id(domain, source_url, stage, excerpt=""):
 
 def make_record(domain, source_url, stage, excerpt, robots_status, crawl_status, observed_at, provenance):
     qualified=stage=="evidence_qualified_prospect"
+    excerpt=redact_contact_details(excerpt) if qualified else ""
     return {
         "record_id":stable_id(domain,source_url,stage,excerpt),
         "stage":stage,
@@ -175,7 +182,8 @@ def validate_record(row):
             raise ValueError("qualified_record_requires_robots_permission")
         if row["crawl_status"]!="success":
             raise ValueError("qualified_record_requires_successful_crawl")
-        if EMAIL_RE.search(row["evidence_excerpt"]) or PHONE_RE.search(row["evidence_excerpt"]):
+        if (EMAIL_RE.search(row["evidence_excerpt"]) or OBFUSCATED_EMAIL_RE.search(row["evidence_excerpt"])
+            or PHONE_RE.search(row["evidence_excerpt"])):
             raise ValueError("contact_details_not_allowed_in_evidence")
     elif row["evidence_excerpt"] or row["evidence_type"]:
         raise ValueError("unqualified_record_cannot_claim_evidence")
@@ -398,6 +406,26 @@ def process(domain, args, metrics):
         result["local_ai_extraction"]=extracted
     return result
 
+def sanitize_existing_records(db):
+    for old_id, raw in db.execute("SELECT record_id,record_json FROM discovery_records").fetchall():
+        try:
+            row=json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if row.get("stage")!="evidence_qualified_prospect":
+            continue
+        old_excerpt=row.get("evidence_excerpt","")
+        safe_excerpt=redact_contact_details(old_excerpt)
+        if safe_excerpt==old_excerpt:
+            continue
+        row["evidence_excerpt"]=safe_excerpt
+        row["record_id"]=stable_id(row["domain"],row["source_url"],row["stage"],safe_excerpt)
+        row["evidence_type"]=evidence_type_for(safe_excerpt)
+        db.execute(
+            "UPDATE discovery_records SET record_id=?,record_json=? WHERE record_id=?",
+            (row["record_id"],json.dumps(row,ensure_ascii=False),old_id),
+        )
+
 def queue_init(path):
     db=sqlite3.connect(path,timeout=30)
     db.execute("PRAGMA busy_timeout=30000")
@@ -425,6 +453,7 @@ def queue_init(path):
     db.execute("CREATE TABLE IF NOT EXISTS discovery_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_discovery_records_domain ON discovery_records(domain,stage)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_discovery_records_stage ON discovery_records(stage,discovered_at)")
+    sanitize_existing_records(db)
     db.execute("UPDATE discovery_queue SET status='retry',available_at=CURRENT_TIMESTAMP WHERE status='processing'")
     db.execute("""UPDATE discovery_queue SET status='blocked'
                   WHERE status='retry' AND (
