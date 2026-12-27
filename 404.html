@@ -43,7 +43,9 @@
       const base = "/pinkqueenplus-ads";
       const match = location.pathname.match(/^\/pinkqueenplus-ads\/listing\/([a-z0-9-]{1,100})\/?$/i);
       if (!match) return;
-      const target = base + "/listing/?slug=" + encodeURIComponent(match[1]) + location.search;
+      const query = new URLSearchParams(location.search);
+      query.set("slug", match[1]);
+      const target = base + "/listing/?" + query.toString();
       location.replace(target);
     })();
   </script>
