@@ -71,3 +71,13 @@
 - The run is not proof of available advertising slots. No inventory, pricing, availability, audience guarantee, or collaboration is claimed.
 - Robots-denied paths, cross-host redirects, oversized pages, TLS validation failures, and HTTP 403 responses are not bypassed. Temporary network failures remain retryable.
 
+
+## Final checkpoint-resume validation
+
+- All four partition jobs completed successfully on the final checkpoint-resume run (`52084225923`).
+- All 200 seed lines are unique. The queue contains 182 novel-to-repository domains after excluding 18 already represented in the existing publisher-batch documentation.
+- Final queue state across the four partitions: 127 completed, 50 blocked by site/policy restrictions, and 5 exhausted after the bounded retry limit. No policy restriction was bypassed.
+- The final export remained 231 records (113 discovered public pages, 109 domain candidates, 9 evidence-qualified page records / 8 unique domains); the retry pass produced no additional qualified prospects.
+- A scan of all 231 exported records found no standard email, obfuscated email, or phone-number pattern in evidence excerpts.
+- Every evidence-qualified record has `verification_status=requires_human_review`, `inventory_status=not_confirmed`, and `price_availability_status=not_confirmed`.
+- The four partition artifacts are retained by GitHub Actions for 7 days; the durable summary and source URLs are recorded in this document.
