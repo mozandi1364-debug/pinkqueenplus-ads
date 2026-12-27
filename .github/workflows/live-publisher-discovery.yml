@@ -5,7 +5,7 @@ on:
     branches:
       - fix/publisher-discovery-rebased
     paths:
-      - "scripts/publisher-pilot-domains.txt"
+      - "scripts/publisher-pilot-small-batch.txt"
       - "scripts/probe-publisher-sites.mjs"
       - ".github/workflows/live-publisher-discovery.yml"
 
@@ -24,7 +24,7 @@ jobs:
       - name: Run bounded read-only publisher probe
         run: |
           mkdir -p pilot-output
-          node scripts/probe-publisher-sites.mjs scripts/publisher-pilot-domains.txt > pilot-output/publisher-probe.jsonl 2> pilot-output/summary.json
+          node scripts/probe-publisher-sites.mjs scripts/publisher-pilot-small-batch.txt > pilot-output/publisher-probe.jsonl 2> pilot-output/summary.json
           cat pilot-output/summary.json
       - name: Upload evidence report
         uses: actions/upload-artifact@v4
