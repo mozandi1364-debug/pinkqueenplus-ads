@@ -314,6 +314,50 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT status FROM discovery_queue").fetchone()[0], "done")
             db.close()
 
+    def test_permanent_policy_and_transport_errors_are_blocked_not_retried(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = queue_init(str(Path(directory) / "queue.sqlite3"))
+            queue_add(db, ["blocked.example", "retry.example"])
+            batch = queue_take(db, 2)
+            self.assertEqual(len(batch), 2)
+            queue_finish(
+                db,
+                "blocked.example",
+                {"domain": "blocked.example", "status": "partial", "records": [],
+                 "errors": [{"reason": "cross_origin_redirect_blocked:blocked.example->other.example"}],
+                 "robots_error": None},
+                retry_base_seconds=0,
+            )
+            queue_finish(
+                db,
+                "retry.example",
+                {"domain": "retry.example", "status": "partial", "records": [],
+                 "errors": [{"reason": "temporary_timeout"}], "robots_error": None},
+                retry_base_seconds=0,
+            )
+            states = dict(db.execute("SELECT domain,status FROM discovery_queue").fetchall())
+            self.assertEqual(states["blocked.example"], "blocked")
+            self.assertEqual(states["retry.example"], "retry")
+            self.assertEqual(queue_take(db, 5), ["retry.example"])
+            db.close()
+
+    def test_cached_permanent_retry_errors_are_migrated_to_blocked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "queue.sqlite3")
+            db = queue_init(path)
+            queue_add(db, ["robots.example", "large.example", "temporary.example"])
+            db.execute("UPDATE discovery_queue SET status='retry',last_error='robots_http_403' WHERE domain='robots.example'")
+            db.execute("UPDATE discovery_queue SET status='retry',last_error='response_too_large' WHERE domain='large.example'")
+            db.execute("UPDATE discovery_queue SET status='retry',last_error='temporary_timeout' WHERE domain='temporary.example'")
+            db.commit()
+            db.close()
+            db = queue_init(path)
+            states = dict(db.execute("SELECT domain,status FROM discovery_queue").fetchall())
+            self.assertEqual(states["robots.example"], "blocked")
+            self.assertEqual(states["large.example"], "blocked")
+            self.assertEqual(states["temporary.example"], "retry")
+            db.close()
+
     def test_retry_does_not_starve_other_domains_in_the_same_run(self):
         with tempfile.TemporaryDirectory() as directory:
             db = queue_init(str(Path(directory) / "queue.sqlite3"))
