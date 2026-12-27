@@ -27,6 +27,7 @@ from scripts.ai_publisher_discovery import (
     import_known_domains,
     ingest_seed_file,
     is_official_ad_page_url,
+    discover_official_ad_links,
 )
 
 
@@ -213,6 +214,47 @@ class PipelineTests(unittest.TestCase):
             result = process("example.com", args, {})
         self.assertEqual(result["metrics"]["evidence"], 0)
         self.assertEqual(result["records"][0]["stage"], "discovered_public_page")
+
+
+    def test_discovered_official_ad_pages_are_crawled_within_same_host(self):
+        class Robots:
+            def can_fetch(self, agent, url):
+                return True
+            def crawl_delay(self, agent):
+                return None
+            def request_rate(self, agent):
+                return None
+        args = SimpleNamespace(
+            timeout=1, delay=0, max_bytes=1024, ollama_model="", ollama_url="", seeds="seeds.txt"
+        )
+        visited = []
+        def fake_fetch(url, timeout, max_bytes):
+            visited.append(url)
+            if url == "https://example.com/":
+                return 200, url, '<a href="/media-kit/creators/">Media Kit</a>'
+            if url == "https://example.com/media-kit/creators/":
+                return 200, url, "<p>Advertise with us through our media kit.</p>"
+            raise HTTPError(url, 404, "Not Found", {}, None)
+        with patch(
+            "scripts.ai_publisher_discovery.robots_for", return_value=(Robots(), "fetched", None, 1)
+        ), patch("scripts.ai_publisher_discovery.fetch", side_effect=fake_fetch):
+            result = process("example.com", args, {})
+        self.assertIn("https://example.com/media-kit/creators/", visited)
+        self.assertEqual(result["metrics"]["evidence"], 1)
+        self.assertTrue(any(
+            row["source_url"] == "https://example.com/media-kit/creators/"
+            and row["stage"] == "evidence_qualified_prospect"
+            for row in result["records"]
+        ))
+
+    def test_discovered_ad_links_reject_cross_host_and_non_ad_pages(self):
+        links = [
+            ("https://other.example/advertise/", "Advertise"),
+            ("/contact/", "Contact us"),
+            ("/media-kit/", "Media Kit"),
+        ]
+        found = discover_official_ad_links(links, "https://example.com/", "example.com")
+        self.assertEqual(found, ["https://example.com/media-kit/"])
 
     def test_only_exact_evidence_on_official_page_qualifies(self):
         class Robots:
