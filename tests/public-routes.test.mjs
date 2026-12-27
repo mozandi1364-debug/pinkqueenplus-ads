@@ -195,6 +195,7 @@ test("public capability registry documents optional semantic matching without in
 
 test("remaining public informational pages contain no monetary or payment terminology", async () => {
   const paths = [
+    "../index.html",
     "../about/index.html",
     "../campaign-kit/index.html",
     "../markets/europe/index.html",
@@ -203,7 +204,8 @@ test("remaining public informational pages contain no monetary or payment termin
     "../messages/index.html",
     "../privacy/index.html",
     "../resources/free-advertising-for-small-business/index.html",
-    "../terms/index.html"
+    "../terms/index.html",
+    "../trust/index.html"
   ];
   const pages = await Promise.all(paths.map(read));
   assert.doesNotMatch(pages.join("\\n"), /\\b(?:price|pricing|paid placement|placement fee|fees?|commission|currency|payment|payments|wallet|escrow|withdrawal|banking|card details)\\b|€|£|\\$/i);
