@@ -1,61 +1,100 @@
 # PinkQueenPlus Ads — Community Launch Kit
 
-This document supports a transparent, opt-in launch. It is a publishing kit, not evidence that outreach has been sent.
+This is a set of factual, reusable drafts for introducing the project to relevant communities. Adapt each post to the community's rules and current discussion. Do not paste the same promotional text everywhere, and do not ask strangers to star the repository.
 
-## One-line introduction
+## Core facts to keep consistent
 
-PinkQueenPlus Ads is an early-stage global marketplace concept connecting businesses with independent publishers, websites, social channels, newsletters, podcasts and creators.
+- PinkQueenPlus Ads is an early-stage, free global advertising discovery marketplace.
+- It aims to help advertisers discover websites, creators, social channels, newsletters and publishers.
+- Advertisers and publishers arrange collaborations directly; the platform does not process payments or commissions.
+- A discovered page or evidence-qualified prospect is not confirmed advertising inventory.
+- The project does not guarantee traffic, reach, sales or campaign outcomes.
+- The current documented discovery batch has eight evidence-qualified domains awaiting human review; none are confirmed inventory.
+- The live product and some user journeys still need independent testing.
 
-## Public links
+## Short introduction
 
-- GitHub repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads
-- Live platform: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
-- Publisher opportunities: https://mozandi1364-debug.github.io/pinkqueenplus-ads/publisher-opportunities/
-- API health: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/health
+PinkQueenPlus Ads is an early-stage open-source project exploring a free global marketplace for discovering advertising opportunities across websites, creators, social channels, newsletters and publishers.
 
-## Message for developer communities
+We're building around evidence-first discovery: finding a public page is not the same as confirming available ad inventory. The project keeps candidates, discovered pages, evidence-qualified prospects and confirmed inventory separate, and avoids fabricated publisher counts or audience claims.
 
-We're building PinkQueenPlus Ads, an early-stage advertising marketplace focused on direct connections between advertisers and independent publishers. The current stack uses a static frontend on GitHub Pages, a Cloudflare Worker API and a D1 database.
-
-We're looking for constructive feedback on marketplace UX, accessibility, privacy, security, internationalisation and lightweight serverless architecture. The public marketplace may currently have no approved listings, and several capabilities are still limited; please review the README's limitations before evaluating the project.
+The marketplace is intended to remain free, with advertisers and publishers arranging any collaboration directly. No payments, commissions or guaranteed campaign outcomes.
 
 Repository: https://github.com/mozandi1364-debug/pinkqueenplus-ads
 
-## Message for publishers and creators
+## Technical discussion post — developer communities
 
-Have a website, Telegram channel, YouTube or TikTok account, newsletter, podcast or another media property? PinkQueenPlus Ads is inviting independent publishers and creators to explore a free basic listing and present their media, audience, language and advertising formats to potential business partners.
+**Title:** Building an evidence-first publisher discovery pipeline: why URL discovery is not inventory verification
 
-Publisher information and signup: https://mozandi1364-debug.github.io/pinkqueenplus-ads/publisher-opportunities/
+I'm working on PinkQueenPlus Ads, an early-stage open-source project for discovering advertising opportunities across independent publishers and creators.
 
-Audience figures are publisher-reported unless explicitly reviewed. A listing does not guarantee advertiser enquiries, bookings or income.
+One engineering problem we've been working through is how to avoid overstating what a crawler has actually established. A discovered domain is only a candidate. A public page is only evidence that a page exists. Even an advertising or media-kit page still needs human review before it can be treated as a current opportunity.
 
-## Message for advertisers
+The repository documents a bounded discovery workflow with official-domain checks, robots.txt compliance, same-host advertising-page follow-up, evidence excerpts, privacy redaction, deduplication and resumable processing.
 
-Looking for independent websites, creators, social channels, newsletters or podcasts for a campaign? Explore PinkQueenPlus Ads and review available publisher opportunities. Basic listings are intended to be free; advertisers and publishers agree commercial placement terms directly.
+The current research batch is intentionally modest: eight unique evidence-qualified domains awaiting human review, not confirmed inventory. No publisher outreach is performed by the workflow.
 
-Marketplace: https://mozandi1364-debug.github.io/pinkqueenplus-ads/listings/
+I'd value technical feedback on the evidence model, reproducibility, privacy safeguards and how to make the review process clearer.
 
-The marketplace is early-stage and inventory may be limited. No traffic, sales, reach or campaign outcomes are guaranteed.
+Code and methodology: https://github.com/mozandi1364-debug/pinkqueenplus-ads
 
-## Suggested launch sequence
+Post only where project showcases are allowed and the topic is relevant. Tailor it to the ongoing discussion; do not mass-post.
 
-1. Confirm the live site, API health, signup and listing submission flows before making claims about availability.
-2. Invite a small group of real publishers who explicitly opt in; review submissions and label self-reported metrics clearly.
-3. Publish a concise technical introduction in relevant developer communities only where self-promotion is permitted, following each community's rules.
-4. Share the publisher invitation in creator and publisher communities that allow relevant offers; do not mass-post.
-5. Once genuine approved inventory exists, invite advertisers through relevant opt-in channels.
-6. Review actual analytics and user feedback weekly; report verified counts only.
+## Product feedback post — founder/startup communities
 
-## Community conduct and safety
+**Title:** Exploring a free marketplace for discovering independent advertising publishers — looking for product feedback
 
-- Follow each community's self-promotion and disclosure rules.
-- Do not scrape email addresses, send unsolicited bulk messages, spam issues, or repeatedly post the same pitch.
-- Never buy stars, use fake accounts, arrange artificial star exchanges, or ask unrelated users to star the repository.
-- Ask for a star only when someone has genuinely reviewed the project and finds it useful.
-- Do not claim the project is fully open source: the repository currently has no declared open-source license.
-- Do not describe publisher metrics as independently verified unless a documented review supports that claim.
-- Do not promise traffic, leads, sales, ranking, income or guaranteed campaign performance.
+I'm building PinkQueenPlus Ads, an early-stage project exploring how advertisers can discover independent websites, creators, social channels, newsletters and publishers in one place.
 
-## What success should mean
+The product is designed to keep participation free and let advertisers and publishers arrange collaborations directly. It does not process payments or promise campaign results.
 
-Track qualified outcomes rather than vanity metrics alone: real publisher submissions, approved listings, advertiser enquiries, completed direct agreements where verifiable, useful developer feedback, issue quality, returning visitors and organic repository discovery. Stars are a secondary discovery signal, not proof of product-market fit.
+The biggest product question is trust: how should a marketplace clearly show the difference between a discovered publisher, a prospect with public advertising evidence and a publisher who has confirmed current inventory?
+
+I'd appreciate feedback from people who buy or sell sponsorships, manage creator channels or operate independent media. I'm looking for product critique, not endorsements or promotional stars.
+
+Project: https://github.com/mozandi1364-debug/pinkqueenplus-ads
+
+Share only in communities where founder/product feedback posts are explicitly allowed.
+
+## Hacker News / Show HN draft
+
+**Title:** Show HN: PinkQueenPlus Ads — evidence-first discovery for a free advertising marketplace
+
+**Body:**
+
+PinkQueenPlus Ads is an early-stage project exploring a free global marketplace for discovering websites, creators, social channels, newsletters and publishers.
+
+The technical problem we're focusing on is evidence quality. A crawler finding a domain or a public media-kit page does not mean advertising inventory is currently available. We separate candidates, discovered pages, evidence-qualified prospects and confirmed inventory, and require human review before a prospect can be treated as confirmed.
+
+The repository documents a bounded, resumable discovery workflow with robots.txt checks, same-host advertising-page follow-up, evidence excerpts, privacy redaction and deduplication.
+
+This is early-stage software, not a mature marketplace. The current batch has eight evidence-qualified domains awaiting human review; none are confirmed inventory. The public user journey still needs testing.
+
+I'd welcome critique of the evidence model, privacy design and marketplace workflow.
+
+https://github.com/mozandi1364-debug/pinkqueenplus-ads
+
+Use the Show HN format only after confirming a genuinely usable public demo and checking the current Show HN guidelines. If the demo is not working, do not publish this draft as a Show HN post.
+
+## Publishing checklist
+
+- [ ] Read the target community's rules and recent posts.
+- [ ] Confirm the public demo works from a clean browser session.
+- [ ] Tailor the post to a relevant question or technical discussion.
+- [ ] State the early-stage status and limitations.
+- [ ] Use current, verified metrics only.
+- [ ] Do not ask for stars, follows, votes or artificial engagement.
+- [ ] Do not mass-post, scrape members or send unsolicited direct messages.
+- [ ] Reply to substantive feedback and record actionable issues.
+- [ ] Publish a follow-up only when there is a real improvement or useful finding.
+
+## Channels to consider — not automatically posted
+
+- Hacker News: only when a working demo and a genuine Show HN contribution are ready.
+- Reddit: only in relevant subreddits whose current rules permit project showcases or feedback requests.
+- Dev.to: publish a technical article with reproducible details, not a generic advertisement.
+- Cloudflare and JavaScript communities: participate in relevant technical threads and ask focused questions.
+- LinkedIn: share actual product milestones and learning, without fabricated traction.
+- The project's own social channels: use for real release notes and behind-the-scenes progress, not repetitive star requests.
+
+No posts or external messages are sent by this document. Publishing requires the appropriate account access and must respect each community's rules.

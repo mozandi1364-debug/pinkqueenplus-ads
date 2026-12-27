@@ -59,8 +59,23 @@ The platform does not currently establish independently verified live impression
 
 See the repository source and current deployment checks for implementation details. Do not assume that an open pull request or preview deployment is part of the production site.
 
+## Get involved
+
+You do not need to be an experienced developer to help. Useful contributions include reproducible bug reports, mobile and accessibility testing, documentation improvements, careful code review and product feedback.
+
+1. Read the [Community Guide](docs/COMMUNITY.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
+2. Check [open issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues) and choose a task with clear acceptance criteria.
+3. For beginner-friendly tasks, see [good first issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/contribute), including [real product screenshots](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321), [accessibility testing](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/325) and [documentation link QA](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/326).
+4. Before coding, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development Guide](docs/DEVELOPMENT.md).
+5. Share feedback through a [community question or idea](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/new/choose).
+
+Please do not create duplicate issues or send unsolicited promotional messages.
+
 ## Developer documentation
 
+- [Community Guide](docs/COMMUNITY.md) — how to participate, ask questions and share feedback.
+- [Community launch kit](docs/COMMUNITY_LAUNCH_KIT.md) — factual, tailored post drafts and publishing safeguards.
+- [Evidence-first discovery article](docs/articles/EVIDENCE_FIRST_PUBLISHER_DISCOVERY.md) — methodology and evidence-quality principles.
 - [Public roadmap](docs/ROADMAP.md) — available work, open PRs, blockers and planned milestones.
 - [Development guide](docs/DEVELOPMENT.md) — prerequisites, static build, focused tests and local preview limitations.
 - [GitHub visibility and organic community growth](docs/GITHUB_VISIBILITY_AND_STARS_PLAN.md) — staged global community goals and ethical growth practices.
@@ -91,6 +106,17 @@ Please do not publish secrets, private personal data, fabricated listings, testi
 - No fabricated users, publishers, metrics, reviews or results.
 - No paid promotion or artificial GitHub engagement.
 - No production changes without the required maintainer approval.
+
+## Quick start for contributors
+
+```bash
+git clone https://github.com/mozandi1364-debug/pinkqueenplus-ads.git
+cd pinkqueenplus-ads
+node --version
+npm run build:pages
+```
+
+The command builds the static Pages output into `dist/`. It does not start the Worker, D1 database or authenticated application services. See the [Development Guide](docs/DEVELOPMENT.md) for focused tests and local preview instructions.
 
 ## License
 
