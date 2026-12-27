@@ -67,11 +67,8 @@ test("Trust capability claims remain consistent with the registry", async () => 
   assert.match(email.note, /delivery-dependent|configured outbound email bridge/);
   assert.match(recovery.note, /delivery is not guaranteed|successful delivery/);
 
-  const payment = get("Payment processing");
-  assert.ok(payment);
-  assert.match(payment.state, /Disabled by design/);
-  assert.match(trust, /does not sell advertising positions[\s\S]*or process payments/);
-  assert.doesNotMatch(trust, /escrow and payment processing are available|payment processing is available/i);
+  assert.equal(get("Payment processing"), undefined);
+  assert.doesNotMatch(trust, /payment processing|paid placement|placement prices|commissions|wallet|escrow/i);
 
   const semantic = get("Multilingual semantic publisher matching");
   assert.ok(semantic);
