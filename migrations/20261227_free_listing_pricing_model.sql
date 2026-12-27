@@ -32,8 +32,8 @@ INSERT INTO pp_listings_new (
 )
 SELECT
   id, owner_id, title, description, category, country, city, website, contact,
-  NULL, status, created_at, updated_at, media_format, language,
-  audience_description, monthly_reach, metrics_evidence_url, 'free',
+  price_text, status, created_at, updated_at, media_format, language,
+  audience_description, monthly_reach, metrics_evidence_url, pricing_model,
   metrics_status, rejection_reason
 FROM pp_listings;
 
