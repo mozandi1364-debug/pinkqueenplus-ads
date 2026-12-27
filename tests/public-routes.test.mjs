@@ -178,3 +178,13 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.note, /Embeddings are not stored/);
   assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
 });
+
+
+test("publisher submission stores only free legacy pricing metadata and never suggests paid placements", async () => {
+  const worker = await read("../worker.js");
+  assert.match(worker, /const pricingModel = "free";/);
+  assert.doesNotMatch(worker, /const pricingModel = "negotiable";/);
+  assert.match(worker, /NULL AS price_text/);
+  assert.doesNotMatch(worker, /Confirm placement, creative, price and audience fit/);
+  assert.match(worker, /mutually agreed free collaboration/);
+});
