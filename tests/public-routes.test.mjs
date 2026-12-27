@@ -158,6 +158,11 @@ test("semantic matching is optional, multilingual, transparent and disclosed", a
   assert.match(page, /automatic rules-only fallback/);
   assert.match(privacy, /EmbeddingGemma 2/);
   assert.match(privacy, /zero data retention/);
+  assert.match(page, /currently deployed in-memory matching path does not retain embeddings/);
+  assert.match(page, /Vectorize-backed index is implemented in a pending release/);
+  assert.match(privacy, /currently deployed in-memory semantic path uses embeddings for the request without retaining them/);
+  assert.match(privacy, /after that mode is enabled/);
+  assert.match(trust, /Vectorize-backed storage is implemented in a pending release/);
   assert.match(privacy, /Sensitive audience targeting is not supported/);
   assert.match(trust, /strict daily free inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
@@ -177,7 +182,13 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.state, /Available/);
   assert.match(semantic.note, /500 estimated-neuron daily budget/);
   assert.match(semantic.note, /rules-only fallback/);
-  assert.match(semantic.note, /Embeddings are not stored/);
+  assert.match(semantic.note, /currently deployed path uses in-memory embeddings/);
+  assert.match(semantic.note, /pending release/);
+  assert.match(semantic.note, /Worker deployment plus the D1 tracking migration/);
+  const vectorMigration = await read("../migrations/20261227_semantic_vector_index.sql");
+  assert.match(vectorMigration, /CREATE TABLE IF NOT EXISTS pp_semantic_vector_index/);
+  assert.match(vectorMigration, /listing_id TEXT PRIMARY KEY/);
+  assert.match(vectorMigration, /vector_id TEXT NOT NULL UNIQUE/);
   assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
 });
 
