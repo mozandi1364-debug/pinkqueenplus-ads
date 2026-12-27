@@ -27,6 +27,8 @@ from scripts.ai_publisher_discovery import (
     import_known_domains,
     ingest_seed_file,
     is_official_ad_page_url,
+    EMAIL_RE,
+    OBFUSCATED_EMAIL_RE,
 )
 
 
@@ -66,7 +68,16 @@ class PipelineTests(unittest.TestCase):
 
     def test_evidence_omits_contact_details(self):
         text = "Advertise with us. Contact editor@example.org for details."
-        self.assertEqual(exact_evidence(text), "")
+        excerpt = exact_evidence(text)
+        self.assertIn("Advertise with us", excerpt)
+        self.assertNotRegex(excerpt, EMAIL_RE)
+
+    def test_evidence_redacts_obfuscated_email_addresses(self):
+        text = "Advertise with us. For sales inquiries contact sales[at]gizmodo.com."
+        excerpt = exact_evidence(text)
+        self.assertIn("Advertise with us", excerpt)
+        self.assertIn("[contact omitted]", excerpt)
+        self.assertNotRegex(excerpt, OBFUSCATED_EMAIL_RE)
 
     def test_html_parser_captures_visible_title_text_and_links(self):
         parser = PageParser()
@@ -118,6 +129,8 @@ class PipelineTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "contact_details"):
             validate_record(dict(record, evidence_excerpt="Advertise with us: editor@example.org"))
+        with self.assertRaisesRegex(ValueError, "contact_details"):
+            validate_record(dict(record, evidence_excerpt="Advertise with us. Contact sales[at]gizmodo.com"))
         with self.assertRaisesRegex(ValueError, "unconfirmed"):
             validate_record(dict(record, inventory_status="confirmed"))
 
@@ -312,6 +325,31 @@ class PipelineTests(unittest.TestCase):
             queue_add(db, ["a.example"])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM discovery_queue").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT status FROM discovery_queue").fetchone()[0], "done")
+            db.close()
+
+    def test_queue_init_redacts_obfuscated_emails_from_saved_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "queue.sqlite3")
+            db = queue_init(path)
+            record = make_record(
+                "gizmodo.com", "https://gizmodo.com/advertise-with-us",
+                "evidence_qualified_prospect",
+                "Advertise with us. Contact sales@gizmodo.com for details.",
+                "allowed", "success", "2026-12-27T00:00:00Z",
+                {"source": "user_supplied_seed", "seed_file": "seeds.txt"},
+            )
+            record["evidence_excerpt"] = "Advertise with us. Contact sales[at]gizmodo.com for details."
+            db.execute(
+                "INSERT INTO discovery_records(record_id,domain,stage,source_url,discovered_at,record_json) VALUES(?,?,?,?,?,?)",
+                (record["record_id"],record["domain"],record["stage"],record["source_url"],record["discovered_at"],json.dumps(record)),
+            )
+            db.commit()
+            db.close()
+            db = queue_init(path)
+            saved = json.loads(db.execute("SELECT record_json FROM discovery_records").fetchone()[0])
+            self.assertIn("[contact omitted]", saved["evidence_excerpt"])
+            self.assertNotIn("sales[at]gizmodo.com", saved["evidence_excerpt"])
+            self.assertNotRegex(saved["evidence_excerpt"], OBFUSCATED_EMAIL_RE)
             db.close()
 
     def test_permanent_policy_and_transport_errors_are_blocked_not_retried(self):
