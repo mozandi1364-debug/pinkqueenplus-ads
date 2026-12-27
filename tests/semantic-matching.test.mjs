@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { semanticVectorsForListings } from "../worker.js";
+import worker, { semanticVectorsForListings, vectorizeSemanticScores } from "../worker.js";
 
 const criteria = { category: "technology", country: "Germany", language: "English", mediaFormat: "website", audienceKeywords: ["AI"] };
 const listings = [{ id: "a".repeat(32), title: "AI tools", description: "Technology software", category: "technology", country: "Germany", media_format: "website", language: "English" }];
@@ -36,6 +36,35 @@ test("semantic inference uses one bounded multilingual batch and 256 dimensions"
   assert.equal(called, true);
   assert.equal(vectors.length, 2);
   assert.equal(vectors[0].length, 256);
+});
+
+test("Vectorize stores approved listing embeddings and returns indexed similarity scores", async () => {
+  let upserted = [];
+  let queried = false;
+  const env = {
+    VECTORIZE: {
+      async upsert(records) { upserted = records; return { mutationId: "mutation-1" }; },
+      async query(vector, options) {
+        queried = true;
+        assert.equal(vector.length, 256);
+        assert.equal(options.topK, 1);
+        assert.equal(options.returnMetadata, "all");
+        return { matches: [{ id: "listing-" + listings[0].id, score: 0.91 }] };
+      }
+    }
+  };
+  const vectors = [Array(256).fill(0.1), Array(256).fill(0.2)];
+  const scores = await vectorizeSemanticScores(env, listings, vectors);
+  assert.equal(upserted.length, 1);
+  assert.equal(upserted[0].id, "listing-" + listings[0].id);
+  assert.equal(upserted[0].metadata.listingId, listings[0].id);
+  assert.equal(queried, true);
+  assert.equal(scores.get(listings[0].id), 0.91);
+});
+
+test("Vectorize safely falls back when the binding is unavailable", async () => {
+  const scores = await vectorizeSemanticScores({}, listings, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(scores, null);
 });
 
 test("semantic inference stops when the daily free budget reservation is denied", async () => {
