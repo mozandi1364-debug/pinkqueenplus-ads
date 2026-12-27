@@ -22,13 +22,11 @@ The availability of a public page does not mean every account, listing or campai
 
 | Work | Status | Acceptance required |
 |---|---|---|
-| Pretty listing URLs on GitHub Pages | PR #314 open | Merge only after maintainer review; then test real listing URLs, refresh/deep links and invalid IDs on the deployed site. |
-| Vectorize semantic matching | PR #315 open | Review namespace isolation and fallback; prove live indexing and query retrieval with an approved listing before calling it operational. |
-| Same-host publisher advertising-page discovery | PR #316 open | Review robots compliance, bounded fetches, retry behavior and evidence provenance. |
-| Resumable 200-domain evidence-first discovery | PR #317 open | Review privacy redaction, checkpoints, deduplication and the evidence batch before integration. |
-| Master Document 5 and GitHub community improvements | PR #318 open | Review and integrate the remaining-work document and community/README improvements. |
+| Vectorize semantic matching | [PR #315](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/315) draft | Review namespace isolation, D1 lifecycle migration and fallback; prove live indexing and retrieval with an approved listing before production activation. |
+| Same-host publisher advertising-page discovery | [PR #316](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/316) open | Resolve conflicts with the merged 200-domain pipeline, rerun tests and review robots compliance, bounded fetches and evidence provenance. |
+| Roadmap status clarification | [PR #323](https://github.com/mozandi1364-debug/pinkqueenplus-ads/pull/323) open | Documentation-only correction; merge after required checks pass. |
 
-Open PRs and their previews are not production features until merged and deployed with live verification.
+PR #314 (pretty listing URL fallback) and PR #317 (resumable, evidence-first 200-domain discovery) are merged. PRs #318, #320 and #322 delivered Master Document 5, README/roadmap/community-growth documentation and follow-up status corrections. Open PRs and their previews are not production features until merged and deployed with live verification.
 
 ## Blocked or requiring maintainer decision
 
@@ -40,11 +38,11 @@ Open PRs and their previews are not production features until merged and deploye
 
 ## Planned
 
-1. Verify the public demo on desktop and mobile, and replace README imagery only with real, privacy-safe product screenshots. Issue [#321](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321) is open as a newcomer-friendly documentation task.
-2. Review and improve developer onboarding and architecture explanation.
+1. Verify the public demo on desktop and mobile, and replace README imagery only with real, privacy-safe product screenshots. Issue [#321](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321) tracks the screenshot/demo work.
+2. Complete and maintain the [Community Guide](COMMUNITY.md), newcomer onboarding and architecture explanation.
 3. Human-review the eight evidence-qualified publisher prospects without contacting them.
-4. Continue bounded, deduplicated discovery only after the current discovery workflow and its evidence quality are reviewed.
-5. Demonstrate end-to-end Vectorize retrieval only after approved-listing test data, the D1 lifecycle migration and owner-approved Worker deployment are available.
+4. Resolve PR #316 conflicts and continue bounded, deduplicated discovery only after evidence quality is reviewed.
+5. Demonstrate end-to-end Vectorize retrieval only after approved-listing test data, the D1 lifecycle migration and an approved Worker deployment are available.
 6. Recruit real publishers and advertisers through consent-based participation, then verify the first genuine collaboration.
 
 ## Product and trust constraints
