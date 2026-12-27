@@ -113,7 +113,7 @@ test("Vectorize skips unchanged listing embeddings and D1 tracking writes", asyn
   let d1BatchCalls = 0;
   const env = {
     DB: {
-      prepare() { return { bind() { return {}; } }; },
+      prepare() { return { bind() { return { async all() { return { results: [{ listing_id: listings[0].id, vector_id: "listing-" + listings[0].id, updated_at: "2026-12-27 08:00:00" }] }; } }; } }; },
       async batch() { d1BatchCalls += 1; }
     },
     VECTORIZE: {
@@ -145,6 +145,34 @@ test("Vectorize refreshes an embedding when its listing timestamp changes", asyn
   await vectorizeSemanticScores(env, changed, [Array(256).fill(0), Array(256).fill(1)]);
   assert.equal(upserted.length, 1);
   assert.equal(upserted[0].metadata.updatedAt, "2026-12-27 08:00:00");
+});
+
+
+
+test("Vectorize repairs a missing D1 tracking row without rewriting an unchanged vector", async () => {
+  let upsertCalls = 0;
+  let batchCalls = 0;
+  const env = {
+    DB: {
+      prepare(sql) {
+        return {
+          bind() {
+            return { async all() { return { results: [] }; } };
+          }
+        };
+      },
+      async batch(statements) { batchCalls += 1; assert.equal(statements.length, 1); }
+    },
+    VECTORIZE: {
+      async getByIds(ids) { return [{ id: ids[0], metadata: { listingId: listings[0].id, updatedAt: "2026-12-27 08:00:00" } }]; },
+      async upsert() { upsertCalls += 1; },
+      async query() { return { matches: [{ id: "listing-" + listings[0].id, score: 0.88 }] }; }
+    }
+  };
+  const unchanged = [{ ...listings[0], updated_at: "2026-12-27 08:00:00" }];
+  await vectorizeSemanticScores(env, unchanged, [Array(256).fill(0), Array(256).fill(1)]);
+  assert.equal(upsertCalls, 0);
+  assert.equal(batchCalls, 1);
 });
 
 test("Vectorize avoids quota-consuming writes when the existing-vector lookup fails", async () => {
@@ -184,7 +212,7 @@ test("Vectorize returns null when the index has no visible matches yet", async (
 test("Vectorize does not write before the D1 lifecycle migration is available", async () => {
   let upsertCalls = 0;
   const env = {
-    DB: { prepare() { return { async all() { throw new Error("no such table: pp_semantic_vector_index"); } }; }, async batch() { throw new Error("unexpected D1 write"); } },
+    DB: { prepare() { return { bind() { return { async all() { throw new Error("no such table: pp_semantic_vector_index"); } }; } }; }, async batch() { throw new Error("unexpected D1 write"); } },
     VECTORIZE: {
       async getByIds() { return []; },
       async upsert() { upsertCalls += 1; },
