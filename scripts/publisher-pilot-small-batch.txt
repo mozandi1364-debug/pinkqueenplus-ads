@@ -1,11 +1,11 @@
-# Bounded B2B publisher discovery pilot — India and Asia-Pacific; research only, no contact collection.
-digitaluncovered.com
-cxotv.techplusmedia.com
-supplychain-insights.media
-mmactiv.com
-99businessmedia.com
-businesstoday.com.my
-machintel.com
-logisticsinsider.in
-cargoconnect.co.in
-southeastasiainfra.com
+# Bounded Africa and MENA publisher discovery pilot; research only, no contact collection.
+newafricanmagazine.com
+techafricas.com
+thetruckersvoice.org
+cxnewsafrica.com
+stuff.africa
+sustainabilitymea.com
+datacentresafrica.com
+taqra.press
+towncrierafrica.com
+techafricanews.com
