@@ -1,6 +1,6 @@
 # Publisher source observations — draft design
 
-**Status:** research-only proposal; not applied to D1; not wired to the Worker; not production-ready.
+**Status:** migration validated against the dedicated test database; Worker route remains on the research branch and is not deployed.
 
 ## Purpose
 
@@ -8,7 +8,7 @@ Store a small, auditable record of public webpage observations discovered by the
 
 ## Proposed table
 
-Migration draft: `migrations/20261229_publisher_source_observations.sql`
+Migration: `migrations/20261229_publisher_source_observations.sql`
 
 The schema stores:
 - normalized public host and exact public page URL;
@@ -20,7 +20,7 @@ The schema stores:
 
 It deliberately has no columns for email addresses, phone numbers, personal names, social handles, message content, campaign details, pricing, or listing IDs. Reviewer notes must remain factual and must not contain personal/contact information.
 
-## Required gates before implementation
+## Required gates before production
 
 1. **Privacy review:** confirm the public-page excerpt and URL retention policy; do not persist query strings that contain personal data.
 2. **Access control:** any future report must be admin-only and use the existing authentication/authorization gate; no public endpoint.
@@ -28,51 +28,50 @@ It deliberately has no columns for email addresses, phone numbers, personal name
 4. **Rate and scope limits:** hard cap 25 domains and 175 HTTP requests per run, same-origin HTTPS only, robots policy respected, and no contact-form submission.
 5. **Human review:** only a human reviewer can mark an observation relevant. That still does not verify inventory or establish consent.
 6. **Consent boundary:** an actual publisher listing requires owner-initiated submission, ownership verification, and moderation under the existing publisher workflow.
-7. **Migration approval:** review SQL against the live D1 schema and obtain explicit approval before applying it. This draft must not be run as part of Pages deployment.
+7. **Production migration approval:** this migration has only been applied to the dedicated test database `pinkqueenplus-ads-test-20261224`. It has **not** been applied to the production database.
 
 ## Current implementation state
 
 - Bounded local Node/Python discovery foundations exist.
-- Redirect safety tests were added on branch `research/publisher-probe-safety-tests-20261229`.
-- This schema is only a draft. No Worker handler, scheduled task, D1 write path, admin report, or production migration has been implemented.
-- No production data was read or written for this draft. No external site was crawled. No outreach was sent.
+- Redirect safety tests and a guarded read-only Worker route exist on branch `research/publisher-probe-safety-tests-20261229`.
+- The Worker route is `GET /api/admin/publisher-observations`; it is not deployed.
+- No scheduled task or automated D1 observation writer exists.
+- No production listings, accounts, messages, outreach queues, or campaigns were changed.
+- No outreach was sent.
 
-## Acceptance checks for a future PR
+## Test evidence
 
-- SQL applies to a disposable local/test D1 database and can be rolled back by dropping only this new table and its indexes.
-- Unauthenticated requests cannot read or write observations.
-- A bounded run cannot exceed the declared domain/request budgets.
-- Cross-origin redirects, robots disallow, and redirect loops are blocked.
-- A candidate observation can never auto-create a listing or count as an opt-in.
-- Logs and reports contain no personal contact data.
+### GitHub Actions
 
+Workflow run: https://github.com/mozandi1364-debug/pinkqueenplus-ads/actions/runs/52408651835
 
-## Local SQLite validation — 2026-12-29
+- Commit: `667bb09ccf79749f6a201ed5e23c64e44595f5dc`
+- Node.js: 22.24.0
+- Command: `node --test tests/probe-publisher-sites.test.mjs tests/publisher-observations.test.mjs tests/publisher-observations-admin.test.mjs`
+- Result: **16 passed, 0 failed, 0 skipped**.
 
-The exact SQL text in this draft was executed in an isolated in-memory SQLite database (SQLite 3.46.1), not in Cloudflare D1. The schema created successfully and these checks passed:
+Coverage includes robots rules, domain/request caps, invalid/duplicate inputs, evidence-only classification, non-HTML rejection, network failures, cross-origin redirect blocking, redirect-loop bounds, admin-key enforcement, bounded read-only retrieval, invalid filters/limits, missing-table handling, URL validation, contact-field exclusion and no automatic upgrade to verified inventory.
 
-- default review state is `needs_human_review`;
-- invalid robots status is rejected;
-- unsupported evidence type is rejected;
-- evidence excerpts longer than 500 characters are rejected;
-- duplicate host/page/timestamp observations are rejected;
-- schema contains no email, phone, listing ID, or consent field.
+### Cloudflare D1 test database
 
-This validates basic SQLite syntax and the listed constraints only. It does **not** establish compatibility with the live D1 database, Worker integration, admin authorization, or production readiness. No D1 migration was applied.
+Migration `20261229_publisher_source_observations.sql` was applied successfully to the dedicated test database `pinkqueenplus-ads-test-20261224` (EU jurisdiction; not the production database).
 
+Live D1 verification:
+- table and both supporting indexes created;
+- table columns and default review state inspected;
+- valid temporary observation inserted, read back with default `needs_human_review`, then deleted;
+- post-delete check confirmed zero leftover test rows;
+- invalid robots status rejected by D1 CHECK constraint;
+- unsupported evidence type rejected by D1 CHECK constraint;
+- excerpt longer than 500 characters rejected;
+- duplicate host/page/timestamp rejected by UNIQUE constraint;
+- exact SELECT statements used by the proposed admin route executed successfully, including filtered and grouped-count queries.
 
-## Read-only admin endpoint draft (2026-12-29)
+No production database migration or production data write occurred.
 
-The research branch now contains a guarded read-only Worker route:
+## Remaining production gates
 
-- `GET /api/admin/publisher-observations`
-- Optional `review_status` filter, restricted to the five schema enum values.
-- Optional `limit`, integer 1–100 (default 50).
-- Uses the existing `/api/admin/*` rate-limit and `X-Admin-Key` guard.
-- Returns page-level observations and review-status counts only.
-- Does not create, update, approve, contact, or publish records.
-- Returns a generic HTTP 503 if the draft observations table is absent; the migration remains unapplied.
-
-Four integration tests were added for authorization, bounded read-only retrieval, invalid filters/limits, and the missing-table response. The test file and route were re-fetched from GitHub to verify their committed contents. They have **not** been executed in this environment, and no CI run is associated with the push commit. Therefore the endpoint is implementation-in-progress, not verified or production-ready.
-
-Before any merge or deployment: execute the tests in a safe CI context; review the migration for D1 compatibility; apply it only after explicit production-migration approval; then verify the route using a non-production D1 database and an admin credential. No production D1 operation was performed.
+- Review the route's actual deployed authentication behavior after a separately approved deployment.
+- Keep the observation writer manual and bounded; do not introduce automated crawling or contact/outreach.
+- Only consider merging/deploying after a separate review of the research branch and the Cloudflare canonical-host phishing interstitial is resolved.
+- Do not count page observations as publishers, available inventory, registrations, or consent.
