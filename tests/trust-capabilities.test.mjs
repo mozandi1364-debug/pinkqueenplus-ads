@@ -72,7 +72,7 @@ test("Trust capability claims remain consistent with the registry", async () => 
 
   const semantic = get("Multilingual semantic publisher matching");
   assert.ok(semantic);
-  assert.match(trust, /strict daily free inference budget/);
+  assert.match(trust, /strict daily inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
   assert.match(semantic.note, /500 estimated-neuron daily budget/);
   assert.match(semantic.note, /rules-only fallback/);
