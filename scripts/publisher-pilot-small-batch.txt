@@ -1,11 +1,11 @@
-# Bounded ten-domain live pilot; separate from the existing discovery candidate registry.
-fooddive.com
-hrdive.com
-facilitiesnet.com
-securitymagazine.com
-fleetowner.com
-beverageindustry.com
-waterworld.com
-packagingworld.com
-hotelbusiness.com
-golfincmagazine.com
+# Bounded regional publisher discovery pilot; research only, no contact collection.
+exchange4media.com
+afaqs.com
+campaignindia.in
+e27.co
+techinasia.com
+marketing-interactive.com
+vietcetera.com
+advertisingvietnam.com
+marketinginasia.com
+chinadaily.com.cn
