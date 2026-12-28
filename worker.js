@@ -698,7 +698,7 @@ export default {
       }
       
       if (path === "/api/hive/agents/report" && request.method === "GET") {
-        const registry = await env.DB.prepare("SELECT COUNT(*) AS registered,SUM(CASE WHEN status='active' AND owner_verification_status='verified' THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN last_run IS NOT NULL THEN 1 ELSE 0 END) AS executed,SUM(CASE WHEN last_run IS NULL THEN 1 ELSE 0 END) AS neverRun,MAX(last_run) AS latestRun FROM pp_hive_ai_quality_agents").first();
+        const registry = await env.DB.prepare("SELECT COUNT(*) AS registered,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN last_run IS NOT NULL THEN 1 ELSE 0 END) AS executed,SUM(CASE WHEN last_run IS NULL THEN 1 ELSE 0 END) AS neverRun,MAX(last_run) AS latestRun FROM pp_hive_ai_quality_agents").first();
         const results = await env.DB.prepare("SELECT COALESCE(last_status,'not_run') AS resultStatus,COUNT(*) AS agents FROM pp_hive_ai_quality_agents GROUP BY COALESCE(last_status,'not_run') ORDER BY resultStatus").all();
         const queue = await env.DB.prepare("SELECT status,COUNT(*) AS tasks FROM pp_hive_tasks WHERE agent_kind IN ('ai_quality_factor_scan','ai_quality_handoff_stage') GROUP BY status ORDER BY status").all();
         const taskQueue = await env.DB.prepare("SELECT status,COUNT(*) AS tasks FROM pp_hive_tasks GROUP BY status ORDER BY status").all();
@@ -1708,7 +1708,7 @@ export default {
       }
 if (path === "/api/admin/hive/quality/status" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
-        const totals = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' AND owner_verification_status='verified' THEN 1 ELSE 0 END) AS active FROM pp_hive_ai_quality_agents").first();
+        const totals = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_hive_ai_quality_agents").first();
         const statuses = await env.DB.prepare("SELECT last_status,COUNT(*) AS count FROM pp_hive_ai_quality_agents GROUP BY last_status").all();
         const tasks = await env.DB.prepare("SELECT status,COUNT(*) AS count FROM pp_hive_tasks WHERE agent_kind='ai_quality_factor_scan' GROUP BY status").all();
         const recent = await env.DB.prepare("SELECT agent_id,scope_key,factor_key,last_status,last_run,next_run FROM pp_hive_ai_quality_agents ORDER BY last_run DESC LIMIT 20").all();
