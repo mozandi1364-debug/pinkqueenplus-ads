@@ -129,20 +129,20 @@ test("noindex campaigns are excluded from the sitemap and market document langua
     assert.match(page, /<html lang="en">/);
   }
   const detail = await read("../listing/index.html");
-  assert.match(detail, /href="\.\.\/pricing\/">Free access<\/a>/);
+  assert.match(detail, /href="\.\.\/pricing\/">Platform<\/a>/);
   assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
 
-test("public copy consistently presents free access without commercial placement terms", async () => {
+test("public copy avoids marketplace pricing language and commercial placement terms", async () => {
   const home = await read("../index.html");
   const publishers = await read("../publishers/index.html");
   const publisherGuide = await read("../publisher-opportunities/index.html");
   const pricing = await read("../pricing/index.html");
-  assert.match(home, /href="pricing\/">Free access<\/a>/);
-  assert.ok(!home.includes(">Pricing<"), "Homepage must use the Free access label.");
+  assert.match(home, /href="pricing\/">Platform<\/a>/);
+  assert.ok(!home.includes(">Pricing<"), "Homepage must use the Platform label.");
   assert.doesNotMatch(publishers, /advertising terms|pricing information|placement fee|CPM/i);
-  assert.match(publishers, /free publisher listing/i);
-  assert.match(publisherGuide, /Marketplace access and standard listings are available to participants/);
+  assert.doesNotMatch(publishers, /free publisher listing/i);
+  assert.match(publisherGuide, /Listings are reviewed by moderators before becoming publicly visible/);
   assert.doesNotMatch(publisherGuide, /placement prices|payments through the platform|collect payments|paid placement|placement fee|CPM/i);
   assert.match(pricing, /helps advertisers discover publishers/);
   assert.doesNotMatch(pricing, /advertising positions|listing fees|paid visibility|upgrades|commissions|payments|currency|price|rate/i);
@@ -165,13 +165,13 @@ test("semantic matching is optional, multilingual, transparent and disclosed", a
   assert.match(privacy, /No approved active listings currently exist/);
   assert.match(trust, /deployed Vectorize-backed index stores embeddings only for active approved publisher listings/);
   assert.match(privacy, /Sensitive audience targeting is not supported/);
-  assert.match(trust, /strict daily free inference budget/);
+  assert.match(trust, /strict daily inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
 });
 
-test("advertiser navigation uses the free access label", async () => {
+test("advertiser navigation uses the neutral platform label", async () => {
   const page = await read("../advertisers/index.html");
-  assert.ok(page.includes('href="../pricing/">Free access</a>'));
+  assert.ok(page.includes('href="../pricing/">Platform</a>'));
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
