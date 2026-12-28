@@ -1,11 +1,11 @@
-# Bounded regional publisher discovery pilot; research only, no contact collection.
-exchange4media.com
-afaqs.com
-campaignindia.in
-e27.co
-techinasia.com
-marketing-interactive.com
-vietcetera.com
-advertisingvietnam.com
-marketinginasia.com
-chinadaily.com.cn
+# Bounded B2B publisher discovery pilot — India and Asia-Pacific; research only, no contact collection.
+digitaluncovered.com
+cxotv.techplusmedia.com
+supplychain-insights.media
+mmactiv.com
+99businessmedia.com
+businesstoday.com.my
+machintel.com
+logisticsinsider.in
+cargoconnect.co.in
+southeastasiainfra.com
