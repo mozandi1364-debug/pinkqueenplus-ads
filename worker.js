@@ -1379,6 +1379,42 @@ export default {
         }
       }
 
+      if (path === "/api/admin/publisher-observations" && request.method === "GET") {
+        const url = new URL(request.url);
+        const requestedStatus = url.searchParams.get("review_status");
+        const allowedStatuses = new Set(["needs_human_review","reviewed_relevant","reviewed_not_relevant","source_unavailable","stale"]);
+        if (requestedStatus && !allowedStatuses.has(requestedStatus)) {
+          return response(request, { error: "Invalid review_status filter." }, 400);
+        }
+        const rawLimit = url.searchParams.get("limit");
+        const limit = rawLimit === null ? 50 : Number(rawLimit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+          return response(request, { error: "limit must be an integer from 1 to 100." }, 400);
+        }
+        try {
+          const where = requestedStatus ? " WHERE review_status=?" : "";
+          const statement = env.DB.prepare(
+            "SELECT observation_id,normalized_host,page_url,observed_at,http_status,robots_status,page_title,page_description,evidence_type,review_status,reviewer_note,reviewed_at,created_at FROM pp_publisher_source_observations" +
+            where + " ORDER BY observed_at DESC,normalized_host ASC LIMIT ?"
+          );
+          const rows = requestedStatus
+            ? await statement.bind(requestedStatus, limit).all()
+            : await statement.bind(limit).all();
+          const counts = await env.DB.prepare(
+            "SELECT review_status,COUNT(*) AS count FROM pp_publisher_source_observations GROUP BY review_status"
+          ).all();
+          return response(request, {
+            observations: rows.results || [],
+            counts: counts.results || [],
+            filters: { reviewStatus: requestedStatus || null },
+            limit,
+            notice: "Public-source observations only. Every record requires human review; none is a verified publisher or marketplace listing."
+          });
+        } catch (error) {
+          console.warn("PUBLISHER_OBSERVATIONS_READ_UNAVAILABLE", String(error?.message || error || "unknown").slice(0,160));
+          return response(request, { error: "Publisher observations are not available. The draft D1 migration may not be installed." }, 503);
+        }
+      }
       if (path === "/api/admin/prospects/candidates" && request.method === "GET") {
         if (!await hiveAdminAuthorized(request, env)) return response(request, { error: "Forbidden." }, 403);
         const rows = await env.DB.prepare("SELECT prospect_id,business_name,country_code,website_url,website_host,source_url,source_type,observed_at,evidence_excerpt,industry,city,discovery_language_hint,evidence_score,review_status,review_note,created_at FROM pp_prospect_candidates ORDER BY evidence_score DESC, observed_at DESC LIMIT 100").all();
