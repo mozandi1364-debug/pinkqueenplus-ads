@@ -45,3 +45,17 @@ It deliberately has no columns for email addresses, phone numbers, personal name
 - Cross-origin redirects, robots disallow, and redirect loops are blocked.
 - A candidate observation can never auto-create a listing or count as an opt-in.
 - Logs and reports contain no personal contact data.
+
+
+## Local SQLite validation — 2026-12-29
+
+The exact SQL text in this draft was executed in an isolated in-memory SQLite database (SQLite 3.46.1), not in Cloudflare D1. The schema created successfully and these checks passed:
+
+- default review state is `needs_human_review`;
+- invalid robots status is rejected;
+- unsupported evidence type is rejected;
+- evidence excerpts longer than 500 characters are rejected;
+- duplicate host/page/timestamp observations are rejected;
+- schema contains no email, phone, listing ID, or consent field.
+
+This validates basic SQLite syntax and the listed constraints only. It does **not** establish compatibility with the live D1 database, Worker integration, admin authorization, or production readiness. No D1 migration was applied.
