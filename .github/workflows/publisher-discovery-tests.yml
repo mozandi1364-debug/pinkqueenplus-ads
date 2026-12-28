@@ -25,7 +25,7 @@ on:
       - "package.json"
   workflow_dispatch:
 
- # Keep the publisher observation privacy regression tests in this focused workflow.
+ # Keep the publisher observation privacy and admin-boundary regression tests in this focused workflow.
 permissions:
   contents: read
 
