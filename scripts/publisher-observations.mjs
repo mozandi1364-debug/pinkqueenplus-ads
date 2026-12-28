@@ -14,8 +14,8 @@ function safeHost(value) {
 function safePublicText(value, maximum) {
   if (typeof value !== "string") return null;
   return value
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[redacted]")
-    .replace(/\\+?\\d[\\d\\s().-]{7,}\\d/g, "[redacted]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted]")
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, "[redacted]")
     .slice(0, maximum);
 }
 
