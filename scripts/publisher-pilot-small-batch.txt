@@ -1,11 +1,11 @@
-# Bounded Africa and MENA publisher discovery pilot; research only, no contact collection.
-newafricanmagazine.com
-techafricas.com
-thetruckersvoice.org
-cxnewsafrica.com
-stuff.africa
-sustainabilitymea.com
-datacentresafrica.com
-taqra.press
-towncrierafrica.com
-techafricanews.com
+# Bounded Latin America publisher discovery pilot; research only, no contact collection.
+tricuatro.com
+itnews.lat
+martincid.com
+americaeconomia.com
+expansion.mx
+idgnow.com.br
+computerworld.com.mx
+tecnoguia.com.mx
+perfil.com
+adlatina.com
