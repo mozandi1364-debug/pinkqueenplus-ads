@@ -47,7 +47,7 @@ test("cross-origin redirects are blocked and never followed",async()=>{
  const visited=[];
  const fetchImpl=async url=>{
   visited.push(url);
-  if(url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /",{status:200,headers:{"content-type":"text/plain"}});
+  if(url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /",{status:200,headers:{"content-type":"text/plain"}});
   return new Response(null,{status:302,headers:{location:"https://attacker.example/collect"}});
  };
  const report=await probePublisherDomains(["example.com"],{maxRequests:3,delayMs:0,fetchImpl});
@@ -58,7 +58,7 @@ test("cross-origin redirects are blocked and never followed",async()=>{
 test("redirect loops stop at the fixed hop limit",async()=>{
  let homepageRequests=0;
  const fetchImpl=async url=>{
-  if(url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /",{status:200,headers:{"content-type":"text/plain"}});
+  if(url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /",{status:200,headers:{"content-type":"text/plain"}});
   homepageRequests++;
   return new Response(null,{status:302,headers:{location:"/"}});
  };
