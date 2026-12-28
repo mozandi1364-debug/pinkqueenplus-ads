@@ -11,7 +11,7 @@ Store a small, auditable record of public webpage observations discovered by the
 Migration: `migrations/20261229_publisher_source_observations.sql`
 
 The schema stores:
-- normalized public host and exact public page URL;
+- normalized public host and a sanitized public page URL (path only; query strings and fragments are stripped before persistence);
 - observation timestamp and HTTP status;
 - robots status;
 - page title and description;
