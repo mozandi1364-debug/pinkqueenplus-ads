@@ -12,6 +12,7 @@ Migration: `migrations/20261229_publisher_source_observations.sql`
 
 The schema stores:
 - normalized public host and a sanitized public page URL (path only; query strings and fragments are stripped before persistence);
+- page titles and descriptions with email addresses and phone-like strings redacted before persistence;
 - observation timestamp and HTTP status;
 - robots status;
 - page title and description;
