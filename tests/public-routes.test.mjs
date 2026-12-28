@@ -133,7 +133,7 @@ test("noindex campaigns are excluded from the sitemap and market document langua
   assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
 });
 
-test("public copy consistently presents free access without commercial placement terms", async () => {
+test("public copy avoids marketplace pricing language and commercial placement terms", async () => {
   const home = await read("../index.html");
   const publishers = await read("../publishers/index.html");
   const publisherGuide = await read("../publisher-opportunities/index.html");
@@ -165,11 +165,11 @@ test("semantic matching is optional, multilingual, transparent and disclosed", a
   assert.match(privacy, /No approved active listings currently exist/);
   assert.match(trust, /deployed Vectorize-backed index stores embeddings only for active approved publisher listings/);
   assert.match(privacy, /Sensitive audience targeting is not supported/);
-  assert.match(trust, /strict daily free inference budget/);
+  assert.match(trust, /strict daily inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
 });
 
-test("advertiser navigation uses the free access label", async () => {
+test("advertiser navigation uses the neutral platform label", async () => {
   const page = await read("../advertisers/index.html");
   assert.ok(page.includes('href="../pricing/">Platform</a>'));
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
