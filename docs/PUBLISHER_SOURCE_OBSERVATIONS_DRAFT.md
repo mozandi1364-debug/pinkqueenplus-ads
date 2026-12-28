@@ -34,7 +34,7 @@ It deliberately has no columns for email addresses, phone numbers, personal name
 
 - Bounded local Node/Python discovery foundations exist.
 - Redirect safety tests and a guarded read-only Worker route exist on branch `research/publisher-probe-safety-tests-20261229`.
-- The Worker route is `GET /api/admin/publisher-observations`; it is not deployed.
+- The Worker route is `GET /api/admin/publisher-observations`; it is not deployed. Its observation queries are SELECT-only, but the shared admin guard records rate-limit usage in `pp_rate_limits` (a separate operational write).
 - No scheduled task or automated D1 observation writer exists.
 - No production listings, accounts, messages, outreach queues, or campaigns were changed.
 - No outreach was sent.
