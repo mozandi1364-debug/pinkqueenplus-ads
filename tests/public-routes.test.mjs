@@ -141,8 +141,8 @@ test("public copy consistently presents free access without commercial placement
   assert.match(home, /href="pricing\/">Platform<\/a>/);
   assert.ok(!home.includes(">Pricing<"), "Homepage must use the Platform label.");
   assert.doesNotMatch(publishers, /advertising terms|pricing information|placement fee|CPM/i);
-  assert.match(publishers, /free publisher listing/i);
-  assert.match(publisherGuide, /Marketplace access and standard listings are available to participants/);
+  assert.doesNotMatch(publishers, /free publisher listing/i);
+  assert.match(publisherGuide, /Listings are reviewed by moderators before becoming publicly visible/);
   assert.doesNotMatch(publisherGuide, /placement prices|payments through the platform|collect payments|paid placement|placement fee|CPM/i);
   assert.match(pricing, /helps advertisers discover publishers/);
   assert.doesNotMatch(pricing, /advertising positions|listing fees|paid visibility|upgrades|commissions|payments|currency|price|rate/i);
