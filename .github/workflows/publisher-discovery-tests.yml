@@ -1,10 +1,26 @@
 name: Publisher discovery pilot tests
 
 on:
+  push:
+    branches:
+      - "research/publisher-probe-safety-tests-20261229"
+    paths:
+      - "worker.js"
+      - "scripts/probe-publisher-sites.mjs"
+      - "scripts/publisher-observations.mjs"
+      - "tests/probe-publisher-sites.test.mjs"
+      - "tests/publisher-observations.test.mjs"
+      - "tests/publisher-observations-admin.test.mjs"
+      - ".github/workflows/publisher-discovery-tests.yml"
+      - "package.json"
   pull_request:
     paths:
+      - "worker.js"
       - "scripts/probe-publisher-sites.mjs"
+      - "scripts/publisher-observations.mjs"
       - "tests/probe-publisher-sites.test.mjs"
+      - "tests/publisher-observations.test.mjs"
+      - "tests/publisher-observations-admin.test.mjs"
       - ".github/workflows/publisher-discovery-tests.yml"
       - "package.json"
   workflow_dispatch:
@@ -21,5 +37,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run publisher discovery tests
-        run: node --test tests/probe-publisher-sites.test.mjs
+      - name: Run publisher discovery and observation tests
+        run: node --test tests/probe-publisher-sites.test.mjs tests/publisher-observations.test.mjs tests/publisher-observations-admin.test.mjs
