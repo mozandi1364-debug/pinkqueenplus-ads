@@ -50,7 +50,7 @@ test("strips query strings and fragments and deduplicates normalized page URLs",
   assert.equal(rows[0].observation_id.endsWith(":/advertise"), true);
 });
 
-test("bounds domains and rows and skips invalid timestamps and hosts", () => {
+test("redacts email addresses and phone-like strings from public metadata", () => {\n  const rows = buildPublisherObservationRows([{\n    domain: "example.com", observedAt: "2026-12-29T12:00:00Z", robotsStatus: "fetched",\n    pages: [{ path: "/advertise", status: "fetched", title: "Contact sales@example.com", description: "Call +1 (212) 555-0199 for details", signals: ["advertising_language"] }]\n  }]);\n  assert.equal(rows.length, 1);\n  assert.equal(rows[0].page_title, "Contact [redacted]");\n  assert.equal(rows[0].page_description, "Call [redacted] for details");\n});\n\ntest("bounds domains and rows and skips invalid timestamps and hosts", () => {
   const pages = Array.from({ length: 5 }, (_, i) => ({ path: "/p" + i, status: "fetched", signals: [] }));
   const rows = buildPublisherObservationRows([
     { domain: "example.com", observedAt: "2026-12-29T12:00:00Z", pages },
