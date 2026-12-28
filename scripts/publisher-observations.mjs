@@ -21,6 +21,7 @@ export function buildPublisherObservationRows(results, { maxDomains = 25, maxRow
     throw new TypeError("results must be an array within the configured domain limit");
   }
   const rows = [];
+  const seen = new Set();
   for (const result of results) {
     const host = safeHost(result?.domain);
     const observedAt = safeTimestamp(result?.observedAt);
@@ -36,6 +37,12 @@ export function buildPublisherObservationRows(results, { maxDomains = 25, maxRow
         continue;
       }
       if (pageUrl.protocol !== "https:" || pageUrl.hostname.replace(/^www\./, "") !== host || pageUrl.username || pageUrl.password) continue;
+      // Query strings and fragments can carry tracking tokens or personal data; persist path only.
+      pageUrl.search = "";
+      pageUrl.hash = "";
+      const pageKey = host + ":" + observedAt + ":" + pageUrl.pathname;
+      if (seen.has(pageKey)) continue;
+      seen.add(pageKey);
       const fetched = page.status === "fetched";
       const hasAdSignal = fetched && (
         (Array.isArray(page.signals) && page.signals.includes("advertising_language")) ||
@@ -45,7 +52,7 @@ export function buildPublisherObservationRows(results, { maxDomains = 25, maxRow
       if (!EVIDENCE.has(evidenceType)) continue;
       const httpStatus = Number.isInteger(page.httpStatus) && page.httpStatus >= 100 && page.httpStatus <= 599
         ? page.httpStatus : null;
-      const pagePath = pageUrl.pathname + pageUrl.search;
+      const pagePath = pageUrl.pathname;
       rows.push({
         observation_id: host + ":" + observedAt + ":" + pagePath,
         normalized_host: host,
