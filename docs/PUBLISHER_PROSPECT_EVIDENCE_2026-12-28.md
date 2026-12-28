@@ -24,6 +24,18 @@ This record documents public advertising-page evidence found by the bounded, rea
 
 All audience metrics and marketing claims above are **publisher-stated and unverified by PinkQueenPlus**. They must not be copied into verified metrics or used as guaranteed results.
 
+## Additional regional pilot result
+
+A second bounded run ([workflow run #52374537264](https://github.com/mozandi1364-debug/pinkqueenplus-ads/actions/runs/52374537264)) processed 10 Asia-Pacific domains with 78 requests under the 175-request cap. One additional direct advertising page was manually confirmed:
+
+| Publisher | Public advertising page | Evidence observed | Audience claims |
+|---|---|---|---|
+| Marketing-Interactive | https://www.marketing-interactive.com/advertise | Direct advertising page invites advertisers to contact regional sales managers and request a media kit; page identifies coverage for Southeast Asia/Australia and North Asia. | No audience metrics were recorded in this review. |
+
+The automated screen flagged five domains in this second run, but only Marketing-Interactive passed manual review as a direct advertising offer. The e27 page title appeared relevant but its fetched body showed an outdated e27 Pro membership-trial notice, not an advertising offer. afaqs and Marketing In Asia hits were ordinary editorial pages, and the Vietcetera homepage signal did not establish an advertising offer; all were excluded.
+
+**Cumulative manually reviewed prospects: five** (Food Dive, HR Dive, Security Magazine, Golf Inc., and Marketing-Interactive). This count is still prospects only, not owner-confirmed publishers or available inventory.
+
 ## Excluded false-positive example
 
 FacilitiesNet was flagged by the initial keyword-based screen, but the tested guessed advertising paths returned sitemap/404 content rather than a verified advertising offer. It is therefore excluded from the four reviewed prospects.
