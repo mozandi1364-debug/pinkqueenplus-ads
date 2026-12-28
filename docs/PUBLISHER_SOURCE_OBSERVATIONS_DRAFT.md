@@ -59,3 +59,20 @@ The exact SQL text in this draft was executed in an isolated in-memory SQLite da
 - schema contains no email, phone, listing ID, or consent field.
 
 This validates basic SQLite syntax and the listed constraints only. It does **not** establish compatibility with the live D1 database, Worker integration, admin authorization, or production readiness. No D1 migration was applied.
+
+
+## Read-only admin endpoint draft (2026-12-29)
+
+The research branch now contains a guarded read-only Worker route:
+
+- `GET /api/admin/publisher-observations`
+- Optional `review_status` filter, restricted to the five schema enum values.
+- Optional `limit`, integer 1–100 (default 50).
+- Uses the existing `/api/admin/*` rate-limit and `X-Admin-Key` guard.
+- Returns page-level observations and review-status counts only.
+- Does not create, update, approve, contact, or publish records.
+- Returns a generic HTTP 503 if the draft observations table is absent; the migration remains unapplied.
+
+Four integration tests were added for authorization, bounded read-only retrieval, invalid filters/limits, and the missing-table response. The test file and route were re-fetched from GitHub to verify their committed contents. They have **not** been executed in this environment, and no CI run is associated with the push commit. Therefore the endpoint is implementation-in-progress, not verified or production-ready.
+
+Before any merge or deployment: execute the tests in a safe CI context; review the migration for D1 compatibility; apply it only after explicit production-migration approval; then verify the route using a non-production D1 database and an admin credential. No production D1 operation was performed.
