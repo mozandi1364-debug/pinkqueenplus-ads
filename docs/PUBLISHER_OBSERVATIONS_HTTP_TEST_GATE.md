@@ -49,3 +49,17 @@ No production Worker deployment, production D1 migration or writes, listings, ac
 The focused GitHub Actions workflow now includes a real HTTP smoke step that requests the test URL without credentials and expects the actual Worker to return 403 plus the three security headers. This deliberately exercises only the unauthenticated guard; the successful authenticated query path remains covered by the Worker-module integration tests and SQL validation. The new workflow commit is `d36c0a188d5523a9862a6e98d106229982e5c647`; its Actions run has not yet been observed, so do not mark the HTTP smoke as passed until a successful run and its logs are available.
 
 No production Worker, production D1, Pages deployment, account, listing, message, or outreach was changed.
+
+
+## Isolated Worker HTTP gate — 2026-12-29
+
+Verified from GitHub Actions run #23:
+- Run: https://github.com/mozandi1364-debug/pinkqueenplus-ads/actions/runs/52410645486
+- Commit: `d36c0a188d5523a9862a6e98d106229982e5c647`
+- Job `test`: completed successfully.
+- The step `Verify isolated Cloudflare Worker admin guard over HTTP` completed successfully.
+- The workflow's explicit assertions require HTTP 403 for an unauthenticated request, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and JSON body `{"error":"Forbidden."}`.
+
+Cloudflare architecture was independently re-read for `pinkqueenplus-obs-http-test-20261229`: deployment is active; only the isolated D1 binding `DB` is present; workers.dev is enabled; previews, schedules, routes and custom domains are absent. This is a separate Worker and separate test database, not the production Worker/database.
+
+Scope: this verifies the unauthenticated HTTP boundary and security headers only. It does NOT prove successful authenticated admin retrieval, production deployment, or production readiness. No production Worker, production D1, Pages deployment, user records, listings, or outreach were changed.
