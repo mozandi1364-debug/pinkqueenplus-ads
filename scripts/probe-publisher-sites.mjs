@@ -119,7 +119,7 @@ async function requestSameOrigin(url, origin, options, state) {
       else if (codes.some(code => code.startsWith("ERR_TLS") || code.includes("CERT") || code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE")) blocked = "tls_error";
       else if (codes.some(code => ["ECONNRESET", "EPIPE", "UND_ERR_SOCKET"].includes(code))) blocked = "connection_reset";
       else if (codes.some(code => ["ECONNREFUSED", "ENETUNREACH", "EHOSTUNREACH", "ENETDOWN"].includes(code))) blocked = "egress_error";
-      const errorMessage = String(error?.message || "").replace(/https?:\\/\\/[^\\s]+/g, "[url]").slice(0, 160);
+      const errorMessage = String(error?.message || "").split(" ").map(part => part.startsWith("http://") || part.startsWith("https://") ? "[url]" : part).join(" ").slice(0, 160);
       return { blocked, errorCode: codes[0] || null, errorName: names[0] || null, errorMessage: errorMessage || null };
     }
     if ([301,302,303,307,308].includes(response.status)) {
