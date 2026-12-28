@@ -6,6 +6,20 @@ test("robots rules honor longest match and allow override", () => {
  const rules=parseRobots("User-agent: *\nDisallow: /\nAllow: /about\nDisallow: /private");
  assert.equal(robotsAllows(rules,"/"),false); assert.equal(robotsAllows(rules,"/about"),true); assert.equal(robotsAllows(rules,"/private"),false);
 });
+test("uses runtime fetch when no custom fetch implementation is provided", async () => {
+ const originalFetch = globalThis.fetch;
+ globalThis.fetch = async () => new Response("User-agent: *\\nDisallow: /", {
+  status: 200, headers: { "content-type": "text/plain" }
+ });
+ try {
+  const report = await probePublisherDomains(["example.com"], { maxRequests: 1, delayMs: 0 });
+  assert.equal(report.results[0].robotsStatus, "fetched");
+  assert.equal(report.requestsMade, 1);
+ } finally {
+  globalThis.fetch = originalFetch;
+ }
+});
+
 test("invalid and duplicate domains are filtered", async()=>{
  const report=await probePublisherDomains(["example.com","https://www.example.com","not a domain"],{maxRequests:1,delayMs:0,fetchImpl:async()=>new Response("User-agent: *\nDisallow: /",{status:200,headers:{"content-type":"text/plain"}})});
  assert.equal(report.domainsProcessed,1); assert.equal(report.requestsMade,1);
