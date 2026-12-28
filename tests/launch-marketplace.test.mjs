@@ -7,7 +7,7 @@ test("demo showcase contains 200 illustrative cards and labels every card as not
   const page = await read("../showcase/index.html");
   assert.match(page, /DEMO — NOT A REAL ADVERTISING OFFER/);
   assert.equal((page.match(/data-demo="true"/g) || []).length, 200);
-  assert.equal((page.match(/Demo — Not a real advertising offer/g) || []).length, 201);
+  assert.equal((page.match(/Demo — Not a real advertising offer/g) || []).length, 200);
   assert.match(page, /not a real campaign or available placement/i);
 });
 
