@@ -11,6 +11,14 @@ function safeHost(value) {
   return /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ? host : null;
 }
 
+function safePublicText(value, maximum) {
+  if (typeof value !== "string") return null;
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[redacted]")
+    .replace(/\\+?\\d[\\d\\s().-]{7,}\\d/g, "[redacted]")
+    .slice(0, maximum);
+}
+
 function safeTimestamp(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
@@ -60,8 +68,8 @@ export function buildPublisherObservationRows(results, { maxDomains = 25, maxRow
         observed_at: observedAt,
         http_status: httpStatus,
         robots_status: robotsStatus,
-        page_title: fetched && typeof page.title === "string" ? page.title.slice(0, 180) : null,
-        page_description: fetched && typeof page.description === "string" ? page.description.slice(0, 300) : null,
+        page_title: fetched ? safePublicText(page.title, 180) : null,
+        page_description: fetched ? safePublicText(page.description, 300) : null,
         evidence_type: evidenceType,
         evidence_excerpt: null,
         review_status: "needs_human_review"
