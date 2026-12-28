@@ -36,6 +36,19 @@ test("rejects cross-origin, insecure, credentialed and malformed page URLs", () 
   assert.equal(rows[0].page_url, "https://example.com/ok");
 });
 
+test("strips query strings and fragments and deduplicates normalized page URLs", () => {
+  const rows = buildPublisherObservationRows([{
+    domain: "example.com", observedAt: "2026-12-29T12:00:00Z", robotsStatus: "fetched",
+    pages: [
+      { path: "/advertise?email=owner%40example.com&token=secret#contact", status: "fetched", signals: ["advertising_language"] },
+      { path: "/advertise?campaign=another", status: "fetched", signals: ["advertising_language"] }
+    ]
+  }]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].page_url, "https://example.com/advertise");
+  assert.equal(rows[0].observation_id.endsWith(":/advertise"), true);
+});
+
 test("bounds domains and rows and skips invalid timestamps and hosts", () => {
   const pages = Array.from({ length: 5 }, (_, i) => ({ path: "/p" + i, status: "fetched", signals: [] }));
   const rows = buildPublisherObservationRows([
