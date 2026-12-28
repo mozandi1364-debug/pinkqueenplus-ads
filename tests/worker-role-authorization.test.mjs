@@ -13,6 +13,7 @@ const listing = {
   mediaFormat: "newsletter",
   language: "en",
   audienceDescription: "A business technology readership.",
+  ownershipEvidenceUrl: "https://publisher.example.invalid/ownership-proof",
   pricingModel: "negotiable"
 };
 
