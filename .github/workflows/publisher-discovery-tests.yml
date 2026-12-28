@@ -40,3 +40,13 @@ jobs:
           node-version: "22"
       - name: Run publisher discovery and observation tests
         run: node --test tests/probe-publisher-sites.test.mjs tests/publisher-observations.test.mjs tests/publisher-observations-admin.test.mjs
+      - name: Verify isolated Cloudflare Worker admin guard over HTTP
+        env:
+          TEST_WORKER_URL: https://pinkqueenplus-obs-http-test-20261229.mo-zandi1364.workers.dev
+        run: |
+          status=$(curl --silent --show-error --output /tmp/publisher-observations-response.json --dump-header /tmp/publisher-observations-headers.txt --write-out '%{http_code}' "$TEST_WORKER_URL/api/admin/publisher-observations")
+          test "$status" = "403"
+          grep -qi '^cache-control: no-store' /tmp/publisher-observations-headers.txt
+          grep -qi '^x-content-type-options: nosniff' /tmp/publisher-observations-headers.txt
+          grep -qi '^x-frame-options: DENY' /tmp/publisher-observations-headers.txt
+          node --input-type=module -e 'import fs from "node:fs"; const body=JSON.parse(fs.readFileSync("/tmp/publisher-observations-response.json","utf8")); if(body.error!=="Forbidden.") process.exit(1); console.log("HTTP 403 admin guard and security headers verified against isolated test Worker.");'
