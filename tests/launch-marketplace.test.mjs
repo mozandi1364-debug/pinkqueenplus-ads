@@ -6,8 +6,8 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("demo showcase contains 200 illustrative cards and labels every card as not a real offer", async () => {
   const page = await read("../showcase/index.html");
   assert.match(page, /DEMO — NOT A REAL ADVERTISING OFFER/);
-  assert.match(page, /i<200/);
-  assert.match(page, /Demo — Not a real advertising offer/);
+  assert.equal((page.match(/data-demo="true"/g) || []).length, 200);
+  assert.equal((page.match(/Demo — Not a real advertising offer/g) || []).length, 201);
   assert.match(page, /not a real campaign or available placement/i);
 });
 
@@ -49,7 +49,7 @@ test("owner-confirmed directory stays empty until the human evidence workflow is
 test("homepage and sitemap link to all new marketplace launch pages", async () => {
   const home = await read("../index.html");
   const sitemap = await read("../sitemap.xml");
-  for (const route of ["showcase","advertise","promote"]) {
+  for (const route of ["showcase","advertise","promote","verified-publishers"]) {
     assert.match(home, new RegExp(route + "/"));
     assert.match(sitemap, new RegExp("/" + route + "/"));
   }
