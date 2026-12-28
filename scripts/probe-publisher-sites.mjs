@@ -100,7 +100,17 @@ async function requestSameOrigin(url, origin, options, state) {
     try {
       response = await options.fetchImpl(current.href, { method: "GET", redirect: "manual", headers: { "User-Agent": options.userAgent, "Accept": "text/html,text/plain;q=0.8,*/*;q=0.1" }, signal: AbortSignal.timeout(options.timeoutMs) });
     } catch (error) {
-      const causes = [error, error?.cause, ...(Array.isArray(error?.errors) ? error.errors : [])].filter(Boolean);
+      const causes = [];
+      const pending = [error];
+      const seen = new Set();
+      while (pending.length && causes.length < 24) {
+        const item = pending.shift();
+        if (!item || (typeof item !== "object" && typeof item !== "function") || seen.has(item)) continue;
+        seen.add(item);
+        causes.push(item);
+        if (item.cause) pending.push(item.cause);
+        if (Array.isArray(item.errors)) pending.push(...item.errors);
+      }
       const codes = causes.map(item => String(item?.code || "")).filter(Boolean);
       const names = causes.map(item => String(item?.name || "")).filter(Boolean);
       let blocked = "network_error";
@@ -109,7 +119,8 @@ async function requestSameOrigin(url, origin, options, state) {
       else if (codes.some(code => code.startsWith("ERR_TLS") || code.includes("CERT") || code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE")) blocked = "tls_error";
       else if (codes.some(code => ["ECONNRESET", "EPIPE", "UND_ERR_SOCKET"].includes(code))) blocked = "connection_reset";
       else if (codes.some(code => ["ECONNREFUSED", "ENETUNREACH", "EHOSTUNREACH", "ENETDOWN"].includes(code))) blocked = "egress_error";
-      return { blocked, errorCode: codes[0] || null };
+      const errorMessage = String(error?.message || "").replace(/https?:\\/\\/[^\\s]+/g, "[url]").slice(0, 160);
+      return { blocked, errorCode: codes[0] || null, errorName: names[0] || null, errorMessage: errorMessage || null };
     }
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location");
@@ -152,7 +163,7 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
       pages.push({ path, status: "fetched", httpStatus: page.status, finalUrl: page.finalUrl, ...evidence });
     }
     const adPages = pages.filter(p => p.status === "fetched" && (p.adLinks.length || p.signals.includes("advertising_language")));
-    results.push({ domain, observedAt: new Date().toISOString(), elapsedMs: Date.now() - domainStartedAt, robotsStatus, robotsFailureReason: robotsResponse.blocked || null, robotsErrorCode: robotsResponse.errorCode || null, robotsHttpStatus: robotsResponse.status || null, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
+    results.push({ domain, observedAt: new Date().toISOString(), elapsedMs: Date.now() - domainStartedAt, robotsStatus, robotsFailureReason: robotsResponse.blocked || null, robotsErrorCode: robotsResponse.errorCode || null, robotsErrorName: robotsResponse.errorName || null, robotsErrorMessage: robotsResponse.errorMessage || null, robotsHttpStatus: robotsResponse.status || null, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
     if (state.requests >= options.maxRequests) break;
   }
   return { success: true, inputCount: (inputDomains || []).length, domainsProcessed: results.length, requestsMade: state.requests, requestBudget: options.maxRequests, results };
