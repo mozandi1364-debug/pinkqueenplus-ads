@@ -34,3 +34,18 @@ Do not call the production endpoint and do not deploy this branch merely to obta
 Until then, the current status is **blocked for live Cloudflare HTTP verification** and **passed for local Worker-handler integration tests**.
 
 No production Worker deployment, production D1 migration or writes, listings, accounts, messages, or outreach were performed for this work.
+
+
+## Isolated test target provisioned
+
+- New clean EU D1 database: `pinkqueenplus-obs-http-test-20261229` (`48c621f8-7d43-48d9-b14a-555d52f8adac`). It contains only `pp_admin_config`, `pp_rate_limits`, and `pp_publisher_source_observations` plus the two observation indexes. No production data was copied.
+- New Worker: `pinkqueenplus-obs-http-test-20261229`; deployed version `2f6df614-7c63-462a-ab5b-298195f8a7f0`; deployment `d13c8585-4749-4764-bd1a-7ab35443ba70`.
+- Its only resource binding is `DB` to the clean test D1 above. It has no production D1, Vectorize, AI, Gmail bridge, queue, or cron binding. workers.dev is enabled for this isolated test Worker; preview URLs are disabled.
+- Test URL: `https://pinkqueenplus-obs-http-test-20261229.mo-zandi1364.workers.dev/api/admin/publisher-observations`.
+- A unique admin-key hash is installed only in this test D1; the plaintext key is not stored in the repository or shown in this report.
+
+## HTTP verification status
+
+The focused GitHub Actions workflow now includes a real HTTP smoke step that requests the test URL without credentials and expects the actual Worker to return 403 plus the three security headers. This deliberately exercises only the unauthenticated guard; the successful authenticated query path remains covered by the Worker-module integration tests and SQL validation. The new workflow commit is `d36c0a188d5523a9862a6e98d106229982e5c647`; its Actions run has not yet been observed, so do not mark the HTTP smoke as passed until a successful run and its logs are available.
+
+No production Worker, production D1, Pages deployment, account, listing, message, or outreach was changed.
