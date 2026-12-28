@@ -1,11 +1,11 @@
-# Bounded Latin America publisher discovery pilot; research only, no contact collection.
-tricuatro.com
-itnews.lat
-martincid.com
-americaeconomia.com
-expansion.mx
-idgnow.com.br
-computerworld.com.mx
-tecnoguia.com.mx
-perfil.com
-adlatina.com
+# Bounded Europe publisher discovery pilot; research only, no contact collection.
+ien.eu
+manufacturing-supply-chain.com
+louwersmediagroep.com
+pcne.eu
+logisticsbusiness.com
+industriemedien.at
+packagingeurope.com
+foodmanufacture.co.uk
+theengineer.co.uk
+constructionnews.co.uk
