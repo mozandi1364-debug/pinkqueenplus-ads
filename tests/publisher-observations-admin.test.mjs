@@ -72,12 +72,22 @@ test("publisher observation endpoint returns only bounded read-only human-review
   const body = await response.json();
   assert.equal(body.observations.length, 1);
   assert.equal(body.observations[0].review_status, "needs_human_review");
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(response.headers.get("X-Frame-Options"), "DENY");
   assert.match(body.notice, /none is a verified publisher/);
   const dataQuery = mock.calls.find(call => call.sql.includes("pp_publisher_source_observations") && !call.sql.includes("GROUP BY"));
   assert.deepEqual(dataQuery.params, ["needs_human_review", 10]);
   assert.equal(mock.calls.some(call => call.kind === "run" && call.sql.includes("pp_publisher_source_observations")), false);
   assert.equal(mock.calls.some(call => call.kind === "first" && call.sql.startsWith("INSERT INTO pp_rate_limits")), true, "the shared admin guard records rate-limit usage");
   assert.equal(mock.calls.filter(call => call.kind === "run").every(call => call.sql.startsWith("INSERT INTO pp_rate_limits")), true, "the observation route performs no data writes beyond shared rate-limit accounting");
+});
+
+test("publisher observation endpoint rejects missing admin credentials before reading observations", async () => {
+  const mock = makeEnv();
+  const { response } = await request("/api/admin/publisher-observations", null, mock);
+  assert.equal(response.status, 403);
+  assert.equal(mock.calls.some(call => call.sql.includes("pp_publisher_source_observations")), false);
 });
 
 test("publisher observation endpoint rejects invalid filters and unbounded limits", async () => {
