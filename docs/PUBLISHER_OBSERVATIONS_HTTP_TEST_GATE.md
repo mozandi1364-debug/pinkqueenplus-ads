@@ -63,3 +63,14 @@ Verified from GitHub Actions run #23:
 Cloudflare architecture was independently re-read for `pinkqueenplus-obs-http-test-20261229`: deployment is active; only the isolated D1 binding `DB` is present; workers.dev is enabled; previews, schedules, routes and custom domains are absent. This is a separate Worker and separate test database, not the production Worker/database.
 
 Scope: this verifies the unauthenticated HTTP boundary and security headers only. It does NOT prove successful authenticated admin retrieval, production deployment, or production readiness. No production Worker, production D1, Pages deployment, user records, listings, or outreach were changed.
+
+
+## Authenticated live HTTP gate — 2026-12-29
+
+Follow-up inspection of the isolated D1 database confirmed the required `pp_admin_config` and `pp_rate_limits` tables exist, with one admin-config row and one rate-limit row; the publisher-observations table remains empty. No key material or hash was exposed in this report.
+
+The repository unit tests already exercise both successful admin-key authorization (HTTP 200 with bounded observation results) and missing/wrong-key rejection (HTTP 403), using a mocked D1 binding. The live Actions run #23 only performs the unauthenticated HTTP check; it does not perform an authenticated request.
+
+The authenticated live HTTP test is **blocked / not run**: the available free Cloudflare API tool can query D1 but cannot issue an arbitrary outbound HTTP request with a custom `X-Admin-Key` header; the available interactive browser automation is metered, which conflicts with the zero-cost requirement. No paid automation was used, no new admin credential was generated or exposed, and no D1 writes were made. To complete this gate without cost, the repository owner can run a one-time curl request from a trusted local shell with the test-only admin key, or provide a secure CI secret and an approved workflow path. Do not reuse the production admin key.
+
+This does not change the previous successful unauthenticated HTTP gate. Production remains untouched.
