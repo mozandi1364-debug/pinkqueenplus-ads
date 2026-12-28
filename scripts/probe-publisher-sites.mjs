@@ -138,7 +138,7 @@ async function requestSameOrigin(url, origin, options, state) {
 }
 
 export async function probePublisherDomains(inputDomains, overrides = {}) {
-  const options = { ...DEFAULTS, ...overrides };
+  const options = { ...DEFAULTS, ...overrides, fetchImpl: overrides.fetchImpl || globalThis.fetch };
   const domains = [...new Set((inputDomains || []).map(validDomain).filter(Boolean))].slice(0, options.maxDomains);
   const state = { requests: 0, lastRequestAt: 0 };
   const results = [];
