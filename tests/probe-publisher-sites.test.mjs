@@ -41,3 +41,29 @@ test("classifies DNS, TLS, reset, timeout and egress failures without crawling w
   assert.equal(typeof row.elapsedMs,"number");
  }
 });
+
+ 
+test("cross-origin redirects are blocked and never followed",async()=>{
+ const visited=[];
+ const fetchImpl=async url=>{
+  visited.push(url);
+  if(url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /",{status:200,headers:{"content-type":"text/plain"}});
+  return new Response(null,{status:302,headers:{location:"https://attacker.example/collect"}});
+ };
+ const report=await probePublisherDomains(["example.com"],{maxRequests:3,delayMs:0,fetchImpl});
+ assert.equal(report.results[0].pages[0].reason,"cross_origin_redirect");
+ assert.equal(visited.some(url=>url.includes("attacker.example")),false);
+});
+
+test("redirect loops stop at the fixed hop limit",async()=>{
+ let homepageRequests=0;
+ const fetchImpl=async url=>{
+  if(url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /",{status:200,headers:{"content-type":"text/plain"}});
+  homepageRequests++;
+  return new Response(null,{status:302,headers:{location:"/"}});
+ };
+ const report=await probePublisherDomains(["example.com"],{maxRequests:5,delayMs:0,fetchImpl});
+ assert.equal(report.results[0].pages[0].reason,"too_many_redirects");
+ assert.equal(homepageRequests,4);
+ assert.equal(report.requestsMade,5);
+});
