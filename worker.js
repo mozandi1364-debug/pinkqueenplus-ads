@@ -1347,6 +1347,16 @@ export default {
           const result = await env.DB.prepare("SELECT l.*,u.email owner_email,u.display_name owner_name FROM pp_listings l JOIN pp_users u ON u.id=l.owner_id WHERE l.status='pending' ORDER BY l.created_at LIMIT 100").all();
           return response(request, { listings: result.results });
         }
+        const ownerVerifyMatch = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/verify-owner$/);
+        if (ownerVerifyMatch && request.method === "POST") {
+          const body = await jsonBody(request);
+          const method = ["website_control","official_social","domain_email","manual_document","other_public_evidence"].includes(body.method) ? body.method : "";
+          if (!method || !validText(body.note, 1000)) return response(request, { error: "A verification method and review note are required." }, 400);
+          const result = await env.DB.prepare("UPDATE pp_listings SET owner_verification_status='verified',owner_verification_method=?,owner_verification_note=?,owner_verified_at=CURRENT_TIMESTAMP,owner_verified_by='moderator-key',updated_at=CURRENT_TIMESTAMP WHERE id=? AND ownership_evidence_url IS NOT NULL AND status IN ('pending','active')").bind(method,body.note.trim(),ownerVerifyMatch[1]).run();
+          if (!result.meta.changes) return response(request, { error: "Listing not found or no ownership evidence was submitted." }, 404);
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","listing.owner_verified","listing",ownerVerifyMatch[1]).run();
+          return response(request, { id: ownerVerifyMatch[1], ownerVerificationStatus: "verified", method, notice: "Ownership evidence reviewed and recorded. Listing publication still requires separate moderation approval." });
+        }
         const verifyPath = path.split("/");
         if (path.endsWith("/verify-metrics") && request.method === "POST" && verifyPath[4]) {
           const result = await env.DB.prepare("UPDATE pp_listings SET metrics_status='verified',updated_at=CURRENT_TIMESTAMP WHERE id=? AND metrics_evidence_url IS NOT NULL").bind(verifyPath[4]).run();
@@ -1356,6 +1366,10 @@ export default {
         const match = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/(approve|reject)$/);
         if (match && request.method === "POST") {
           const body = await jsonBody(request);
+          if (match[2] === "approve") {
+            const ownership = await env.DB.prepare("SELECT owner_verification_status FROM pp_listings WHERE id=? AND status='pending'").bind(match[1]).first();
+            if (!ownership || ownership.owner_verification_status !== "verified") return response(request, { error: "Owner or authorised-representative verification is required before publication." }, 409);
+          }
           const status = match[2] === "approve" ? "active" : "rejected";
           const reason = match[2] === "reject" && validText(body.reason, 1000) ? body.reason.trim() : null;
           if (status === "rejected" && !reason) return response(request, { error: "A clear rejection reason is required." }, 400);
