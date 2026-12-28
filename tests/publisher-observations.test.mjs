@@ -46,6 +46,7 @@ test("strips query strings and fragments and deduplicates normalized page URLs",
   }]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].page_url, "https://example.com/advertise");
+  assert.equal(rows[0].page_url.includes("email=") || rows[0].page_url.includes("token=") || rows[0].page_url.includes("#"), false);
   assert.equal(rows[0].observation_id.endsWith(":/advertise"), true);
 });
 
