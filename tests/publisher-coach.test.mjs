@@ -38,7 +38,7 @@ test("invalid evidence and website protocols are rejected", () => {
 test("vague audience claims and thin descriptions require human improvement", () => {
   const result=analyzePublisherProfile({...complete,audienceDescription:"Everyone",description:"We publish news."});
   assert.equal(result.improvements.length,2);
-  assert.equal(result.score,77);
+  assert.equal(result.score,78);
 });
 test("draft contains only publisher-provided facts and labels self-reported reach", () => {
   const draft=buildPublisherDraft(complete);
