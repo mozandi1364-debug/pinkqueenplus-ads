@@ -59,3 +59,18 @@ test("rejects sensitive or invalid matching criteria", () => {
   assert.equal(result.status, "invalid_criteria");
   assert.equal(result.eligible, false);
 });
+
+test("blocks automated outreach even when all other approval gates pass", () => {
+  const automated = { ...base, controls: { ...base.controls, automatedOutreach: true } };
+  const result = run(automated);
+  assert.equal(result.eligible, false);
+  assert.ok(result.reasons.some(reason => reason.includes("Automated outreach")));
+});
+
+test("allows a reach floor only when the publisher metric is independently verified", () => {
+  const verified = { ...base, evidence: { ...base.evidence, monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "verified" } } };
+  const result = run(verified, { ...criteria, minMonthlyReach: 1000 });
+  assert.equal(result.eligible, true);
+  assert.equal(result.candidate.monthly_reach, 50000);
+  assert.equal(result.candidate.metrics_status, "verified");
+});
