@@ -108,7 +108,8 @@ test("explains matched and unmatched factors without presenting the score as a p
   assert.ok(result.explanation.matchedFactors.some(factor => factor.factor === "country"));
   assert.ok(result.explanation.matchedFactors.some(factor => factor.factor === "media_format"));
   assert.equal(result.explanation.metricsCaveat.includes("unverified"), true);
-  assert.equal(JSON.stringify(result.explanation).toLowerCase().includes("probability"), false);
+  assert.equal(result.explanation.scoreType, "rule_based_fit_score_not_probability");
+  assert.equal(result.explanation.scoreMeaning.toLowerCase().includes("probability"), false);
 });
 
 test("exposes a readable reason for a missing contextual keyword without hiding hard constraints", () => {
