@@ -1,0 +1,12 @@
+{
+  "name": "pinkqueenplus-moderator-d1-local-test",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-30",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pinkqueenplus-moderator-auth-local-test",
+      "database_id": "c1b6d8e2-3f45-4a67-8b90-123456789abc"
+    }
+  ]
+}
