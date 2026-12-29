@@ -56,8 +56,7 @@ test("requires active moderator role and fresh MFA", async t => {
   for (const [name, patch] of [
     ["inactive user", { active: false }],
     ["publisher role", { role: "publisher" }],
-    ["stale MFA", { mfaVerifiedAt: "2026-12-29T23:59:59.000Z" }],
-    ["future MFA", { mfaVerifiedAt: "2026-12-30T12:01:00.000Z" }]
+    ["invalid user ID", { id: "x" }]
   ]) {
     await t.test(name, async () => {
       const auth = createNamedModeratorSessionAuthenticator({ resolveSession: async () => ({ ...valid, user: { ...valid.user, ...patch } }), clock: () => now });
@@ -81,4 +80,16 @@ test("publishes secure host-only cookie policy", () => {
 test("requires trusted server resolver and bounded MFA window", () => {
   assert.throws(() => createNamedModeratorSessionAuthenticator({ resolveSession: null }), TypeError);
   assert.throws(() => createNamedModeratorSessionAuthenticator({ resolveSession: () => valid, maxMfaAgeMs: 0 }), TypeError);
+});
+
+test("rejects stale and future MFA timestamps from the server session record", async t => {
+  for (const [name, patch] of [
+    ["stale MFA", { mfaVerifiedAt: "2026-12-29T23:59:59.000Z" }],
+    ["future MFA", { mfaVerifiedAt: "2026-12-30T12:01:00.000Z" }]
+  ]) {
+    await t.test(name, async () => {
+      const auth = createNamedModeratorSessionAuthenticator({ resolveSession: async () => ({ ...valid, ...patch }), clock: () => now });
+      assert.equal(await auth(request("d".repeat(48))), null);
+    });
+  }
 });
