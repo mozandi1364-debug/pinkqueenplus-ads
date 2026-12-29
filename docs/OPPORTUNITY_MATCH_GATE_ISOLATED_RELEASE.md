@@ -25,6 +25,16 @@ A separate `pinkqueenplus.publisher-human-review/1.0` schema and validator now d
 
 This is a validation contract, not authentication or a cryptographic signature. The `trustedContext` argument must be constructed exclusively from the server's authenticated moderator session; never accept it from request JSON, browser state, or publisher input. The publisher availability confirmation must likewise originate from a separately authenticated owner action. No production endpoint currently creates these envelopes, and no record is mapped into a live matching feed. The CI fixtures are synthetic.
 
+## Server-injected submission boundary
+
+`publisher-review-submission.mjs` provides a dependency-injected service boundary for a future Worker route. It does not read a moderator role, reviewer reference, or publisher confirmation from request JSON. The Worker must inject:
+- a moderator authenticator backed by the existing server-side admin authorization/session mechanism;
+- a current opportunity loader that reads the authoritative source version;
+- an owner-confirmation verifier that proves the authenticated publisher owns the current opportunity and has confirmed availability;
+- a persistence callback that writes only after all checks pass and records an audit event atomically with the review.
+
+The service overwrites browser-supplied reviewer identity and availability timestamps with values returned by trusted callbacks. It rejects missing moderator authorization, missing owner confirmation, stale source versions, or failed review decisions before invoking persistence. Tests use mock callbacks and in-memory captures only. No Worker route, D1 table, production write, or deployed moderator workflow has been added. Integration must not use the ordinary publisher/advertiser role as a moderator role; it must use the existing server-side admin authorization mechanism.
+
 ## Data minimization
 
 The output contains an opaque candidate ID and fields required by the existing matching engine only. It does not include publisher contact routes, owner IDs, email addresses, private evidence contents, or credentials. The function only prepares a local match-preview object; it does not persist, publish, reserve, send, or contact.
