@@ -27,7 +27,7 @@ This is the first local, deterministic milestone of the planned AI Publisher Coa
 - The draft uses only facts supplied by the publisher and does not include the ownership evidence URL as public listing copy.
 
 ## Tests
-The publisher coach unit tests cover complete profiles, missing required fields, invalid protocols, vague audience statements, unsupported-claim avoidance, and optional metrics. The Pages regression test checks that the page remains noindex and local-only. GitHub Actions CI is configured to run the new unit test; CI status for the final branch head is pending.
+The publisher coach unit tests cover complete profiles, missing required fields, invalid protocols, vague audience statements, unsupported-claim avoidance, and optional metrics. The Pages regression test checks that the page remains noindex and local-only. GitHub Actions run 52572310101 (run #2) completed successfully for commit 87735425ed3747458bd02ff27bd06ecbfab86955: 11/11 tests passed, syntax checks passed, static Pages build completed, and the output check confirmed both coach assets were included while artifacts/ remained excluded. This is branch CI evidence, not production verification.
 
 ## Release status
 - Feature branch only.
