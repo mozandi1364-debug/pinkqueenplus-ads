@@ -39,6 +39,20 @@ test("rejects absent, malformed and non-cookie session tokens", async () => {
   assert.equal(lookups, 0);
 });
 
+test("rejects duplicate moderator session cookies instead of choosing one", async () => {
+  let lookups = 0;
+  const token = "e".repeat(48);
+  const auth = createNamedModeratorSessionAuthenticator({
+    resolveSession: async () => { lookups++; return valid; },
+    clock: () => now
+  });
+  const duplicate = new Request("https://example.test/admin/reviews", {
+    headers: { Cookie: "__Host-pp_admin_session=" + token + "; __Host-pp_admin_session=" + "f".repeat(48) }
+  });
+  assert.equal(await auth(duplicate), null);
+  assert.equal(lookups, 0);
+});
+
 test("rejects revoked, inactive and expired sessions", async t => {
   for (const [name, patch] of [
     ["revoked", { revokedAt: "2026-12-30T11:30:00.000Z" }],
