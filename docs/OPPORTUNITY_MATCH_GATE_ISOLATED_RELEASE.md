@@ -19,6 +19,12 @@ The current `buildStructuredOpportunity()` output is deliberately a draft: `stat
 
 The integration regression test constructs an opportunity using the actual publisher builder and asserts that it remains ineligible. This verifies the safety boundary, not a production data connection.
 
+## Human-review envelope boundary
+
+A separate `pinkqueenplus.publisher-human-review/1.0` schema and validator now define the minimum review record: opaque opportunity ID and source version, explicit ownership/moderation decisions, reviewer reference, review timestamp, separately recorded publisher availability confirmation and expiry, and advertiser-contact authorization. The validator rejects stale source versions, future/malformed dates, unapproved decisions, unexpected fields and missing moderator-authenticated server context.
+
+This is a validation contract, not authentication or a cryptographic signature. The `trustedContext` argument must be constructed exclusively from the server's authenticated moderator session; never accept it from request JSON, browser state, or publisher input. The publisher availability confirmation must likewise originate from a separately authenticated owner action. No production endpoint currently creates these envelopes, and no record is mapped into a live matching feed. The CI fixtures are synthetic.
+
 ## Data minimization
 
 The output contains an opaque candidate ID and fields required by the existing matching engine only. It does not include publisher contact routes, owner IDs, email addresses, private evidence contents, or credentials. The function only prepares a local match-preview object; it does not persist, publish, reserve, send, or contact.
