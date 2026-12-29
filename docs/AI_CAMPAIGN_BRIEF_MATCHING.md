@@ -78,3 +78,8 @@ The current small fixture run checks:
 The fixture's precision@5 is a unit-test illustration, not a production-quality estimate. A representative human-reviewed evaluation set and live-user outcomes are still required before changing production ranking. No live Workers AI inference was invoked for these tests, and no paid or metered service was used.
 
 This correction is feature-branch only. It has not been merged or deployed to production.
+
+
+## Human relevance evaluation
+
+A separate offline protocol now defines a blinded human-review rubric (grades 0–3), adjudication steps, and the release gate for comparing rules-only and semantic ranking. The pure helper `relevance-evaluation.mjs` calculates Precision@K, Recall@K, graded nDCG@K and reciprocal rank from human judgments; it fails closed when any returned top-K item is unjudged. See `docs/HUMAN_MATCH_RELEVANCE_EVALUATION.md`. Synthetic judgments are not evidence of live quality, and no LLM is used to manufacture ground-truth labels. No real user data, paid inference, outreach, production writes, merge or production deployment is involved.
