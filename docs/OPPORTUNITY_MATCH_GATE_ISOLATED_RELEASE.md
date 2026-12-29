@@ -50,7 +50,7 @@ The cookie parser also rejects duplicate occurrences of the moderator session-co
 The migration draft `migrations/20261230_moderator_sessions.sql` creates two additive tables: `pp_moderator_access` for explicit, revocable moderator grants and `pp_moderator_sessions` for hashed session verifiers and server timestamps. The D1 adapter in `moderator-session-d1-store.mjs`:
 - creates a session only when the moderator grant is active, the user account is active and email-verified, and TOTP MFA is enrolled;
 - stores only the SHA-256 token hash, never the raw browser token;
-- resolves the hash through the session, user and moderator-grant tables, failing closed for inactive or revoked access;
+- resolves the hash through the session, user, moderator-grant and currently enrolled MFA tables, failing closed if any access or MFA enrollment is inactive or revoked;
 - revokes an individual session using a server timestamp and idempotent update.
 
 The adapter uses a D1-compatible `prepare/bind/first/run` contract and is covered by mock-based tests. The migration is only a repository draft: it has not been applied locally, to staging, or to production D1. No moderator grant was created, no session was issued to a real user, and no Worker route or login flow is wired. A future route must still verify credentials and MFA, enforce CSRF/origin checks, set the exact secure cookie policy, and handle cookie clearing on logout.
