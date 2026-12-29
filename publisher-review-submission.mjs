@@ -1,3 +1,4 @@
+import { buildPublisherReviewAuditEvent } from "./publisher-review-audit.mjs";
 import { validatePublisherHumanReview } from "./publisher-human-review.mjs";
 
 // Server integration boundary. All trust-bearing callbacks must be supplied by
@@ -19,6 +20,7 @@ export function createPublisherReviewSubmissionService({
   return async function submitReview({ request, envelope }) {
     const moderator = await authenticateModerator(request);
     if (!moderator || moderator.authenticated !== true || moderator.role !== "moderator" ||
+        !["individual_moderator", "shared_admin_key"].includes(moderator.identityType) ||
         typeof moderator.ref !== "string" ||
         !/^[A-Za-z0-9_-]{8,100}$/.test(moderator.ref)) {
       return { accepted: false, status: 403, reasons: ["Authenticated moderator access is required."] };
@@ -49,6 +51,7 @@ export function createPublisherReviewSubmissionService({
     const trustedEnvelope = {
       ...envelope,
       reviewer_ref: moderator.ref,
+      reviewed_at: new Date(clock()).toISOString(),
       availability_review: "publisher_confirmed",
       availability_confirmed_at: publisherConfirmation.confirmedAt,
       availability_expires_at: publisherConfirmation.expiresAt
@@ -66,13 +69,27 @@ export function createPublisherReviewSubmissionService({
       sourceVersion: current.sourceVersion,
       reviewerRef: moderator.ref,
       reviewedAt: trustedEnvelope.reviewed_at,
+      actorType: moderator.identityType,
       decision: trustedEnvelope.decision,
       ownershipReview: trustedEnvelope.ownership_review,
       moderationReview: trustedEnvelope.moderation_review,
       availabilityConfirmedAt: publisherConfirmation.confirmedAt,
       availabilityExpiresAt: publisherConfirmation.expiresAt,
       advertiserContact: trustedEnvelope.advertiser_contact,
-      reviewNote: trustedEnvelope.review_note || ""
+      reviewNote: trustedEnvelope.review_note || "",
+      auditEvent: buildPublisherReviewAuditEvent({
+        opportunityId: current.opportunityId,
+        sourceVersion: current.sourceVersion,
+        actorType: moderator.identityType,
+        actorRef: moderator.ref,
+        decision: trustedEnvelope.decision,
+        ownershipReview: trustedEnvelope.ownership_review,
+        moderationReview: trustedEnvelope.moderation_review,
+        advertiserContact: trustedEnvelope.advertiser_contact,
+        availabilityConfirmedAt: publisherConfirmation.confirmedAt,
+        availabilityExpiresAt: publisherConfirmation.expiresAt,
+        reviewNote: trustedEnvelope.review_note || ""
+      }, clock())
     });
     return { accepted: true, status: 201, reviewId: saved?.reviewId || null };
   };
