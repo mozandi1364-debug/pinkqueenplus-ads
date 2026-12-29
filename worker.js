@@ -1145,7 +1145,7 @@ export default {
         if (body.website) await registerHiveSiteAgent(env,{id,website:body.website,country:body.country,language:body.language,category:body.category,mediaFormat:body.mediaFormat,audienceDescription:body.audienceDescription});
         return response(request, { listing: { id, title: body.title.trim(), status: "pending", metricsStatus }, notice: "Sent for moderation and ownership review. The listing stays private until both checks are complete." }, 201);
       }
-      const publisherAvailabilityMatch = path.match(/^\\/api\\/listings\\/([a-f0-9]+)\\/availability$/);
+      const publisherAvailabilityMatch = path.match(/^\/api\/listings\/([a-f0-9]+)\/availability$/);
       if (publisherAvailabilityMatch && request.method === "POST") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
