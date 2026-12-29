@@ -48,10 +48,11 @@ export function createPublisherReviewSubmissionService({
 
     // Identity and availability values are taken from trusted server callbacks,
     // not from the untrusted envelope submitted by the browser.
+    const serverNow = Number(clock());
     const trustedEnvelope = {
       ...envelope,
       reviewer_ref: moderator.ref,
-      reviewed_at: new Date(clock()).toISOString(),
+      reviewed_at: new Date(serverNow).toISOString(),
       availability_review: "publisher_confirmed",
       availability_confirmed_at: publisherConfirmation.confirmedAt,
       availability_expires_at: publisherConfirmation.expiresAt
@@ -60,7 +61,7 @@ export function createPublisherReviewSubmissionService({
       trustedEnvelope,
       { opportunityId: current.opportunityId, sourceVersion: current.sourceVersion },
       { authenticated: true, role: "moderator" },
-      clock()
+      serverNow
     );
     if (!validation.valid) return { accepted: false, status: 400, reasons: validation.reasons };
 
@@ -89,7 +90,7 @@ export function createPublisherReviewSubmissionService({
         availabilityConfirmedAt: publisherConfirmation.confirmedAt,
         availabilityExpiresAt: publisherConfirmation.expiresAt,
         reviewNote: trustedEnvelope.review_note || ""
-      }, clock())
+      }, serverNow)
     });
     return { accepted: true, status: 201, reviewId: saved?.reviewId || null };
   };
