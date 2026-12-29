@@ -95,6 +95,18 @@ try {
   assert.equal(csrf.status, 403);
   assert.equal(reachedUpstream, false);
 
+  // All API proxy outcomes, including local 404/405 branches, must carry the same transport/security headers.
+  const missingRoute = await onRequest({ request: new Request(origin + "/not-api") });
+  assert.equal(missingRoute.status, 404);
+  assert.equal(missingRoute.headers.get("strict-transport-security"), "max-age=31536000");
+  assert.equal(missingRoute.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(missingRoute.headers.get("x-frame-options"), "DENY");
+
+  const unsupportedMethod = await onRequest({ request: { url: origin + "/api/me", method: "TRACE", headers: new Headers() } });
+  assert.equal(unsupportedMethod.status, 405);
+  assert.equal(unsupportedMethod.headers.get("strict-transport-security"), "max-age=31536000");
+  assert.equal(unsupportedMethod.headers.get("allow"), "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS");
+
   // Logout must clear the cookie only after the upstream session is revoked.
   globalThis.fetch = async () => new Response(JSON.stringify({ success: true }), {
     status: 200,
