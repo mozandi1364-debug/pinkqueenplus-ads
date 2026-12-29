@@ -28,7 +28,9 @@ This is a validation contract, not authentication or a cryptographic signature. 
 ## Server-injected submission boundary
 
 `publisher-review-submission.mjs` provides a dependency-injected service boundary for a future Worker route. It does not read a moderator role, reviewer reference, or publisher confirmation from request JSON. The Worker must inject:
-- a moderator authenticator backed by the existing server-side admin authorization/session mechanism;
+- a moderator authenticator backed by a server-side authorization mechanism and returning an accountable, stable reviewer reference;
+
+Important integration finding: the current main-branch `hiveAdminAuthorized()` helper validates a shared `X-Admin-Key` against `pp_admin_config` and returns only a boolean. It does not identify an individual reviewer. Do not invent a reviewer identity or use a client-supplied reference. A named moderator session/identity or an explicitly labelled shared-operator audit identity is required before this submission service can be wired to production.
 - a current opportunity loader that reads the authoritative source version;
 - an owner-confirmation verifier that proves the authenticated publisher owns the current opportunity and has confirmed availability;
 - a persistence callback that writes only after all checks pass and records an audit event atomically with the review.
