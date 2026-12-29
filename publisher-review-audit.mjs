@@ -1,5 +1,5 @@
 const safeRef = value => typeof value === "string" && /^[A-Za-z0-9_-]{8,100}$/.test(value);
-const safeText = (value, max = 500) => typeof value === "string"
+  ? value.replaceAll(String.fromCharCode(13), " ").replaceAll(String.fromCharCode(10), " ").replaceAll(String.fromCharCode(9), " ").replace(/[<>]/g, "").slice(0, max)
   ? value.replace(/[\\r\\n\\t]/g, " ").replace(/[<>]/g, "").slice(0, max)
   : "";
 
