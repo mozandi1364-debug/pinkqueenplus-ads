@@ -89,3 +89,16 @@ New tests cover draft rejection, explicit approval/consent requirements, and a p
 - No scheduled reminder job is introduced in this milestone; reminder delivery requires a separately reviewed, consent-safe workflow.
 - Migration and Worker changes remain on this feature branch and are not applied to production D1 or deployed.
 - Migration file: `migrations/20261229_publisher_availability_lifecycle.sql`; apply only after the release gate and production D1 compatibility review.
+
+
+## Milestone 5 — consent-safe in-app availability reminders
+
+- The authenticated `/api/my/listings` response now includes the listing's ownership-review state so the UI only offers availability controls after the listing is active and ownership-verified.
+- The publisher's private submissions panel derives a reminder from the server-recorded confirmation and expiry timestamps.
+- A reminder appears only during days 16–19 of the 20-day confirmation period. Expired confirmations are clearly identified and can be reconfirmed by the owner.
+- Renewal requires an explicit publisher button click and reuses the existing owner-authorized availability endpoint.
+- No scheduled job, email, SMS, Telegram message, push notification, background send, notification preference, or external contact is created. The reminder calculation is local presentation logic and does not write data.
+- The helper fails closed for missing/invalid timestamps and unconfirmed/unavailable listings.
+- Tests cover the day 16–19 window, early/expired states, invalid records, and the private ownership-state response.
+- This is an in-app reminder milestone only. Any future external notification requires separate consent, preference controls, rate limits, delivery auditing, and explicit release review.
+- Feature-branch only; no production migration, deployment, or live user data change.
