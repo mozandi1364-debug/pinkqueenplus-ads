@@ -20,3 +20,9 @@ export function briefToKeywords(value) {
   if (current) chunks.push(current);
   return chunks.slice(0, 8);
 }
+
+// Keep the advertiser's natural-language brief ahead of optional manual terms.
+export function combineBriefKeywords(brief, manual = "") {
+  const manualKeywords = String(manual ?? "").split(",").map(value => value.trim()).filter(Boolean);
+  return [...new Set([...briefToKeywords(brief), ...manualKeywords])].slice(0, 8);
+}
