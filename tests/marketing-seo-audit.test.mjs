@@ -31,3 +31,13 @@ test("renders a clear audit disclaimer", () => {
   const md = toMarkdown({ generated_at: "2026-12-26", sitemap_url_count: 0, sitemap_unique_url_count: 0, pages_fetched: 0, pages_failed: 0, pages_with_issues: 0, pages_with_dynamic_placeholders: 0, pages: [], robots_excerpt: "" });
   assert.match(md, /does not prove Google indexing/);
 });
+
+
+test("reports canonical-host 403 as blocked rather than silently auditing another host", async () => {
+  const { runAudit } = await import("../scripts/marketing-seo-audit.mjs");
+  const report = await runAudit(undefined, async () => { throw new Error("HTTP 403"); });
+  assert.equal(report.audit_status, "blocked");
+  assert.equal(report.base_url, "https://pinkqueenplus-ads-preview.pages.dev/");
+  assert.match(report.blocked_reason, /403/);
+  assert.match(toMarkdown(report), /Audit status: blocked/);
+});
