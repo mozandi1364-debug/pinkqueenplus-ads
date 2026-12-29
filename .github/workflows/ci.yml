@@ -67,7 +67,7 @@ jobs:
         run: node --test tests/marketing-seo-audit.test.mjs
       - name: Upload audit report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: pinkqueenplus-marketing-seo-audit
           path: artifacts/marketing-seo-audit.*
