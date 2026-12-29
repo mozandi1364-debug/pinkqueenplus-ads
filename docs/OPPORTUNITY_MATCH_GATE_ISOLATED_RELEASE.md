@@ -9,7 +9,7 @@ This adapter is the narrow boundary between a structured publisher opportunity a
 
 ## Fail-closed requirements
 
-A candidate is withheld unless all existing opportunity eligibility checks pass, ownership/authority evidence is present, moderation has a valid review timestamp, and publisher-confirmed availability has a future expiry. Advertiser criteria are validated first and every explicitly selected category, country, language, any one of the publisher-declared formats, and verified-reach floor remains a hard constraint. The selected format is carried into the explainable match factors.
+A candidate is withheld unless all existing opportunity eligibility checks pass, ownership/authority evidence is present, moderation has a valid review timestamp, and publisher-confirmed availability has a future expiry. Advertiser criteria are validated first and every explicitly selected category, country, language, any one of the publisher-declared formats, and verified-reach floor remains a hard constraint. The selected format is carried into the explainable match factors. Eligible previews also return matched/unmatched factor details and an explicit caveat that the weighted rule score is not a probability or performance guarantee. Publisher-reported, unverified reach is clearly labelled and is not used to satisfy a minimum-reach requirement.
 
 Publisher-reported reach is never converted to verified reach. If metrics are not verified, the matcher receives a numeric reach of zero and a provenance label of `publisher_reported_not_verified`; it cannot satisfy a minimum reach constraint.
 
