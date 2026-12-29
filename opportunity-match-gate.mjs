@@ -36,8 +36,26 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
   if (!validTimestamp(moderation.reviewedAt) || Date.parse(moderation.reviewedAt) > now) {
     reasons.push("A dated moderation review is required.");
   }
-  if (!opportunity?.evidence?.ownershipOrAuthorityUrl) {
-    reasons.push("A publisher ownership or authority evidence URL is required.");
+  const ownershipUrl = opportunity?.evidence?.ownershipOrAuthorityUrl;
+  try {
+    if (!ownershipUrl || new URL(ownershipUrl).protocol !== "https:") throw new Error("invalid");
+  } catch {
+    reasons.push("A valid HTTPS publisher ownership or authority evidence URL is required.");
+  }
+  const publisher = opportunity?.publisher || {};
+  const item = opportunity?.opportunity || {};
+  for (const [label, value] of [
+    ["publisher title", publisher.displayTitle],
+    ["country", publisher.country],
+    ["language", publisher.language],
+    ["category", publisher.category],
+    ["opportunity description", item.description],
+    ["at least one format", Array.isArray(item.formats) ? item.formats[0] : ""]
+  ]) {
+    if (typeof value !== "string" || !value.trim()) reasons.push("Required approved " + label + " is missing.");
+  }
+  if (opportunity?.controls?.automatedOutreach !== false) {
+    reasons.push("Automated outreach must remain disabled.");
   }
   if (reasons.length) return { status: "review_required", eligible: false, reasons };
 
