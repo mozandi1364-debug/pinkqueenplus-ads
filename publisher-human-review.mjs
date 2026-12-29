@@ -2,7 +2,7 @@ const isoTimestamp = value => {
   if (typeof value !== "string" || value.length < 20) return false;
   if (value[4] !== "-" || value[7] !== "-" || value[10] !== "T" ||
       value[13] !== ":" || value[16] !== ":") return false;
-  return Number.isFinite(Date.parse(value)) && /(?:Z|[+-]\\d{2}:\\d{2})$/.test(value);
+  return Number.isFinite(Date.parse(value)) && /(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(value);
 };
 
 export function validatePublisherHumanReview(envelope, expected, trustedContext, now = Date.now()) {
