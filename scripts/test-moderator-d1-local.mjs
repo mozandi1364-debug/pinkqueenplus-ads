@@ -29,7 +29,7 @@ try {
   const db = await mf.getD1Database("DB");
   for (const sql of [prerequisites, migration]) {
     const statements = sql
-      .replace(/^\\s*--.*$/gm, "")
+      .replace(/^\s*--.*$/gm, "")
       .split(";")
       .map(statement => statement.trim())
       .filter(Boolean);
