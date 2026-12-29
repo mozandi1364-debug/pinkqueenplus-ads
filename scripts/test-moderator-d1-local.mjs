@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 
-const root = new URL("../", import.meta.url);
 const workerPath = fileURLToPath(new URL("../tests/d1-local/worker.mjs", import.meta.url));
 const prerequisites = await readFile(new URL("../tests/d1-local/prerequisites.sql", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/20261230_moderator_sessions.sql", import.meta.url), "utf8");
@@ -11,7 +10,7 @@ const migration = await readFile(new URL("../migrations/20261230_moderator_sessi
 const mf = new Miniflare({
   scriptPath: workerPath,
   modules: true,
-  compatibilityDate: "2026-12-30",
+  compatibilityDate: "2026-12-29",
   d1Databases: { DB: "c1b6d8e2-3f45-4a67-8b90-123456789abc" }
 });
 
