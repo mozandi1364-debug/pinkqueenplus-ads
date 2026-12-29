@@ -15,10 +15,12 @@ test("shows reminders only during confirmation days 16 through 19", () => {
     assert.equal(result.status, "renewal_due");
     assert.equal(result.daysSinceConfirmation, day);
   }
-  for (const day of [0, 15, 20]) {
+  for (const day of [0, 15]) {
     const now = new Date(Date.parse("2026-12-01T12:00:00Z") + day * 86400000);
     assert.equal(availabilityRenewalReminder(listing, now), null);
   }
+  const expiryDay = availabilityRenewalReminder(listing, new Date("2026-12-21T12:00:00Z"));
+  assert.deepEqual(expiryDay, { status: "expired", daysRemaining: 0 });
 });
 
 test("expired confirmed availability is identified without sending anything", () => {
