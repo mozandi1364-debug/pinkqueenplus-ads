@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 import { addSitemapLastmod } from "../scripts/sitemap.mjs";
 
 test("adds truthful per-file lastmod values without changing canonical URLs", () => {
@@ -35,4 +36,15 @@ test("publisher profile coach is a local-only, noindex preparation tool", async 
   assert.doesNotMatch(helper, /fetch\s*\(|localStorage|sessionStorage/);
   assert.match(page, /serializeStructuredOpportunity/);
   assert.doesNotMatch(structured, /fetch\s*\(|localStorage|sessionStorage/);
+});
+
+
+test("publisher renewal UI script parses and uses the consent-safe reminder helper", async () => {
+  const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const script = page.match(/<script type="module" id="live-marketplace-client">([\\s\\S]*?)<\\/script>/);
+  assert.ok(script, "marketplace client must remain a module script");
+  const source = script[1].replace(/^import[^;]+;\\s*/, "");
+  assert.doesNotThrow(() => new Script(source));
+  assert.match(script[1], /availabilityRenewalReminder/);
+  assert.match(script[1], /\/api\/listings\/.*\/availability/);
 });
