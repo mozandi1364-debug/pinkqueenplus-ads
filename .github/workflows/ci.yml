@@ -59,12 +59,14 @@ jobs:
           node-version: 22
       - name: Run read-only public-site SEO audit
         env:
-          SITE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+          SITE_URL: https://pinkqueenplus-ads-preview.pages.dev/
           AUDIT_OUTPUT: artifacts/marketing-seo-audit.md
         run: node scripts/marketing-seo-audit.mjs
       - name: Run offline audit unit tests
+        if: always()
         run: node --test tests/marketing-seo-audit.test.mjs
       - name: Upload audit report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pinkqueenplus-marketing-seo-audit
