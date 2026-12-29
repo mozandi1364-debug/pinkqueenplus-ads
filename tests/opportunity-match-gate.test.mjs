@@ -135,3 +135,15 @@ test("does not trust a verified reach label without dated HTTPS verification evi
   assert.equal(result.candidate.metrics_status, "publisher_reported_not_verified");
   assert.equal(run(unsupported, { ...criteria, minMonthlyReach: 1000 }).eligible, false);
 });
+
+test("rejects malformed or credential-bearing ownership evidence URLs", () => {
+  const credentialUrl = { ...base, evidence: { ...base.evidence, ownershipOrAuthorityUrl: "https://user:pass@publisher.example/about" } };
+  assert.equal(run(credentialUrl).eligible, false);
+  const httpUrl = { ...base, evidence: { ...base.evidence, ownershipOrAuthorityUrl: "http://publisher.example/about" } };
+  assert.equal(run(httpUrl).eligible, false);
+});
+
+test("rejects malformed non-ISO timestamps", () => {
+  const malformed = { ...base, moderation: { status: "approved", reviewedAt: "Dec 29 2026" } };
+  assert.equal(run(malformed).eligible, false);
+});
