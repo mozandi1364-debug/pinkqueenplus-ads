@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { briefToKeywords } from "../matching-brief.mjs";
+import { briefToKeywords, combineBriefKeywords } from "../matching-brief.mjs";
 
 assert.deepEqual(briefToKeywords(""), []);
 assert.deepEqual(briefToKeywords("   "), []);
@@ -12,4 +12,7 @@ assert.ok(briefToKeywords("x".repeat(500)).length <= 8);
 assert.ok(briefToKeywords("x".repeat(500)).every(item => item.length <= 40));
 assert.deepEqual(briefToKeywords("one two three"), ["one two three"]);
 assert.deepEqual(briefToKeywords("technology\n\tnewsletters   in India"), ["technology newsletters in India"]);
+assert.deepEqual(combineBriefKeywords("technology publishers in India", "newsletter, founders"), ["technology publishers in India", "newsletter", "founders"]);
+assert.equal(combineBriefKeywords("brief", "a,b,c,d,e,f,g,h,i").length, 8);
+assert.deepEqual(combineBriefKeywords("technology", "technology, newsletter"), ["technology", "newsletter"]);
 console.log("AI CAMPAIGN BRIEF PHRASE BOUNDS: PASS");
