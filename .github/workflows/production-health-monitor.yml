@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Allow the Pages deployment to finish before checking production
@@ -34,7 +34,7 @@ jobs:
         run: node scripts/production-health-check.mjs
       - name: Open or update a production incident issue
         if: steps.health.outcome == 'failure'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           CHECK_RESULT: ${{ steps.health.outputs.result }}
         with:
@@ -63,7 +63,7 @@ jobs:
             }
       - name: Close incident after a successful recovery check
         if: steps.health.outcome == 'success'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const title = "[monitor] Production health check failure";
