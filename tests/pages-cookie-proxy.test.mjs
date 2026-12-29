@@ -96,7 +96,7 @@ try {
   assert.equal(reachedUpstream, false);
 
   // All API proxy outcomes, including local 404/405 branches, must carry the same transport/security headers.
-  const missingRoute = await onRequest({ request: new Request(origin + "/api/not-a-route") });
+  const missingRoute = await onRequest({ request: new Request(origin + "/not-api") });
   assert.equal(missingRoute.status, 404);
   assert.equal(missingRoute.headers.get("strict-transport-security"), "max-age=31536000");
   assert.equal(missingRoute.headers.get("x-content-type-options"), "nosniff");
