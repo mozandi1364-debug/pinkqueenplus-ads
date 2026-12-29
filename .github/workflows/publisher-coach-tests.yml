@@ -24,4 +24,5 @@ jobs:
         run: |
           test -f dist/publisher-coach/index.html
           test -f dist/publisher-coach.mjs
+          test -f dist/publisher-opportunity.mjs
           test ! -d dist/artifacts
