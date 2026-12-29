@@ -71,19 +71,25 @@ export async function runAudit(baseUrl = "https://pinkqueenplus-ads-preview.page
   }
   const urls = extractLocs(sitemapResult.value);
   const pages = await Promise.all(urls.map(async (url) => {
-    try { return inspectHtml(await get(url), url); }
-    catch (error) { return { url, fetch_error: error.message, issues: ["fetch_error"], placeholders: [] }; }
+    try { return inspectHtml(await fetchText(url), url); }
+    catch (error) {
+      if (/HTTP 403/.test(error.message ?? "")) {
+        return { url, blocked: true, block_reason: error.message, issues: ["blocked"], placeholders: [] };
+      }
+      return { url, fetch_error: error.message, issues: ["fetch_error"], placeholders: [] };
+    }
   }));
   const robots = robotsResult.status === "fulfilled" ? robotsResult.value : `FETCH ERROR: ${robotsResult.reason.message}`;
   return {
     generated_at: new Date().toISOString(),
-    audit_status: "completed",
+    audit_status: pages.some((p) => p.blocked) ? "blocked" : "completed",
     base_url: root,
     sitemap_url_count: urls.length,
     sitemap_unique_url_count: new Set(urls).size,
     robots_fetch_ok: robotsResult.status === "fulfilled",
     pages_fetched: pages.filter((p) => !p.fetch_error).length,
     pages_failed: pages.filter((p) => p.fetch_error).length,
+    pages_blocked: pages.filter((p) => p.blocked).length,
     pages_with_issues: pages.filter((p) => p.issues?.length).length,
     pages_with_dynamic_placeholders: pages.filter((p) => p.placeholders?.length).length,
     pages,
@@ -99,7 +105,7 @@ export function toMarkdown(report) {
     `Audit status: ${report.audit_status ?? "completed"}`,
     ...(report.blocked_reason ? [`Blocked reason: ${report.blocked_reason}`] : []),
     `Sitemap URLs: ${report.sitemap_url_count} (unique: ${report.sitemap_unique_url_count})`,
-    `Fetched: ${report.pages_fetched}; failed: ${report.pages_failed}`,
+    `Fetched: ${report.pages_fetched}; failed: ${report.pages_failed}; blocked: ${report.pages_blocked ?? 0}`,
     `Pages with metadata issues: ${report.pages_with_issues}`,
     `Pages with dynamic loading placeholders: ${report.pages_with_dynamic_placeholders}`,
     "",
