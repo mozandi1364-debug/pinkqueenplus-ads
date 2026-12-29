@@ -48,3 +48,33 @@ A source review found two input-normalization issues in the first implementation
 - Natural-language brief phrases are prioritized; optional manual keywords are appended, deduplicated, and bounded to eight total terms.
 - Regression tests cover newline/tab normalization, phrase bounds, deduplication, and brief-first ordering.
 - Local Node syntax and unit tests passed for the exact updated helper/test logic. GitHub Actions CI has not yet been run for this branch; no PR was opened, no merge or production deployment occurred.
+
+
+## Matching evaluation and hard-constraint correction
+
+A controlled source review identified that selected structured fields were previously scored as soft factors. In semantic mode, a high text-similarity value could therefore outweigh a country, language, category, media-format or minimum-reach mismatch. This contradicted the product roadmap requirement that hard constraints must never be overridden by semantic similarity.
+
+The feature branch now corrects this:
+
+- Explicitly selected category, country, language, media format and minimum declared reach are applied as SQL filters before the candidate LIMIT.
+- The same constraints are rechecked in application code before either rules-only or semantic ranking.
+- Semantic similarity can rank only the remaining candidates; it cannot reintroduce a filtered-out listing.
+- Public matching still requires active status, owner verification, publisher-confirmed unexpired availability and advertiser/both authorization.
+- The matching preview response does not select or expose publisher owner IDs or private account fields.
+- Matching remains read-only; no listings, campaigns, contacts or commercial records are written.
+
+### Controlled evaluation set
+
+`tests/matching-evaluation.test.mjs` uses labeled synthetic fixtures solely as test data, never as public inventory. It includes high-similarity hard-constraint violations, a relevant and an off-topic in-constraint candidate, a draft/private record, unverified ownership, and expired availability.
+
+The current small fixture run checks:
+- Hard-constraint rejection even when the violating fixture has higher synthetic similarity.
+- Precision@5 calculation on the controlled relevance labels.
+- Rules-only fallback availability.
+- SQL parameterization and filtering before candidate limits.
+- Authorization and public eligibility gates for both endpoints.
+- Exclusion of unapproved, unverified and expired fixture records.
+
+The fixture's precision@5 is a unit-test illustration, not a production-quality estimate. A representative human-reviewed evaluation set and live-user outcomes are still required before changing production ranking. No live Workers AI inference was invoked for these tests, and no paid or metered service was used.
+
+This correction is feature-branch only. It has not been merged or deployed to production.
