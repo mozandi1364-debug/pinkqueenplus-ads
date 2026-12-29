@@ -27,9 +27,12 @@ test("keeps internal research artifacts out of the public Pages build", async ()
 test("publisher profile coach is a local-only, noindex preparation tool", async () => {
   const page = await readFile(new URL("../publisher-coach/index.html", import.meta.url), "utf8");
   const helper = await readFile(new URL("../publisher-coach.mjs", import.meta.url), "utf8");
+  const structured = await readFile(new URL("../publisher-opportunity.mjs", import.meta.url), "utf8");
   assert.match(page, /name="robots" content="noindex,nofollow"/);
   assert.match(page, /does not call a generative AI model/);
   assert.match(page, /publisher-coach\.mjs/);
   assert.doesNotMatch(page, /fetch\s*\(|localStorage|sessionStorage/);
   assert.doesNotMatch(helper, /fetch\s*\(|localStorage|sessionStorage/);
+  assert.match(page, /serializeStructuredOpportunity/);
+  assert.doesNotMatch(structured, /fetch\s*\(|localStorage|sessionStorage/);
 });
