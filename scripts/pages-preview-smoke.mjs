@@ -59,20 +59,20 @@ check("admin_route_protected", admin.response.status === 403, {
   status: admin.response.status, body: admin.body
 });
 
-const csrf = await request("/api/login", {
+const csrf = await request("/api/me", {
   method: "POST",
   headers: { Origin: "https://attacker.example", "Content-Type": "application/json" },
   body: JSON.stringify({ email: "nobody@example.invalid", password: "invalid" })
 });
 check("cross_origin_post_blocked", csrf.response.status === 403, {
-  status: csrf.response.status, body: csrf.body
+  status: csrf.response.status, body: csrf.body, contentType: csrf.response.headers.get("content-type"), ray: csrf.response.headers.get("cf-ray"), snippet: csrf.text.slice(0, 160)
 });
 
-const preflight = await request("/api/login", {
+const preflight = await request("/api/me", {
   method: "OPTIONS",
   headers: { Origin: new URL(base).origin, "Access-Control-Request-Method": "POST" }
 });
-check("same_origin_preflight", preflight.response.status === 204, { status: preflight.response.status });
+check("same_origin_preflight", preflight.response.status === 204, { status: preflight.response.status, contentType: preflight.response.headers.get("content-type"), ray: preflight.response.headers.get("cf-ray"), snippet: preflight.text.slice(0, 160) });
 
 const sw = await request("/sw.js");
 check("root_service_worker", sw.response.status === 200 && sw.text.includes('const BASE="/"'), {
