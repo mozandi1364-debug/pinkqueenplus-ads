@@ -4,8 +4,9 @@ const base = "http://127.0.0.1:8787";
 async function waitForServer() {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     try {
-      const response = await fetch(base);
+      const response = await fetch(base, { signal: AbortSignal.timeout(1500) });
       if (response.status === 404) return;
+      if (response.status >= 500) throw new Error(`Local Worker returned HTTP ${response.status} during startup.`);
     } catch {}
     await new Promise(resolve => setTimeout(resolve, 500));
   }
@@ -15,7 +16,8 @@ async function post(path, body = {}) {
   const response = await fetch(base + path, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(5000)
   });
   const data = await response.json();
   assert.equal(response.ok, true, JSON.stringify(data));
