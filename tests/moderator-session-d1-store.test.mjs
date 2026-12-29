@@ -69,6 +69,7 @@ test("resolves only active, verified moderator access from the hashed token", as
   assert.equal(resolved.user.id, row.user_id);
   assert.equal(db.calls[0].args[0], "a".repeat(64));
   assert.match(db.calls[0].sql, /pp_moderator_access/);
+  assert.match(db.calls[0].sql, /pp_user_mfa/);
 });
 
 test("fails closed for missing, inactive, unverified or revoked moderator access", async t => {
@@ -76,7 +77,8 @@ test("fails closed for missing, inactive, unverified or revoked moderator access
     ["missing", null],
     ["inactive user", { user_status: "disabled", email_verified_at: input.createdAt, access_revoked_at: null }],
     ["unverified user", { user_status: "active", email_verified_at: null, access_revoked_at: null }],
-    ["revoked grant", { user_status: "active", email_verified_at: input.createdAt, access_revoked_at: input.createdAt }]
+    ["revoked grant", { user_status: "active", email_verified_at: input.createdAt, access_revoked_at: input.createdAt }],
+    ["MFA enrollment no longer active", null]
   ]) {
     await t.test(name, async () => {
       const store = createD1ModeratorSessionStore(mockDb({ row }));
