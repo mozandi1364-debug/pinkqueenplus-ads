@@ -19,7 +19,7 @@ test("omits lastmod when source history is unavailable and rejects path traversa
 
 test("keeps internal research artifacts out of the public Pages build", async () => {
   const source = await readFile(new URL("../scripts/build-pages.mjs", import.meta.url), "utf8");
-  const exclusionBlock = source.match(/const excluded = new Set\\(\\[([\\s\\S]*?)\\]\\);/);
+  const exclusionBlock = source.match(/const excluded = new Set\(\[([\s\S]*?)\]\);/);
   assert.ok(exclusionBlock, "Pages build root exclusion policy must exist");
   assert.match(exclusionBlock[1], /"artifacts"/, "research artifacts must never be copied into public dist output");
 });
