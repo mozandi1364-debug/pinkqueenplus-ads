@@ -16,9 +16,10 @@ export function createD1ModeratorSessionStore(db, { clock = () => new Date() } =
       if (!USER_ID_PATTERN.test(userId || "")) throw new TypeError("A valid moderator ID is required.");
       const credential = await createModeratorSessionCredential({ userId, createdAt, expiresAt, mfaVerifiedAt });
       const row = credential.sessionRecord;
-      await database.prepare(
+      const result = await database.prepare(
         "INSERT INTO pp_moderator_sessions (token_hash,user_id,created_at,expires_at,mfa_verified_at,revoked_at) SELECT ?,?,?,?,?,NULL WHERE EXISTS (SELECT 1 FROM pp_moderator_access ma JOIN pp_users u ON u.id=ma.user_id WHERE ma.user_id=? AND ma.revoked_at IS NULL AND u.status='active' AND u.email_verified_at IS NOT NULL AND EXISTS (SELECT 1 FROM pp_user_mfa m WHERE m.user_id=u.id AND m.enabled_at IS NOT NULL))"
       ).bind(row.tokenHash, row.userId, row.createdAt, row.expiresAt, row.mfaVerifiedAt, row.userId, row.userId).run();
+      if (Number(result?.meta?.changes || 0) !== 1) throw new Error("Moderator grant, account status, or MFA enrollment is not eligible.");
       return Object.freeze({ cookieToken: credential.cookieToken, sessionRecord: row });
     },
 
