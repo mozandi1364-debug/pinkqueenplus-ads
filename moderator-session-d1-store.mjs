@@ -2,6 +2,8 @@ import { createModeratorSessionCredential } from "./named-moderator-session-auth
 
 const HASH_PATTERN = /^[a-f0-9]{64}$/;
 const USER_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/;
+const MAX_MFA_AGE_MS = 12 * 60 * 60 * 1000;
+const MAX_SESSION_AGE_MS = 8 * 60 * 60 * 1000;
 
 function requireDb(db) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("A D1 database binding is required.");
@@ -12,8 +14,16 @@ export function createD1ModeratorSessionStore(db, { clock = () => new Date() } =
   const database = requireDb(db);
 
   return Object.freeze({
-    async create({ userId, createdAt, expiresAt, mfaVerifiedAt }) {
+    async create({ userId, mfaVerifiedAt }) {
       if (!USER_ID_PATTERN.test(userId || "")) throw new TypeError("A valid moderator ID is required.");
+      const nowValue = clock();
+      const now = nowValue instanceof Date ? nowValue.getTime() : Date.parse(nowValue);
+      const mfaTime = Date.parse(mfaVerifiedAt);
+      if (!Number.isFinite(now) || !Number.isFinite(mfaTime) || mfaTime > now || now - mfaTime > MAX_MFA_AGE_MS) {
+        throw new TypeError("A recent, server-verified MFA timestamp is required.");
+      }
+      const createdAt = new Date(now).toISOString();
+      const expiresAt = new Date(now + MAX_SESSION_AGE_MS).toISOString();
       const credential = await createModeratorSessionCredential({ userId, createdAt, expiresAt, mfaVerifiedAt });
       const row = credential.sessionRecord;
       const result = await database.prepare(
