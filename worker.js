@@ -1169,7 +1169,7 @@ export default {
       if (path === "/api/my/listings" && request.method === "GET") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
-        const result = await env.DB.prepare("SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,availability_status,availability_confirmed_at,availability_expires_at,rejection_reason,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+        const result = await env.DB.prepare("SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,owner_verification_status,availability_status,availability_confirmed_at,availability_expires_at,rejection_reason,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
         return response(request, { listings: result.results });
       }
       const publisherProfileMatch = path.match(new RegExp("^/api/publishers/([a-f0-9]+)$"));
