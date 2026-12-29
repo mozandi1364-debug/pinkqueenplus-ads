@@ -31,7 +31,7 @@ Create a reproducible, blinded human-review packet before comparing rules-only a
 - Use only publisher profiles that have explicitly opted in and passed moderation for any real-world evaluation.
 - Use opaque candidate IDs. Exclude names of individual contacts, email addresses, phone numbers, exact personal locations, private account identifiers and sensitive personal attributes.
 - Evidence status must distinguish publisher-declared from independently verified claims.
-- The snapshot hash must be SHA-256 of a canonicalized packet with stable key ordering; do not include reviewer files in the public hash.
+- The snapshot hash is SHA-256 of the canonicalized packet with the `snapshot_sha256` property omitted; this avoids a self-referential digest. Do not include reviewer files in the hash. Use `node scripts/validate-human-match-review-packet.mjs <packet.json>` to validate a local packet.
 - Keep real review packets and judgments private. The public schema and blank template contain no real inventory.
 
 ## Release gate
