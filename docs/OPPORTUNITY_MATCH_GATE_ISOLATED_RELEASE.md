@@ -13,6 +13,12 @@ A candidate is withheld unless all existing opportunity eligibility checks pass,
 
 Publisher-reported reach is never converted to verified reach. If metrics are not verified, the matcher receives a numeric reach of zero and a provenance label of `publisher_reported_not_verified`; it cannot satisfy a minimum reach constraint.
 
+## Current publisher-draft contract
+
+The current `buildStructuredOpportunity()` output is deliberately a draft: `status=draft`, availability is `not_confirmed`, and ownership review is `pending_human_review`. It does not contain a moderation approval, dated ownership review, or dated availability confirmation. The adapter therefore rejects this real builder output with `review_required`. A separate trusted human-review workflow and a deliberate API-to-adapter mapping are still required before any approved record can become a candidate. Do not populate approval timestamps or verification labels from publisher-submitted fields.
+
+The integration regression test constructs an opportunity using the actual publisher builder and asserts that it remains ineligible. This verifies the safety boundary, not a production data connection.
+
 ## Data minimization
 
 The output contains an opaque candidate ID and fields required by the existing matching engine only. It does not include publisher contact routes, owner IDs, email addresses, private evidence contents, or credentials. The function only prepares a local match-preview object; it does not persist, publish, reserve, send, or contact.
