@@ -87,7 +87,7 @@ export async function runAudit(baseUrl = "https://pinkqueenplus-ads-preview.page
     sitemap_url_count: urls.length,
     sitemap_unique_url_count: new Set(urls).size,
     robots_fetch_ok: robotsResult.status === "fulfilled",
-    pages_fetched: pages.filter((p) => !p.fetch_error).length,
+    pages_fetched: pages.filter((p) => !p.fetch_error && !p.blocked).length,
     pages_failed: pages.filter((p) => p.fetch_error).length,
     pages_blocked: pages.filter((p) => p.blocked).length,
     pages_with_issues: pages.filter((p) => p.issues?.length).length,
