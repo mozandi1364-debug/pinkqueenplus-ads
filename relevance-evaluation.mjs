@@ -25,3 +25,22 @@ export function evaluateRanking(rankedIds = [], judgments = {}, options = {}) {
     reciprocalRankAtK: firstRelevantRank < 0 ? 0 : 1 / (firstRelevantRank + 1)
   };
 }
+
+
+// Measures whether results respect the advertiser's preferred content language.
+// This is separate from semantic relevance: cross-language matches can be relevant
+// without being in the requested language.
+export function evaluateLanguagePreference(rankedIds = [], listingLanguages = {}, preferredLanguage, options = {}) {
+  const k = Number.isInteger(options.k) && options.k > 0 ? Math.min(options.k, 100) : 5;
+  if (typeof preferredLanguage !== "string" || !preferredLanguage.trim()) throw new Error("PREFERRED_LANGUAGE_REQUIRED");
+  if (!Array.isArray(rankedIds) || rankedIds.some(id => typeof id !== "string" || !id.trim())) throw new TypeError("INVALID_RANKED_IDS");
+  if (new Set(rankedIds).size !== rankedIds.length) throw new Error("DUPLICATE_RANKED_ID");
+  const top = rankedIds.slice(0, k);
+  for (const id of top) {
+    if (!Object.hasOwn(listingLanguages, id) || typeof listingLanguages[id] !== "string" || !listingLanguages[id].trim()) {
+      throw new Error("UNJUDGED_LANGUAGE:" + id);
+    }
+  }
+  const preferred = top.filter(id => listingLanguages[id].trim().toLocaleLowerCase("en-US") === preferredLanguage.trim().toLocaleLowerCase("en-US")).length;
+  return { k, judgedRetrieved: top.length, preferredLanguage: preferredLanguage.trim(), preferredLanguageCount: preferred, languagePreferenceRate: top.length ? preferred / top.length : 0 };
+}
