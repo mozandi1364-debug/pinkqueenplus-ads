@@ -1,0 +1,33 @@
+name: Advertiser Planner isolated release slice
+
+on:
+  push:
+    branches:
+      - release/advertiser-planner-isolated-20261230
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advertiser-planner-slice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate module syntax
+        run: node --check advertiser-planner.mjs
+      - name: Run Advertiser Planner tests
+        run: node --test tests/advertiser-planner.test.mjs
+      - name: Build static Pages output
+        run: npm run build:pages
+      - name: Verify isolated planner route and local-only behavior
+        run: |
+          test -s dist/advertiser-planner/index.html
+          test -s dist/advertiser-planner.mjs
+          ! grep -q 'fetch(' dist/advertiser-planner/index.html
+          ! grep -q 'localStorage\|sessionStorage' dist/advertiser-planner/index.html
+          echo "Advertiser Planner static route and local-only checks passed."
