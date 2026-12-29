@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Prepare a clear, evidence-aware publisher profile for PinkQueenPlus Ads with a private profile readiness coach.">
+<meta name="robots" content="noindex,nofollow">
+<title>Publisher Profile Coach | PinkQueenPlus Ads</title>
+<link rel="canonical" href="https://pinkqueenplus-ads-preview.pages.dev/publisher-coach/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#211923;--muted:#716675;--pink:#d98bb5;--line:#eadfe7;--paper:#fffafd;--accent:#a52e69}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(980px,calc(100% - 32px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px 0;border-bottom:1px solid var(--line)}
+a{color:var(--accent)}.brand{font-weight:850;text-decoration:none;color:var(--ink)}.brand b{color:var(--accent)}
+main{padding:30px 0 55px}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.08;letter-spacing:-.04em;margin:8px 0 12px}
+h2{font-size:1.35rem;margin:0 0 12px}.eyebrow{font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;font-weight:850;color:var(--accent)}
+.lead,.muted{color:var(--muted)}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,24px);margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}
+label{font-weight:700;font-size:.92rem}input,textarea{width:100%;border:1px solid #cfc2cc;border-radius:10px;padding:11px 12px;font:inherit;color:var(--ink);background:white}
+textarea{min-height:92px;resize:vertical}small{font-size:.82rem;color:var(--muted)}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button,.button{border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.primary{background:var(--accent);color:white}.secondary{background:#f5e8ef;color:var(--ink)}
+.scoreline{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:800}.track{height:10px;border-radius:99px;background:#f0e8ed;overflow:hidden;margin:10px 0 16px}
+.fill{height:100%;width:0;background:var(--accent);transition:width .15s ease}.status{font-weight:750}
+.complete{color:#176b45}.invalid,.missing,.needs_detail{color:#9a3e32}.provided{color:#315d91}
+.notice{border-left:4px solid var(--pink);padding:12px 14px;background:#fff5fa;border-radius:8px;color:#604357}
+ul.results{padding-left:20px;margin:10px 0}.results li{margin:9px 0}
+footer{padding:22px 0;color:var(--muted);border-top:1px solid var(--line);font-size:.9rem}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.actions>*{flex:1 1 100%}}
+</style>
+</head>
+<body><div class="wrap">
+<header><a class="brand" href="../">PinkQueenPlus <b>Ads</b></a><a href="../publishers/">For Publishers</a></header>
+<main>
+<p class="eyebrow">Publisher Profile Coach · Private preparation</p>
+<h1>Build a profile advertisers can understand and trust.</h1>
+<p class="lead">Complete the fields you know. The coach checks completeness, flags vague or invalid entries and prepares a draft using only the facts you provide.</p>
+<div class="notice"><strong>Privacy and accuracy:</strong> this first milestone runs locally in your browser. Your entries are not sent to PinkQueenPlus, saved, or used to contact anyone. It does not call a generative AI model. A readiness score is not ownership verification, metrics verification, approval or a promise of advertiser interest.</div>
+<form id="coach-form" class="panel">
+<h2>Your media profile</h2><div class="grid">
+<div class="field"><label for="title">Media or opportunity title *</label><input id="title" name="title" maxlength="120" required placeholder="e.g. Weekly technology newsletter"></div>
+<div class="field"><label for="category">Main category *</label><input id="category" name="category" maxlength="80" required placeholder="e.g. Technology"></div>
+<div class="field full"><label for="description">Describe the media and actual advertising opportunity *</label><textarea id="description" name="description" maxlength="3000" required placeholder="Describe what you publish, the content context and the format you actually offer."></textarea><small>Do not claim results, inventory or audience figures you cannot support.</small></div>
+<div class="field"><label for="country">Country *</label><input id="country" name="country" maxlength="80" required></div>
+<div class="field"><label for="language">Content language *</label><input id="language" name="language" maxlength="80" required placeholder="e.g. English"></div>
+<div class="field"><label for="mediaFormat">Advertising format *</label><input id="mediaFormat" name="mediaFormat" maxlength="80" required placeholder="e.g. Newsletter sponsorship"></div>
+<div class="field"><label for="website">Media website (optional)</label><input id="website" name="website" maxlength="300" type="url" placeholder="https://example.com"></div>
+<div class="field full"><label for="audienceDescription">Audience and content context *</label><textarea id="audienceDescription" name="audienceDescription" maxlength="1000" required placeholder="Describe the publication's real topics, geography, language and reader interests. Avoid sensitive personal traits."></textarea></div>
+<div class="field"><label for="ownershipEvidenceUrl">Public ownership/authority evidence URL *</label><input id="ownershipEvidenceUrl" name="ownershipEvidenceUrl" maxlength="500" type="url" required placeholder="https://example.com/about"><small>Use a public HTTPS page. The coach cannot verify it.</small></div>
+<div class="field"><label for="contact">Public business enquiry route *</label><input id="contact" name="contact" maxlength="190" required placeholder="Public contact page or business email"></div>
+<div class="field"><label for="monthlyReach">Monthly reach (optional)</label><input id="monthlyReach" name="monthlyReach" type="number" min="0" max="1000000000" step="1" placeholder="Leave blank if unknown"></div>
+<div class="field"><label for="metricsEvidenceUrl">Metrics evidence URL (optional)</label><input id="metricsEvidenceUrl" name="metricsEvidenceUrl" type="url" maxlength="500" placeholder="https://example.com/media-kit"><small>Do not enter passwords or private analytics links.</small></div>
+</div>
+<div class="actions"><button class="primary" type="submit">Review my profile</button><button class="secondary" type="reset">Clear form</button></div>
+</form>
+<section id="results" class="panel" hidden aria-live="polite">
+<h2>Profile readiness review</h2><div class="scoreline"><span>Required-field completeness</span><span id="score">0%</span></div>
+<div class="track" role="progressbar" aria-label="Required profile field completeness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><div class="fill" id="fill"></div></div>
+<p class="muted" id="summary"></p><h3>Field-by-field review</h3><ul class="results" id="checks"></ul>
+<h3>Coach suggestions</h3><ul class="results" id="suggestions"></ul>
+<div id="draft-panel" hidden><h3>Private listing draft</h3><p class="muted">Generated only from your entries. Review every statement before copying it into your listing form.</p>
+<textarea id="draft" rows="10" readonly aria-label="Publisher listing draft"></textarea>
+<div class="actions"><button type="button" class="primary" id="copy-draft">Copy draft</button></div></div>
+<p id="copy-status" class="muted" role="status"></p>
+</section>
+</main>
+<footer>© 2026 PinkQueenPlus Ads · <a href="../">Home</a> · <a href="../publishers/">For Publishers</a> · <a href="../trust/">Trust &amp; Transparency</a> · <a href="../privacy/">Privacy</a></footer>
+</div>
+<script type="module">
+import { analyzePublisherProfile, buildPublisherDraft, publisherCoachSuggestions } from "../publisher-coach.mjs";
+const form=document.getElementById("coach-form"),results=document.getElementById("results"),$=id=>document.getElementById(id);
+const labels={complete:"Provided",missing:"Missing",invalid:"Needs correction",needs_detail:"Needs more detail",provided:"Provided",optional:"Optional"};
+function addItems(root,items){root.replaceChildren();for(const item of items){const li=document.createElement("li"),strong=document.createElement("strong");strong.textContent=item.label+": "+(labels[item.status]||item.status);li.append(strong,document.createTextNode(" — "+item.message));li.className=item.status;root.append(li)}}
+form.addEventListener("submit",event=>{
+ event.preventDefault();const data=Object.fromEntries(new FormData(form).entries()),analysis=analyzePublisherProfile(data);
+ results.hidden=false;$("score").textContent=analysis.score+"%";$("fill").style.width=analysis.score+"%";
+ $("progress").setAttribute("aria-valuenow",String(analysis.score));
+ $("summary").textContent=analysis.canPrepareDraft?"All required fields are present. This is a completeness check only; ownership and claims still need human review.":analysis.blockers.length+" required field(s) need attention before a draft can be prepared.";
+ addItems($("checks"),[...analysis.checks,...analysis.optional]);
+ $("suggestions").replaceChildren(...publisherCoachSuggestions(analysis).map(text=>{const li=document.createElement("li");li.textContent=text;return li}));
+ const draft=buildPublisherDraft(data);$("draft-panel").hidden=!draft;$("draft").value=draft;$("copy-status").textContent="";
+ results.scrollIntoView({behavior:"smooth",block:"start"});
+});
+form.addEventListener("reset",()=>{results.hidden=true;$("copy-status").textContent="";});
+$("copy-draft").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText($("draft").value);$("copy-status").textContent="Draft copied. It has not been submitted or published."}
+ catch{$("draft").focus();$("draft").select();$("copy-status").textContent="Select and copy the draft manually. Nothing has been submitted."}
+});
+</script>
+</body></html>
