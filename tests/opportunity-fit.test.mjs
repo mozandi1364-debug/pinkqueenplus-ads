@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { previewOpportunityFit } from "../opportunity-fit.mjs";
+import { previewOpportunityFit, evaluateOpportunityEligibility } from "../opportunity-fit.mjs";
 
 const opportunity = {
   schema: "pinkqueenplus.opportunity/1.0",
@@ -47,4 +47,28 @@ test("does not convert a draft into approved advertiser inventory", () => {
   const result = previewOpportunityFit(opportunity, "startup software newsletter");
   assert.equal(result.eligibleForAdvertiserMatching, false);
   assert.equal(result.status, "draft_fit_preview");
+});
+
+test("requires explicit moderation, ownership, availability and contact consent", () => {
+  const result = evaluateOpportunityEligibility(opportunity);
+  assert.equal(result.eligible, false);
+  assert.ok(result.reasons.some(reason => reason.includes("moderation")));
+  assert.ok(result.reasons.some(reason => reason.includes("ownership")));
+  assert.ok(result.reasons.some(reason => reason.includes("availability")));
+  assert.ok(result.reasons.some(reason => reason.includes("authorized advertiser contact")));
+});
+
+test("only an explicitly approved and consented opportunity can pass the matching gate", () => {
+  const approved = {
+    ...opportunity,
+    status: "approved",
+    moderation: { status: "approved" },
+    evidence: { ownershipReview: "approved", monthlyReach: { verification: "not_verified" } },
+    opportunity: { ...opportunity.opportunity, availability: { status: "confirmed" } },
+    controls: { advertiserContact: "authorized", automatedPublication: false },
+    marketplacePolicy: { freeMarketplace: true, onlinePayments: false, commissions: false }
+  };
+  const result = evaluateOpportunityEligibility(approved);
+  assert.equal(result.eligible, true);
+  assert.deepEqual(result.reasons, []);
 });
