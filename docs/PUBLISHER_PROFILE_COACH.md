@@ -75,3 +75,16 @@ The approach follows the general principle of structured seller proposals and bu
 https://iabtechlab.com/openproposal-v1-brings-structure-to-agents-buying-and-selling-media/
 
 New tests cover draft rejection, explicit approval/consent requirements, and a positive fully-approved fixture. The feature branch CI includes these tests and verifies the module is shipped in the static build.
+
+
+## Milestone 4 — Publisher availability lifecycle
+
+- Added an additive migration with a fail-closed `unconfirmed` default. Existing listings are not silently treated as available.
+- Publisher-only authenticated endpoint: `POST /api/listings/:id/availability`, with `action: confirm` or `action: withdraw`.
+- Confirmation is allowed only for the authenticated owner of an active, ownership-verified listing; confirmation expires after 20 days.
+- Withdrawal clears the confirmation and expiry immediately.
+- Every successful confirmation/withdrawal creates an audit event.
+- Public listing browse, listing detail, ordinary matching and semantic matching require confirmed availability whose expiry is still in the future.
+- Expired/unavailable listing vectors are eligible for stale-vector cleanup.
+- No scheduled reminder job is introduced in this milestone; reminder delivery requires a separately reviewed, consent-safe workflow.
+- Migration and Worker changes remain on this feature branch and are not applied to production D1 or deployed.
