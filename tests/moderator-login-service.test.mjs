@@ -11,7 +11,7 @@ const user = {
   moderatorGrantActive: true,
   mfaEnrolled: true
 };
-const challenge = "A".repeat(43);
+const challenge = "a".repeat(64);
 const token = "B".repeat(43);
 
 function request(body, options = {}) {
@@ -33,6 +33,7 @@ function service(overrides = {}) {
     createMfaChallenge: async input => { calls.push(["challenge", input]); return { token: challenge, expiresAt: "2026-12-30T12:05:00.000Z" }; },
     verifyMfaChallenge: async input => { calls.push(["verify", input]); return { user, mfaVerifiedAt: "2026-12-30T12:00:00.000Z" }; },
     createSession: async input => { calls.push(["session", input]); return { cookieToken: token }; },
+    allowAttempt: async () => true,
     ...overrides
   });
   return { handler, calls };
@@ -99,6 +100,13 @@ test("rejects malformed or oversized credentials and MFA input", async () => {
   assert.equal((await handler(request({ action: "password", email: "bad", password: "1234567890" }))).status, 400);
   assert.equal((await handler(request({ action: "password", email: "mod@example.com", password: "x".repeat(129) }))).status, 400);
   assert.equal((await handler(request({ action: "mfa", challenge: "bad", code: "123456" }))).status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("rate limit denial stops password and MFA processing", async () => {
+  const { handler, calls } = service({ allowAttempt: async () => false });
+  const response = await handler(request({ action: "password", email: "mod@example.com", password: "correct horse battery" }));
+  assert.equal(response.status, 429);
   assert.equal(calls.length, 0);
 });
 
