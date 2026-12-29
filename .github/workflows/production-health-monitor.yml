@@ -34,7 +34,7 @@ jobs:
         run: node scripts/production-health-check.mjs
       - name: Open or update a production incident issue
         if: steps.health.outcome == 'failure'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           CHECK_RESULT: ${{ steps.health.outputs.result }}
         with:
@@ -63,7 +63,7 @@ jobs:
             }
       - name: Close incident after a successful recovery check
         if: steps.health.outcome == 'success'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             const title = "[monitor] Production health check failure";
