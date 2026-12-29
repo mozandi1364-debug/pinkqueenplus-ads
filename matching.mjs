@@ -36,6 +36,19 @@ export function validateMatchCriteria(input = {}) {
   return { ok: true, criteria: { category, country, language, mediaFormat, audienceKeywords, minMonthlyReach } };
 }
 
+
+// Explicit advertiser selections are hard constraints. Semantic similarity must never
+// promote a listing that violates a selected category, country, language, format or reach floor.
+export function matchesHardConstraints(listing = {}, criteria = {}) {
+  const equals = (left, right) => normalize(left) === normalize(right);
+  if (criteria.category && !equals(listing.category, criteria.category)) return false;
+  if (criteria.country && !equals(listing.country, criteria.country)) return false;
+  if (criteria.language && !equals(listing.language, criteria.language)) return false;
+  if (criteria.mediaFormat && !equals(listing.media_format, criteria.mediaFormat)) return false;
+  if (criteria.minMonthlyReach > 0 && number(listing.monthly_reach) < criteria.minMonthlyReach) return false;
+  return true;
+}
+
 export function scorePublisherMatch(listing, criteria) {
   const factors = [];
   const add = (name, weight, applicable, matched, detail) => {
