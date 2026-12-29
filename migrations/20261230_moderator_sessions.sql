@@ -19,7 +19,6 @@ CREATE TABLE IF NOT EXISTS pp_moderator_sessions (
   revoked_at TEXT,
   created_ip_hash TEXT,
   user_agent_hash TEXT,
-  CHECK (length(token_hash) = 64),
   CHECK (julianday(expires_at) > julianday(created_at)),
   CHECK (julianday(mfa_verified_at) <= julianday(created_at))
 );
