@@ -1,17 +1,20 @@
-# Combined Ranking Quality and Exposure Audit
+# Relevance-Normalized Exposure Audit
 
-This offline helper combines graded relevance metrics with a position-weighted group exposure diagnostic on the same top-K ranking.
+The combined audit compares position-weighted exposure with independently judged relevance utility for each publisher group.
 
-## What it reports
-- Precision@K, Recall@K, nDCG@K and reciprocal rank from the frozen judgment set.
-- Existing candidate-pool representation diagnostic.
-- Logarithmically discounted exposure share, using weight 1/log2(rank+1), normalized by each group's eligible-pool share.
+## Why this matters
+Equal group counts or equal exposure are not inherently fair. Groups can have different eligible-pool sizes and relevance to a campaign. Exposure should be interpreted relative to judged utility, not treated as an equal-share quota. This follows fair-ranking research on position bias and exposure proportional to relevance:
+- Singh & Joachims, *Fairness of Exposure in Rankings*: https://www.cs.cornell.edu/people/tj/publications/singh_joachims_18a.pdf
+- *Fairness in rankings and recommendations: an overview*: https://link.springer.com/article/10.1007/s00778-021-00697-y
 
-## Interpretation and limits
-A position-weighted exposure gap is a review signal only. It is not proof of discrimination, not a legal fairness determination, and not a target to force equal representation across different inventory pools. Review relevance, eligibility, profile evidence, candidate-pool composition, group size, and the same query/cutoff before interpreting it. Never boost an irrelevant or hard-constraint-violating listing to equalize exposure.
+## Metric
+- Position-weighted exposure share uses 1/log2(rank+1) over top-K.
+- Judged utility uses gain 2^grade - 1 for grades 0–3, summed across the frozen eligible candidate pool.
+- Exposure-to-utility ratio = weighted exposure share / judged utility share.
 
-The wrapper fails closed when a ranked candidate lacks a relevance judgment or eligible-pool group metadata. This is offline synthetic evaluation only; no production API, D1, outreach, personal data, or paid inference.
+A ratio below 1 means exposure share is below judged-utility share in this evaluation. It is a review signal only, not proof of unfairness. The metric does not mandate parity, alter ranking scores, relax advertiser hard constraints, or boost irrelevant listings.
 
-Run: `node --test tests/ranking-quality-audit.test.mjs`
+## Fail-closed requirements
+Every candidate in the eligible pool must have an independent relevance judgment. A missing judgment stops the group utility comparison. If a group has zero positive judged utility, its ratio is null (undefined), not zero. Candidate pool, judgments and ranking must refer to the same frozen evaluation case.
 
-Reference: exposure-based evaluation models the fact that higher ranking positions generally receive more attention. See the [Telecommunication Engineering Centre fairness standard](https://tec.gov.in/pdf/SDs/TEC%20Standard%20for%20fairness%20assessment%20and%20rating%20of%20AI%20systems%20Final%20v5%202023_07_04.pdf#page=27).
+Synthetic tests validate calculation plumbing only. This is not a production fairness assessment, legal certification, or proof of marketplace outcomes. Real evaluation requires independent human judgments, adequate samples, and review of evidence quality and eligibility.
