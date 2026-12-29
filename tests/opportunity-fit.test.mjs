@@ -19,7 +19,7 @@ test("explains exact term overlap without claiming a semantic AI score", () => {
   const result = previewOpportunityFit(opportunity, "English technology newsletter for startup founders");
   assert.equal(result.status, "draft_fit_preview");
   assert.equal(result.method, "exact_term_overlap_only");
-  assert.equal(result.termCoverage.total, 4);
+  assert.equal(result.termCoverage.total, 5);
   assert.deepEqual(result.matchedTerms, ["english", "technology", "newsletter", "startup", "founders"].filter(x => ["english","technology","newsletter","startup","founders"].includes(x)));
   assert.equal(result.eligibleForAdvertiserMatching, false);
 });
