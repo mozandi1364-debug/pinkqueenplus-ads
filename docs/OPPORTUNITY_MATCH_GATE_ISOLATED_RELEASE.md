@@ -37,6 +37,16 @@ Important integration finding: the current main-branch `hiveAdminAuthorized()` h
 
 The service overwrites browser-supplied reviewer identity and availability timestamps with values returned by trusted callbacks. It rejects missing moderator authorization, missing owner confirmation, stale source versions, or failed review decisions before invoking persistence. Tests use mock callbacks and in-memory captures only. No Worker route, D1 table, production write, or deployed moderator workflow has been added. Integration must not use the ordinary publisher/advertiser role as a moderator role; it must use the existing server-side admin authorization mechanism.
 
+## Named moderator session boundary
+
+A separate `named-moderator-session-auth.mjs` adapter now resolves an individual moderator from a server-side session store. It accepts only the `__Host-pp_admin_session` cookie; it does not accept a bearer token, reviewer ID, role, or MFA claim from request JSON. The injected resolver must validate the opaque session against server-owned storage and return the associated user record. The adapter rejects missing, malformed, revoked, inactive, expired, wrong-role, future-MFA and stale-MFA sessions. MFA freshness is bounded to 12 hours by default.
+
+The cookie policy is `Secure; HttpOnly; SameSite=Strict; Path=/`, with no Domain attribute and an eight-hour browser max-age. The server-side session store remains authoritative: it must enforce idle and absolute expiry, revoke sessions on logout, and preferably store a one-way token verifier rather than reusable raw session tokens. The review POST route must additionally enforce same-origin/CSRF protections and rate limits; SameSite is defense in depth, not the only CSRF control.
+
+The adapter returns an `individual_moderator` actor reference derived only from the server-resolved user. The existing shared-key adapter remains explicitly labelled `shared_admin_key`. The two identities must never be conflated. The review submission service already consumes the server-injected `authenticateModerator` callback, so a Worker integration can switch to this named-session adapter without changing the browser payload. No moderator account, login UI, MFA enrollment, cookie issuance, D1 session table, route, or production permission has been created by this isolated code.
+
+OWASP recommends cookie-based session identifiers with Secure, HttpOnly and SameSite attributes, server-side expiry and revocation, and protection of stored session secrets. [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
 ## Audit attribution and event contract
 
 The review service now builds an allow-listed `pinkqueenplus.audit-event/1.0` event using one server timestamp for both the review record and audit event. It records actor type/reference, opportunity reference/version, moderation and ownership decisions, publisher availability window, contact permission and a bounded sanitized note. It intentionally excludes credentials, tokens, email addresses, request bodies and arbitrary client fields. A strict JSON Schema is provided at `schemas/publisher-review-audit-event.schema.json`.
