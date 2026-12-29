@@ -35,3 +35,6 @@ The publisher coach unit tests cover complete profiles, missing required fields,
 - No external messages or contacts.
 - No production deployment.
 - No PR opened.
+
+## CI isolation
+A branch-scoped GitHub Actions workflow at .github/workflows/publisher-coach-tests.yml runs only on pushes to this feature branch. It validates syntax, runs the publisher coach/matching/Pages regression tests, builds the static Pages output, and confirms that the coach assets are included while internal artifacts remain excluded. It has read-only repository permissions and does not access production data or send external messages.
