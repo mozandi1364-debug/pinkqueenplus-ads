@@ -22,5 +22,6 @@ jobs:
       - run: node --check publisher-review-submission.mjs
       - run: node --check publisher-review-audit.mjs
       - run: node --check shared-admin-key-review-auth.mjs
+      - run: node --check named-moderator-session-auth.mjs
       - run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/publisher-human-review.schema.json', 'utf8')); JSON.parse(require('node:fs').readFileSync('schemas/publisher-review-audit-event.schema.json', 'utf8'))"
-      - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs
+      - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs tests/named-moderator-session-auth.test.mjs
