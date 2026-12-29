@@ -10,7 +10,7 @@ const migration = await readFile(new URL("../migrations/20261230_moderator_sessi
 const mf = new Miniflare({
   scriptPath: workerPath,
   modules: true,
-  compatibilityDate: "2026-12-29",
+  compatibilityDate: "2026-08-06",
   d1Databases: { DB: "c1b6d8e2-3f45-4a67-8b90-123456789abc" }
 });
 
