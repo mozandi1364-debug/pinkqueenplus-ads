@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNamedModeratorSessionAuthenticator, namedModeratorSessionCookiePolicy } from "../named-moderator-session-auth.mjs";
+import { createNamedModeratorSessionAuthenticator, namedModeratorSessionCookiePolicy, createModeratorSessionCredential, digestModeratorSessionToken } from "../named-moderator-session-auth.mjs";
 
 const now = Date.parse("2026-12-30T12:00:00.000Z");
 const valid = {
@@ -20,8 +20,9 @@ test("resolves individual moderator identity only from a server-resolved HttpOnl
     resolveSession: async token => { lookedUp = token; return valid; },
     clock: () => now
   });
-  const result = await auth(request("a".repeat(48)));
-  assert.equal(lookedUp, "a".repeat(48));
+  const rawToken = "a".repeat(43);
+  const result = await auth(request(rawToken));
+  assert.equal(lookedUp, await digestModeratorSessionToken(rawToken));
   assert.deepEqual(result, {
     authenticated: true,
     role: "moderator",
@@ -30,10 +31,41 @@ test("resolves individual moderator identity only from a server-resolved HttpOnl
   });
 });
 
+test("creates a cryptographically random cookie token and persists only its SHA-256 hash", async () => {
+  const credential = await createModeratorSessionCredential({
+    userId: "moderator_123456",
+    createdAt: "2026-12-30T12:00:00.000Z",
+    expiresAt: "2026-12-30T20:00:00.000Z",
+    mfaVerifiedAt: "2026-12-30T11:00:00.000Z"
+  });
+  assert.match(credential.cookieToken, /^[A-Za-z0-9_-]{43}$/);
+  assert.match(credential.sessionRecord.tokenHash, /^[a-f0-9]{64}$/);
+  assert.equal(credential.sessionRecord.tokenHash, await digestModeratorSessionToken(credential.cookieToken));
+  assert.equal(JSON.stringify(credential.sessionRecord).includes(credential.cookieToken), false);
+  assert.equal(credential.sessionRecord.userId, "moderator_123456");
+  assert.notEqual((await createModeratorSessionCredential({
+    userId: "moderator_123456",
+    createdAt: "2026-12-30T12:00:00.000Z",
+    expiresAt: "2026-12-30T20:00:00.000Z",
+    mfaVerifiedAt: "2026-12-30T11:00:00.000Z"
+  })).cookieToken, credential.cookieToken);
+});
+
+test("rejects invalid session credential timestamps and moderator references", async () => {
+  await assert.rejects(() => createModeratorSessionCredential({
+    userId: "x", createdAt: "2026-12-30T12:00:00Z",
+    expiresAt: "2026-12-30T20:00:00Z", mfaVerifiedAt: "2026-12-30T11:00:00Z"
+  }), TypeError);
+  await assert.rejects(() => createModeratorSessionCredential({
+    userId: "moderator_123456", createdAt: "2026-12-30T12:00:00Z",
+    expiresAt: "2026-12-30T11:00:00Z", mfaVerifiedAt: "2026-12-30T11:00:00Z"
+  }), TypeError);
+});
+
 test("rejects absent, malformed and non-cookie session tokens", async () => {
   let lookups = 0;
   const auth = createNamedModeratorSessionAuthenticator({ resolveSession: async () => { lookups++; return valid; }, clock: () => now });
-  assert.equal(await auth(new Request("https://example.test", { headers: { Authorization: "Bearer " + "a".repeat(48) } })), null);
+  assert.equal(await auth(new Request("https://example.test", { headers: { Authorization: "Bearer " + "a".repeat(43) } })), null);
   assert.equal(await auth(request("short")), null);
   assert.equal(await auth(new Request("https://example.test")), null);
   assert.equal(lookups, 0);
@@ -41,13 +73,13 @@ test("rejects absent, malformed and non-cookie session tokens", async () => {
 
 test("rejects duplicate moderator session cookies instead of choosing one", async () => {
   let lookups = 0;
-  const token = "e".repeat(48);
+  const token = "e".repeat(43);
   const auth = createNamedModeratorSessionAuthenticator({
     resolveSession: async () => { lookups++; return valid; },
     clock: () => now
   });
   const duplicate = new Request("https://example.test/admin/reviews", {
-    headers: { Cookie: "__Host-pp_admin_session=" + token + "; __Host-pp_admin_session=" + "f".repeat(48) }
+    headers: { Cookie: "__Host-pp_admin_session=" + token + "; __Host-pp_admin_session=" + "f".repeat(43) }
   });
   assert.equal(await auth(duplicate), null);
   assert.equal(lookups, 0);
@@ -61,7 +93,7 @@ test("rejects revoked, inactive and expired sessions", async t => {
   ]) {
     await t.test(name, async () => {
       const auth = createNamedModeratorSessionAuthenticator({ resolveSession: async () => ({ ...valid, ...patch }), clock: () => now });
-      assert.equal(await auth(request("b".repeat(48))), null);
+      assert.equal(await auth(request("b".repeat(43))), null);
     });
   }
 });
@@ -74,7 +106,7 @@ test("requires active moderator role and fresh MFA", async t => {
   ]) {
     await t.test(name, async () => {
       const auth = createNamedModeratorSessionAuthenticator({ resolveSession: async () => ({ ...valid, user: { ...valid.user, ...patch } }), clock: () => now });
-      assert.equal(await auth(request("c".repeat(48))), null);
+      assert.equal(await auth(request("c".repeat(43))), null);
     });
   }
 });
@@ -103,7 +135,7 @@ test("rejects stale and future MFA timestamps from the server session record", a
   ]) {
     await t.test(name, async () => {
       const auth = createNamedModeratorSessionAuthenticator({ resolveSession: async () => ({ ...valid, ...patch }), clock: () => now });
-      assert.equal(await auth(request("d".repeat(48))), null);
+      assert.equal(await auth(request("d".repeat(43))), null);
     });
   }
 });
