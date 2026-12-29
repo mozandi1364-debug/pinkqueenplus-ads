@@ -18,7 +18,7 @@ export function createPublisherReviewSubmissionService({
 
   return async function submitReview({ request, envelope }) {
     const moderator = await authenticateModerator(request);
-    if (!moderator || moderator.authenticated !== true ||
+    if (!moderator || moderator.authenticated !== true || moderator.role !== "moderator" ||
         typeof moderator.ref !== "string" ||
         !/^[A-Za-z0-9_-]{8,100}$/.test(moderator.ref)) {
       return { accepted: false, status: 403, reasons: ["Authenticated moderator access is required."] };
