@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareOpportunityMatch } from "../opportunity-match-gate.mjs";
+import { buildStructuredOpportunity } from "../publisher-opportunity.mjs";
 
 const now = new Date("2026-12-30T00:00:00.000Z");
 const base = {
@@ -146,4 +147,27 @@ test("rejects malformed or credential-bearing ownership evidence URLs", () => {
 test("rejects malformed non-ISO timestamps", () => {
   const malformed = { ...base, moderation: { status: "approved", reviewedAt: "Dec 29 2026" } };
   assert.equal(run(malformed).eligible, false);
+});
+
+test("real publisher coach output remains a draft and cannot enter matching before review", () => {
+  const draft = buildStructuredOpportunity({
+    title: "Cloud founders newsletter",
+    description: "A weekly newsletter covering cloud infrastructure, developer tools, startup operations, and practical engineering insights for technology founders.",
+    category: "Technology",
+    country: "India",
+    contact: "https://publisher.example/contact",
+    mediaFormat: "Newsletter",
+    language: "English",
+    audienceDescription: "Cloud engineers, technology founders, and startup operators interested in infrastructure and developer tools.",
+    ownershipEvidenceUrl: "https://publisher.example/about"
+  });
+  assert.equal(draft.schema, "pinkqueenplus.opportunity/1.0");
+  assert.equal(draft.status, "draft");
+  assert.equal(draft.opportunity.availability.status, "not_confirmed");
+  assert.equal(draft.evidence.ownershipReview, "pending_human_review");
+  const result = run(draft);
+  assert.equal(result.eligible, false);
+  assert.equal(result.status, "review_required");
+  assert.equal(result.contact, undefined);
+  assert.equal(result.publication, undefined);
 });
