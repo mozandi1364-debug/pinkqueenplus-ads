@@ -50,13 +50,25 @@ async function get(url) {
   return response.text();
 }
 
-export async function runAudit(baseUrl = "https://mozandi1364-debug.github.io/pinkqueenplus-ads/") {
+export async function runAudit(baseUrl = "https://pinkqueenplus-ads-preview.pages.dev/", fetchText = get) {
   const root = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   const [sitemapResult, robotsResult] = await Promise.allSettled([
-    get(new URL("sitemap.xml", root).href),
-    get(new URL("robots.txt", root).href),
+    fetchText(new URL("sitemap.xml", root).href),
+    fetchText(new URL("robots.txt", root).href),
   ]);
-  if (sitemapResult.status !== "fulfilled") throw new Error(`Sitemap fetch failed: ${sitemapResult.reason.message}`);
+  if (sitemapResult.status !== "fulfilled") {
+    const reason = sitemapResult.reason?.message ?? "Unknown sitemap fetch error";
+    if (/\\bHTTP 403\\b/.test(reason)) {
+      return {
+        generated_at: new Date().toISOString(), audit_status: "blocked", blocked_reason: reason,
+        base_url: root, sitemap_url_count: 0, sitemap_unique_url_count: 0,
+        robots_fetch_ok: false, pages_fetched: 0, pages_failed: 0,
+        pages_with_issues: 0, pages_with_dynamic_placeholders: 0, pages: [],
+        robots_excerpt: `Not fetched because the canonical host returned ${reason}.`,
+      };
+    }
+    throw new Error(`Sitemap fetch failed: ${reason}`);
+  }
   const urls = extractLocs(sitemapResult.value);
   const pages = await Promise.all(urls.map(async (url) => {
     try { return inspectHtml(await get(url), url); }
@@ -65,6 +77,7 @@ export async function runAudit(baseUrl = "https://mozandi1364-debug.github.io/pi
   const robots = robotsResult.status === "fulfilled" ? robotsResult.value : `FETCH ERROR: ${robotsResult.reason.message}`;
   return {
     generated_at: new Date().toISOString(),
+    audit_status: "completed",
     base_url: root,
     sitemap_url_count: urls.length,
     sitemap_unique_url_count: new Set(urls).size,
@@ -83,6 +96,8 @@ export function toMarkdown(report) {
     "# PinkQueenPlus Ads — Read-only SEO and discoverability audit",
     "",
     `Generated: ${report.generated_at}`,
+    `Audit status: ${report.audit_status ?? "completed"}`,
+    ...(report.blocked_reason ? [`Blocked reason: ${report.blocked_reason}`] : []),
     `Sitemap URLs: ${report.sitemap_url_count} (unique: ${report.sitemap_unique_url_count})`,
     `Fetched: ${report.pages_fetched}; failed: ${report.pages_failed}`,
     `Pages with metadata issues: ${report.pages_with_issues}`,
@@ -114,5 +129,5 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     writeFile(jsonOutput, JSON.stringify(report, null, 2) + "\n"),
   ]);
   console.log(JSON.stringify({ output, jsonOutput, sitemap_urls: report.sitemap_url_count, fetched: report.pages_fetched, failed: report.pages_failed, metadata_issues: report.pages_with_issues, dynamic_placeholders: report.pages_with_dynamic_placeholders }));
-  if (report.pages_failed > 0) process.exitCode = 1;
+  if (report.pages_failed > 0 || report.audit_status === "error") process.exitCode = 1;
 }
