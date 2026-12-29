@@ -40,7 +40,8 @@
 </main>
 <footer>© 2026 PinkQueenPlus Ads · <a href="../">Home</a> · <a href="../trust/">Trust</a> · <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a></footer>
 </div>
-<script>
+<script type="module">
+import { briefToKeywords } from "../matching-brief.mjs";
 (()=> {
   const API=location.hostname.endsWith(".pages.dev")?"":"https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
   const cookieMode=location.hostname.endsWith(".pages.dev");
@@ -82,7 +83,9 @@
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     const button=event.currentTarget.querySelector("button");
-    const manualKeywords=String(form.get("keywords")||"").split(",").map(x=>x.trim()).filter(Boolean);\n    const briefKeywords=briefToKeywords(form.get("brief")||"");\n    const keywords=[...new Set([...manualKeywords,...briefKeywords])].slice(0,8);
+    const manualKeywords=String(form.get("keywords")||"").split(",").map(x=>x.trim()).filter(Boolean);
+    const briefKeywords=briefToKeywords(form.get("brief")||"");
+    const keywords=[...new Set([...manualKeywords,...briefKeywords])].slice(0,8);
     const criteria={
       category:String(form.get("category")||"").trim(),
       country:String(form.get("country")||"").trim(),
