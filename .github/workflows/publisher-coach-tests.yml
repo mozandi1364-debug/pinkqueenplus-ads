@@ -17,7 +17,7 @@ jobs:
       - name: Validate module syntax
         run: node --check publisher-coach.mjs && node --check matching-brief.mjs
       - name: Run publisher coach and related regression tests
-        run: node --test tests/publisher-coach.test.mjs tests/matching-brief.test.mjs tests/pages-build-seo.test.mjs
+        run: node --test tests/publisher-coach.test.mjs tests/publisher-opportunity.test.mjs tests/matching-brief.test.mjs tests/pages-build-seo.test.mjs
       - name: Build static Pages output
         run: node scripts/build-pages.mjs
       - name: Verify coach assets are included and research artifacts excluded
