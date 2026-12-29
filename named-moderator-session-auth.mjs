@@ -4,14 +4,18 @@ const MAX_MFA_AGE_MS = 12 * 60 * 60 * 1000;
 
 function parseCookie(header, name) {
   if (typeof header !== "string" || header.length > 8192) return null;
+  let matched = null;
   for (const part of header.split(";")) {
     const index = part.indexOf("=");
     if (index < 0) continue;
     if (part.slice(0, index).trim() !== name) continue;
+    // Duplicate session-cookie names are ambiguous and must fail closed.
+    if (matched !== null) return null;
     const value = part.slice(index + 1).trim();
-    return TOKEN_PATTERN.test(value) ? value : null;
+    if (!TOKEN_PATTERN.test(value)) return null;
+    matched = value;
   }
-  return null;
+  return matched;
 }
 
 function validTime(value) {
