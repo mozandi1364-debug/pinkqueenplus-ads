@@ -58,7 +58,7 @@ export async function runAudit(baseUrl = "https://pinkqueenplus-ads-preview.page
   ]);
   if (sitemapResult.status !== "fulfilled") {
     const reason = sitemapResult.reason?.message ?? "Unknown sitemap fetch error";
-    if (/\\bHTTP 403\\b/.test(reason)) {
+    if (/HTTP 403/.test(reason)) {
       return {
         generated_at: new Date().toISOString(), audit_status: "blocked", blocked_reason: reason,
         base_url: root, sitemap_url_count: 0, sitemap_unique_url_count: 0,
