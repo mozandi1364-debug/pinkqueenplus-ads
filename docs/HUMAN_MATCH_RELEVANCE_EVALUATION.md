@@ -47,3 +47,11 @@ Do not claim a model improvement from the current tiny synthetic fixture. Before
 ## Privacy and cost
 
 No production D1 writes, no external outreach, no contact harvesting, no paid or metered AI inference, and no public real-user data. Synthetic fixtures are test data only and must never appear as marketplace inventory.
+
+## Multilingual and cross-country evaluation
+
+The synthetic regression suite covers five explicit country/language pairs: Germany/German, Iran/Persian, China/Chinese, Vietnam/Vietnamese, and Singapore/English. These are test scenarios, not real publisher records. For each pair, the selected country and language must be exact hard constraints; a candidate with a mismatched country or language is excluded regardless of semantic similarity.
+
+When an advertiser leaves language unspecified, a cross-language candidate may remain eligible if it satisfies the other explicit hard constraints. In that case, semantic relevance and language preference must be reported separately. The offline helper now calculates Language Preference Rate (LPR) over retrieved results and fails closed if a returned listing has no language evidence. LPR is not a relevance score and must not be used to suppress cross-language results unless the advertiser actually selected a language constraint.
+
+This separation follows recent multilingual retrieval evaluation research, which distinguishes semantic relevance from query-language preference rather than collapsing them into one score: https://arxiv.org/abs/2605.07249 and https://aclanthology.org/2025.findings-emnlp.612/. Our small synthetic suite is a regression check only, not a statistically representative multilingual benchmark.
