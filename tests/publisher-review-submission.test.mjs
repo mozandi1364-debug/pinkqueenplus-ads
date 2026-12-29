@@ -64,7 +64,7 @@ test("rejects stale opportunity versions and never persists", async () => {
   assert.equal(calls.persisted.length, 0);
 });
 
-test("rejects client-supplied identity mismatch only after replacing it with trusted identity", async () => {
+test("rejects a non-moderator role even when the session is authenticated", async () => {
   const { service, calls } = setup({ authenticateModerator: async () => ({ authenticated: true, role: "moderator", ref: "short" }) });
   const result = await service({ request, envelope });
   assert.equal(result.status, 403);
