@@ -53,7 +53,6 @@ test("rejects duplicate IDs, invalid evidence status, and malformed timestamp",(
 test("rejects oversized briefs and unsafe numeric reach values",()=>{
  const value=packet(); value.brief.text="x".repeat(321);
  value.brief.hard_constraints.minimum_declared_reach=Number.MAX_SAFE_INTEGER+1;
- value.snapshot_sha256=calculateReviewPacketHash(value);
  const errors=validateReviewPacket(value).errors;
  assert.ok(errors.some(error=>error.includes("string length out of bounds")));
  assert.ok(errors.some(error=>error.includes("non-negative safe integer")));
