@@ -38,3 +38,18 @@ The publisher coach unit tests cover complete profiles, missing required fields,
 
 ## CI isolation
 A branch-scoped GitHub Actions workflow at .github/workflows/publisher-coach-tests.yml runs only on pushes to this feature branch. It validates syntax, runs the publisher coach/matching/Pages regression tests, builds the static Pages output, and confirms that the coach assets are included while internal artifacts remain excluded. It has read-only repository permissions and does not access production data or send external messages.
+
+## Structured opportunity export — second milestone
+The coach now also creates a machine-readable pinkqueenplus.opportunity/1.0 draft record from the publisher's entered fields. The JSON is displayed locally and can be copied without submitting it.
+
+The record separates:
+- publisher-declared profile facts;
+- opportunity description and declared format;
+- availability state (not_confirmed);
+- ownership and metrics evidence states;
+- publisher confirmation, moderation and contact-permission controls;
+- the zero-cost marketplace policy.
+
+It deliberately has no price, currency, rate, budget, fee or online-payment fields. It does not mark inventory available, authorize advertiser contact, verify ownership/metrics, create a listing, or publish anything. This is a PinkQueenPlus internal interoperable draft shape inspired by the structured-offer approach in IAB Tech Lab OpenProposal; it is not represented as an OpenProposal-conformant implementation.
+
+The branch CI now tests the structured record and verifies the new module is included in the static build.
