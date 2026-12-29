@@ -156,9 +156,9 @@ const factors = [
   },
   {
     factor: "keyboard_access",
-    status: results.every(x => x.keyboard.focusReached && !x.keyboard.outline.startsWith("none 0px")) ? "observed" : "needs_attention",
-    evidence: { keyboardFocus: results.map(x => ({ viewport: x.viewport, ...x.keyboard })) },
-    recommendation: "A first-tab focus check is only a smoke test; complete keyboard-only journey testing and focus visibility review."
+    status: results.every(x => x.keyboard.visited > 0 && x.keyboard.focusIndicatorFailures.length === 0) ? "pass" : "needs_attention",
+    evidence: { keyboardFocus: results.map(x => ({ viewport: x.viewport, ...x.keyboard, sampledStops: x.keyboardStops })) },
+    recommendation: "This bounded tab-order and focus-indicator sweep is not a full keyboard-only journey test; verify dialogs, menus, forms, escape behavior and screen-reader announcements manually."
   },
   {
     factor: "color_contrast",
