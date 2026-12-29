@@ -102,7 +102,7 @@ try {
   assert.equal(missingRoute.headers.get("x-content-type-options"), "nosniff");
   assert.equal(missingRoute.headers.get("x-frame-options"), "DENY");
 
-  const unsupportedMethod = await onRequest({ request: new Request(origin + "/api/me", { method: "TRACE" }) });
+  const unsupportedMethod = await onRequest({ request: { url: origin + "/api/me", method: "TRACE", headers: new Headers() } });
   assert.equal(unsupportedMethod.status, 405);
   assert.equal(unsupportedMethod.headers.get("strict-transport-security"), "max-age=31536000");
   assert.equal(unsupportedMethod.headers.get("allow"), "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS");
