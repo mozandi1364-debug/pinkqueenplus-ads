@@ -74,3 +74,28 @@ test("allows a reach floor only when the publisher metric is independently verif
   assert.equal(result.candidate.monthly_reach, 50000);
   assert.equal(result.candidate.metrics_status, "verified");
 });
+
+test("matches any publisher-declared format and explains the selected format", () => {
+  const multiFormat = {
+    ...base,
+    opportunity: { ...base.opportunity, formats: ["Display", "Newsletter", "Podcast"] }
+  };
+  const result = run(multiFormat, { ...criteria, mediaFormat: "Podcast" });
+  assert.equal(result.eligible, true);
+  assert.equal(result.candidate.media_format, "Podcast");
+  assert.deepEqual(result.candidate.media_formats, ["Display", "Newsletter", "Podcast"]);
+  assert.ok(result.match.factors.some(factor => factor.factor === "media_format" && factor.matched === true));
+});
+
+test("does not accept an advertiser format absent from the publisher's declared formats", () => {
+  const result = run(base, { ...criteria, mediaFormat: "Podcast" });
+  assert.equal(result.eligible, false);
+  assert.equal(result.status, "hard_constraint_mismatch");
+});
+
+test("does not accept missing moderation or ownership evidence even if status fields claim approval", () => {
+  const noEvidence = { ...base, evidence: { ...base.evidence, ownershipOrAuthorityUrl: "" } };
+  assert.equal(run(noEvidence).eligible, false);
+  const noReviewDate = { ...base, moderation: { status: "approved" } };
+  assert.equal(run(noReviewDate).eligible, false);
+});
