@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS pp_moderator_access (
 );
 
 CREATE TABLE IF NOT EXISTS pp_moderator_sessions (
-  token_hash TEXT PRIMARY KEY CHECK (length(token_hash) = 64),
+  token_hash TEXT PRIMARY KEY CHECK (length(token_hash) = 64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
   user_id TEXT NOT NULL REFERENCES pp_users(id) ON DELETE CASCADE,
   created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL,
