@@ -101,7 +101,7 @@ jobs:
           HIVE_ADMIN_KEY: ${{ github.event_name == 'pull_request' && 'skip' || secrets.HIVE_ADMIN_KEY }}
         run: node scripts/api-security-smoke.mjs
       - name: Upload isolated Cloudflare Pages preview bundle
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: pages-preview-dist
           path: dist/
