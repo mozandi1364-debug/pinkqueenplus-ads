@@ -62,6 +62,26 @@ test("branded 404 page only redirects valid pretty listing paths and preserves q
   assert.equal(run("/pinkqueenplus-ads/not-a-listing/", "?utm_source=newsletter"), null);
 });
 
+test("public beta is transparent and demo showcase is excluded from search indexing", async () => {
+  const beta = await read("../beta/index.html");
+  const showcase = await read("../showcase/index.html");
+  const sitemap = await read("../sitemap.xml");
+  assert.match(beta, /PUBLIC BETA/);
+  assert.match(beta, /not confirmed partners|Research is not partnership/);
+  assert.match(beta, /public directory may currently be empty/);
+  assert.match(beta, /owner or authorised representative/);
+  assert.match(showcase, /<meta name="robots" content="noindex,follow">/);
+  assert.doesNotMatch(sitemap, /\/showcase\//);
+  assert.match(sitemap, /\/beta\//);
+});
+
+test("status page accepts the API health contract used by the Worker", async () => {
+  const worker = await read("../worker.js");
+  const page = await read("../status/index.html");
+  assert.match(worker, /status: connected \? "operational" : "degraded"/);
+  assert.match(page, /d\.status!=="operational"/);
+});
+
 test("status page is discoverable from the homepage and sitemap", async () => {
   const home = await read("../index.html");
   const sitemap = await read("../sitemap.xml");
