@@ -12,6 +12,25 @@ function uniqueTerms(value) {
   return [...new Set(tokens(value).filter(term => !STOP_WORDS.has(term)))];
 }
 
+export function evaluateOpportunityEligibility(opportunity) {
+  const reasons = [];
+  if (!opportunity || opportunity.schema !== "pinkqueenplus.opportunity/1.0") {
+    return { eligible: false, reasons: ["A valid structured opportunity record is required."] };
+  }
+  if (opportunity.status !== "approved") reasons.push("The opportunity is not moderation-approved.");
+  if (opportunity.moderation?.status !== "approved") reasons.push("A current moderation approval record is required.");
+  if (opportunity.evidence?.ownershipReview !== "approved") reasons.push("Publisher ownership or authority evidence is not approved.");
+  if (opportunity.opportunity?.availability?.status !== "confirmed") reasons.push("The publisher has not confirmed current availability.");
+  if (opportunity.controls?.advertiserContact !== "authorized") reasons.push("The publisher has not authorized advertiser contact.");
+  if (opportunity.controls?.automatedPublication !== false) reasons.push("Automated publication must remain disabled.");
+  if (opportunity.marketplacePolicy?.freeMarketplace !== true ||
+      opportunity.marketplacePolicy?.onlinePayments !== false ||
+      opportunity.marketplacePolicy?.commissions !== false) {
+    reasons.push("The opportunity does not satisfy the free-marketplace policy.");
+  }
+  return { eligible: reasons.length === 0, reasons };
+}
+
 export function previewOpportunityFit(opportunity, campaignBrief) {
   const brief = String(campaignBrief ?? "").normalize("NFKC").trim().slice(0, 320);
   if (!opportunity || opportunity.schema !== "pinkqueenplus.opportunity/1.0") {
@@ -36,6 +55,7 @@ export function previewOpportunityFit(opportunity, campaignBrief) {
   const matchedTerms = terms.filter(term => available.has(term));
   const unmatchedTerms = terms.filter(term => !available.has(term));
   const availability = item.availability?.status || "unknown";
+  const eligibility = evaluateOpportunityEligibility(opportunity);
   const reviewItems = [
     "Publisher confirmation and moderation are required before publication.",
     availability === "confirmed" ? "Availability is marked confirmed in this draft; verify it with the publisher before any agreement." : "Availability has not been confirmed by the publisher.",
