@@ -7,8 +7,8 @@ const base = {
   schema: "pinkqueenplus.opportunity/1.0",
   status: "approved",
   publisher: { displayTitle: "Cloud founders newsletter", country: "India", language: "English", category: "Technology" },
-  opportunity: { description: "Weekly newsletter for cloud founders", audienceContext: "Startup operators", formats: ["Newsletter"], availability: { status: "confirmed", expiresAt: "2027-01-19T00:00:00.000Z" } },
-  evidence: { ownershipOrAuthorityUrl: "https://publisher.example/about", ownershipReview: "approved", monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "not_verified" } },
+  opportunity: { description: "Weekly newsletter for cloud founders", audienceContext: "Startup operators", formats: ["Newsletter"], availability: { status: "confirmed", confirmedAt: "2026-12-29T12:00:00.000Z", expiresAt: "2027-01-19T00:00:00.000Z" } },
+  evidence: { ownershipOrAuthorityUrl: "https://publisher.example/about", ownershipReview: "approved", ownershipReviewedAt: "2026-12-29T12:00:00.000Z", monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "not_verified" } },
   moderation: { status: "approved", reviewedAt: "2026-12-29T12:00:00.000Z" },
   controls: { advertiserContact: "authorized", automatedPublication: false, automatedOutreach: false },
   marketplacePolicy: { freeMarketplace: true, onlinePayments: false, commissions: false }
@@ -34,7 +34,7 @@ test("only prepares a candidate after approval, ownership, consent and fresh ava
 });
 
 test("rejects expired availability and future moderation timestamps", () => {
-  const expired = { ...base, opportunity: { ...base.opportunity, availability: { status: "confirmed", expiresAt: "2026-12-29T23:59:59.000Z" } } };
+  const expired = { ...base, opportunity: { ...base.opportunity, availability: { status: "confirmed", confirmedAt: "2026-12-29T12:00:00.000Z", expiresAt: "2026-12-29T23:59:59.000Z" } } };
   assert.equal(run(expired).eligible, false);
   const futureReview = { ...base, moderation: { status: "approved", reviewedAt: "2027-01-01T00:00:00.000Z" } };
   assert.equal(run(futureReview).eligible, false);
@@ -68,7 +68,7 @@ test("blocks automated outreach even when all other approval gates pass", () => 
 });
 
 test("allows a reach floor only when the publisher metric is independently verified", () => {
-  const verified = { ...base, evidence: { ...base.evidence, monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "verified" } } };
+  const verified = { ...base, evidence: { ...base.evidence, monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "verified", verifiedAt: "2026-12-29T12:00:00.000Z", verificationUrl: "https://publisher.example/analytics-evidence" } } };
   const result = run(verified, { ...criteria, minMonthlyReach: 1000 });
   assert.equal(result.eligible, true);
   assert.equal(result.candidate.monthly_reach, 50000);
@@ -116,4 +116,22 @@ test("exposes a readable reason for a missing contextual keyword without hiding 
   assert.equal(result.eligible, true);
   assert.ok(result.explanation.unmatchedFactors.some(factor => factor.factor === "contextual_audience"));
   assert.equal(result.match.factors.find(factor => factor.factor === "contextual_audience").detail, "no_contextual_keyword_match");
+});
+
+test("requires dated availability confirmation and dated ownership review", () => {
+  const noConfirmation = { ...base, opportunity: { ...base.opportunity, availability: { status: "confirmed", expiresAt: "2027-01-19T00:00:00.000Z" } } };
+  assert.equal(run(noConfirmation).eligible, false);
+  const futureConfirmation = { ...base, opportunity: { ...base.opportunity, availability: { ...base.opportunity.availability, confirmedAt: "2027-01-01T00:00:00.000Z" } } };
+  assert.equal(run(futureConfirmation).eligible, false);
+  const noOwnershipReviewDate = { ...base, evidence: { ...base.evidence, ownershipReviewedAt: undefined } };
+  assert.equal(run(noOwnershipReviewDate).eligible, false);
+});
+
+test("does not trust a verified reach label without dated HTTPS verification evidence", () => {
+  const unsupported = { ...base, evidence: { ...base.evidence, monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "verified" } } };
+  const result = run(unsupported);
+  assert.equal(result.eligible, true);
+  assert.equal(result.candidate.monthly_reach, 0);
+  assert.equal(result.candidate.metrics_status, "publisher_reported_not_verified");
+  assert.equal(run(unsupported, { ...criteria, minMonthlyReach: 1000 }).eligible, false);
 });
