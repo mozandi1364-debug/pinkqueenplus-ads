@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { briefToKeywords } from "../matching-brief.mjs";
+
+assert.deepEqual(briefToKeywords(""), []);
+assert.deepEqual(briefToKeywords("   "), []);
+assert.deepEqual(briefToKeywords("technology newsletters in India"), ["technology newsletters in India"]);
+const long = briefToKeywords("I need technology publishers in India with English newsletters and founder audiences for a product launch campaign.");
+assert.ok(long.length > 1 && long.length <= 8);
+assert.ok(long.every(item => item.length > 0 && item.length <= 40));
+assert.equal(long.join(" "), "I need technology publishers in India with English newsletters and founder audiences for a product launch campaign.");
+assert.ok(briefToKeywords("x".repeat(500)).length <= 8);
+assert.ok(briefToKeywords("x".repeat(500)).every(item => item.length <= 40));
+assert.deepEqual(briefToKeywords("one two three"), ["one two three"]);
+console.log("AI CAMPAIGN BRIEF PHRASE BOUNDS: PASS");
