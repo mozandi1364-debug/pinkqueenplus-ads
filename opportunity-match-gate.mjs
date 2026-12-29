@@ -1,0 +1,71 @@
+import { evaluateOpportunityEligibility } from "./opportunity-fit.mjs";
+import { matchesHardConstraints, scorePublisherMatch, validateMatchCriteria } from "./matching.mjs";
+
+const validTimestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+
+export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) {
+  const now = options.now instanceof Date ? options.now.getTime() : Number(options.now ?? Date.now());
+  const candidateId = typeof options.candidateId === "string" ? options.candidateId.trim() : "";
+  if (!Number.isFinite(now) || !candidateId || candidateId.length > 100) {
+    return { status: "invalid_input", eligible: false, reasons: ["A valid review time and opaque candidate ID are required."] };
+  }
+
+  const criteriaResult = validateMatchCriteria(rawCriteria);
+  if (!criteriaResult.ok) {
+    return { status: "invalid_criteria", eligible: false, reasons: [criteriaResult.error] };
+  }
+
+  const gate = evaluateOpportunityEligibility(opportunity);
+  const availability = opportunity?.opportunity?.availability || {};
+  const moderation = opportunity?.moderation || {};
+  const reasons = [...gate.reasons];
+
+  if (!validTimestamp(availability.expiresAt) || Date.parse(availability.expiresAt) <= now) {
+    reasons.push("A current, unexpired publisher availability confirmation is required.");
+  }
+  if (!validTimestamp(moderation.reviewedAt) || Date.parse(moderation.reviewedAt) > now) {
+    reasons.push("A dated moderation review is required.");
+  }
+  if (!opportunity?.evidence?.ownershipOrAuthorityUrl) {
+    reasons.push("A publisher ownership or authority evidence URL is required.");
+  }
+  if (reasons.length) return { status: "review_required", eligible: false, reasons };
+
+  const criteria = criteriaResult.criteria;
+  const monthlyReach = opportunity.evidence?.monthlyReach || {};
+  const verifiedReach = monthlyReach.verification === "verified" &&
+    Number.isSafeInteger(monthlyReach.value) && monthlyReach.value >= 0
+    ? monthlyReach.value : 0;
+
+  const candidate = {
+    title: opportunity.publisher?.displayTitle || "",
+    category: opportunity.publisher?.category || "",
+    country: opportunity.publisher?.country || "",
+    language: opportunity.publisher?.language || "",
+    media_format: Array.isArray(opportunity.opportunity?.formats) ? opportunity.opportunity.formats[0] || "" : "",
+    description: opportunity.opportunity?.description || "",
+    audience_description: opportunity.opportunity?.audienceContext || "",
+    monthly_reach: verifiedReach,
+    metrics_status: monthlyReach.verification === "verified" ? "verified" :
+      monthlyReach.provenance === "publisher_reported" ? "publisher_reported_not_verified" : "not_declared"
+  };
+
+  if (!matchesHardConstraints(candidate, criteria)) {
+    return { status: "hard_constraint_mismatch", eligible: false, reasons: ["The approved opportunity does not satisfy every explicitly selected hard constraint."] };
+  }
+
+  return {
+    status: "ready_for_match_preview",
+    eligible: true,
+    candidate: { id: candidateId, ...candidate },
+    match: scorePublisherMatch(candidate, criteria),
+    evidence: {
+      ownership: "human_review_approved",
+      moderation: "approved",
+      availability: "publisher_confirmed_unexpired",
+      metrics: candidate.metrics_status
+    },
+    contact: "not_performed",
+    publication: "not_performed"
+  };
+}
