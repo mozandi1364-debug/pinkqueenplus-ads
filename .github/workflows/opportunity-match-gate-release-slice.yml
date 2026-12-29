@@ -25,5 +25,19 @@ jobs:
       - run: node --check named-moderator-session-auth.mjs
       - run: node --check moderator-session-d1-store.mjs
       - run: python3 scripts/test_moderator_session_migration.py
+      - run: node --check tests/d1-local/worker.mjs
+      - run: node --check scripts/test-moderator-d1-local.mjs
+      - name: Install Wrangler for isolated local D1
+        run: npm install --no-save --no-package-lock wrangler@4
+      - name: Create local-only D1 schema
+        run: |
+          npx wrangler d1 execute pinkqueenplus-moderator-auth-local-test --local --config tests/d1-local/wrangler.jsonc --file tests/d1-local/prerequisites.sql
+          npx wrangler d1 execute pinkqueenplus-moderator-auth-local-test --local --config tests/d1-local/wrangler.jsonc --file migrations/20261230_moderator_sessions.sql
+      - name: Exercise moderator session lifecycle through local D1 binding
+        run: |
+          npx wrangler dev --local --config tests/d1-local/wrangler.jsonc --ip 127.0.0.1 --port 8787 >/tmp/moderator-d1-wrangler.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          node scripts/test-moderator-d1-local.mjs
       - run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/publisher-human-review.schema.json', 'utf8')); JSON.parse(require('node:fs').readFileSync('schemas/publisher-review-audit-event.schema.json', 'utf8'))"
       - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs tests/named-moderator-session-auth.test.mjs tests/moderator-session-d1-store.test.mjs
