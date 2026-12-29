@@ -31,10 +31,12 @@ const input = {
 
 test("creates session with hashed token only and requires moderator grant, active user and enrolled MFA", async () => {
   const db = mockDb();
-  const store = createD1ModeratorSessionStore(db);
+  const store = createD1ModeratorSessionStore(db, { clock: () => new Date(input.createdAt) });
   const created = await store.create(input);
   assert.match(created.cookieToken, /^[A-Za-z0-9_-]{43}$/);
   assert.equal(created.sessionRecord.tokenHash.length, 64);
+  assert.equal(created.sessionRecord.createdAt, input.createdAt);
+  assert.equal(created.sessionRecord.expiresAt, "2026-12-30T20:00:00.000Z");
   const call = db.calls[0];
   assert.equal(call.sql.startsWith("INSERT INTO pp_moderator_sessions"), true);
   assert.equal(call.args.length, 7);
@@ -46,8 +48,16 @@ test("creates session with hashed token only and requires moderator grant, activ
 
 test("rejects session creation when explicit grant insert affects no row", async () => {
   const db = mockDb({ insertChanges: 0 });
-  const store = createD1ModeratorSessionStore(db);
+  const store = createD1ModeratorSessionStore(db, { clock: () => new Date(input.createdAt) });
   await assert.rejects(() => store.create(input));
+});
+
+test("rejects stale and future MFA timestamps before touching D1", async () => {
+  const db = mockDb();
+  const store = createD1ModeratorSessionStore(db, { clock: () => new Date(input.createdAt) });
+  await assert.rejects(() => store.create({ userId: input.userId, mfaVerifiedAt: "2026-12-29T23:59:59.000Z" }));
+  await assert.rejects(() => store.create({ userId: input.userId, mfaVerifiedAt: "2026-12-30T12:00:01.000Z" }));
+  assert.equal(db.calls.length, 0);
 });
 
 test("resolves only active, verified moderator access from the hashed token", async () => {
