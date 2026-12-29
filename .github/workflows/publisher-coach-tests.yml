@@ -1,0 +1,27 @@
+name: Publisher Coach Feature Tests
+on:
+  push:
+    branches:
+      - feature/ai-campaign-brief-matching-20261229
+permissions:
+  contents: read
+jobs:
+  publisher-coach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate module syntax
+        run: node --check publisher-coach.mjs && node --check matching-brief.mjs
+      - name: Run publisher coach and related regression tests
+        run: node --test tests/publisher-coach.test.mjs tests/matching-brief.test.mjs tests/pages-build-seo.test.mjs
+      - name: Build static Pages output
+        run: node scripts/build-pages.mjs
+      - name: Verify coach assets are included and research artifacts excluded
+        run: |
+          test -f dist/publisher-coach/index.html
+          test -f dist/publisher-coach.mjs
+          test ! -d dist/artifacts
