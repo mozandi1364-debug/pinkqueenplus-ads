@@ -56,3 +56,8 @@ test("rejects unapproved contact permission and unexpected private fields", () =
   assert.equal(validatePublisherHumanReview({ ...envelope, advertiser_contact: "not_authorized" }, expected, context, now).valid, false);
   assert.equal(validatePublisherHumanReview({ ...envelope, email: "private@example.test" }, expected, context, now).valid, false);
 });
+
+test("accepts valid ISO timezone offsets and rejects malformed offsets", () => {
+  assert.equal(validatePublisherHumanReview({ ...envelope, reviewed_at: "2026-12-29T12:00:00+03:30" }, expected, context, now).valid, true);
+  assert.equal(validatePublisherHumanReview({ ...envelope, reviewed_at: "2026-12-29T12:00:00+99:99" }, expected, context, now).valid, false);
+});
