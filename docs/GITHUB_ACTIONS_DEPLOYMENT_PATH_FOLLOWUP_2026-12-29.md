@@ -62,3 +62,19 @@ Repository code search for `cloudflare/pages-action`, `wrangler pages deploy`, a
 - Production changes or deployment: none.
 - Workflow execution from this branch: not performed.
 - Canonical homepage access: still blocked by the previously confirmed Cloudflare phishing interstitial.
+
+
+## Cloudflare Pages source-of-truth confirmation
+
+A direct read-only GET of the Cloudflare Pages project configuration confirmed:
+
+- Pages project: `pinkqueenplus-ads-preview` (project ID `87979bc4-a548-40a6-b10b-894deb60665c`).
+- Git source: `mozandi1364-debug/pinkqueenplus-ads`.
+- Production branch: `main`.
+- Git deployments and production deployments are enabled.
+- Preview deployments are enabled for all branches (`preview_deployment_setting: all`, include pattern `*`).
+- Build command: `node scripts/build-pages.mjs`; output directory: `dist`.
+
+The API also showed a preview deployment automatically queued by the push of this documentation-only audit branch (commit `a275a9f9aed145cefd7d439b39cf79fbec516905`); at the time of inspection its build stage was active and deploy stage idle. This is a branch preview, not production. The latest canonical production deployment remained associated with `main` commit `79343f3d000572b856b2e36ceaa487cee5f4dd04`, with build and deploy stages successful.
+
+**Conclusion:** Cloudflare's native Git integration is the confirmed Pages deployment path. No separate GitHub Actions Pages deploy workflow is required based on current evidence. Keep production deployment tied to `main`; treat all branch previews as non-production. Because the project allows previews from every branch and its preview configuration may share application bindings unless isolated, do not use preview environments for real user data or authenticated production operations.
