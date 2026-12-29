@@ -1,7 +1,7 @@
 import { namedModeratorSessionCookiePolicy } from "./named-moderator-session-auth.mjs";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
-const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const CHALLENGE_PATTERN = /^[a-f0-9]{64}$/i;
 const MFA_CODE_PATTERN = /^(?:\d{6}|[A-F0-9]{16})$/i;
 
 function json(body, status, headers = {}) {
@@ -41,11 +41,12 @@ export function createModeratorLoginService({
   createMfaChallenge,
   verifyMfaChallenge,
   createSession,
+  allowAttempt,
   allowedOrigin,
   clock = () => Date.now()
 }) {
   for (const [name, callback] of Object.entries({
-    authenticatePassword, createMfaChallenge, verifyMfaChallenge, createSession
+    authenticatePassword, createMfaChallenge, verifyMfaChallenge, createSession, allowAttempt
   })) {
     if (typeof callback !== "function") throw new TypeError(`${name} must be a server-side callback.`);
   }
@@ -60,6 +61,9 @@ export function createModeratorLoginService({
   return async function handleModeratorLogin(request) {
     if (!request || request.method !== "POST") return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
     if (request.headers.get("Origin") !== trustedOrigin.origin) return json({ error: "Forbidden." }, 403);
+    let permitted = false;
+    try { permitted = await allowAttempt(request); } catch { return json({ error: "Sign-in is temporarily unavailable." }, 503); }
+    if (permitted !== true) return json({ error: "Too many sign-in attempts. Try again later." }, 429);
     const contentType = request.headers.get("Content-Type") || "";
     if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return json({ error: "JSON request required." }, 415);
 
