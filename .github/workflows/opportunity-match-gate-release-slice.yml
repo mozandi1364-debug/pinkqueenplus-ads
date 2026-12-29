@@ -38,6 +38,6 @@ jobs:
           npx wrangler dev --local --config tests/d1-local/wrangler.jsonc --ip 127.0.0.1 --port 8787 >/tmp/moderator-d1-wrangler.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          node scripts/test-moderator-d1-local.mjs
+          node scripts/test-moderator-d1-local.mjs || { cat /tmp/moderator-d1-wrangler.log; exit 1; }
       - run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/publisher-human-review.schema.json', 'utf8')); JSON.parse(require('node:fs').readFileSync('schemas/publisher-review-audit-event.schema.json', 'utf8'))"
       - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs tests/named-moderator-session-auth.test.mjs tests/moderator-session-d1-store.test.mjs
