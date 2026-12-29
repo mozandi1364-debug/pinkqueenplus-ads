@@ -1,8 +1,8 @@
 import { namedModeratorSessionCookiePolicy } from "./named-moderator-session-auth.mjs";
 
-const EMAIL_PATTERN = /^\\S+@\\S+\\.\\S+$/;
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-const MFA_CODE_PATTERN = /^(?:\\d{6}|[A-F0-9]{16})$/i;
+const MFA_CODE_PATTERN = /^(?:\d{6}|[A-F0-9]{16})$/i;
 
 function json(body, status, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -61,7 +61,7 @@ export function createModeratorLoginService({
     if (!request || request.method !== "POST") return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
     if (request.headers.get("Origin") !== trustedOrigin.origin) return json({ error: "Forbidden." }, 403);
     const contentType = request.headers.get("Content-Type") || "";
-    if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) return json({ error: "JSON request required." }, 415);
+    if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return json({ error: "JSON request required." }, 415);
 
     let body;
     try {
