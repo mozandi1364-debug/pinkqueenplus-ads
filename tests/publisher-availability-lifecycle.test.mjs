@@ -81,7 +81,7 @@ test("publisher can confirm availability for 20 days and the action is audited",
   assert.equal(body.availability_status, "confirmed");
   const update = calls.find(call => call.kind === "run" && call.sql.startsWith("UPDATE pp_listings"));
   assert.match(update.sql, /availability_expires_at=datetime\('now','\+20 days'\)/);
-  assert.ok(calls.some(call => call.kind === "run" && call.sql.includes("listing.availability_confirmed")));
+  assert.ok(calls.some(call => call.kind === "run" && call.values.includes("listing.availability_confirmed")));
 });
 
 test("publisher can withdraw availability and the listing is marked unavailable", async () => {
@@ -92,7 +92,7 @@ test("publisher can withdraw availability and the listing is marked unavailable"
   assert.equal(body.availability_status, "unavailable");
   const update = calls.find(call => call.kind === "run" && call.sql.startsWith("UPDATE pp_listings"));
   assert.match(update.sql, /availability_expires_at=NULL/);
-  assert.ok(calls.some(call => call.kind === "run" && call.sql.includes("listing.availability_withdrawn")));
+  assert.ok(calls.some(call => call.kind === "run" && call.values.includes("listing.availability_withdrawn")));
 });
 
 test("advertisers cannot alter publisher availability", async () => {
