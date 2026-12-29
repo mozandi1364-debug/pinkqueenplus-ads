@@ -18,4 +18,5 @@ jobs:
       - run: node --check publisher-opportunity.mjs
       - run: node --check opportunity-fit.mjs
       - run: node --check opportunity-match-gate.mjs
-      - run: node --test tests/opportunity-match-gate.test.mjs
+      - run: node --check publisher-human-review.mjs
+      - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs
