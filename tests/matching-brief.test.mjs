@@ -11,4 +11,5 @@ assert.equal(long.join(" "), "I need technology publishers in India with English
 assert.ok(briefToKeywords("x".repeat(500)).length <= 8);
 assert.ok(briefToKeywords("x".repeat(500)).every(item => item.length <= 40));
 assert.deepEqual(briefToKeywords("one two three"), ["one two three"]);
+assert.deepEqual(briefToKeywords("technology\n\tnewsletters   in India"), ["technology newsletters in India"]);
 console.log("AI CAMPAIGN BRIEF PHRASE BOUNDS: PASS");
