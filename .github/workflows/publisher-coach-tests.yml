@@ -25,4 +25,5 @@ jobs:
           test -f dist/publisher-coach/index.html
           test -f dist/publisher-coach.mjs
           test -f dist/publisher-opportunity.mjs
+          test -f dist/opportunity-fit.mjs
           test ! -d dist/artifacts
