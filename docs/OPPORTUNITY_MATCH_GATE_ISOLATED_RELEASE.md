@@ -48,7 +48,7 @@ The cookie parser also rejects duplicate occurrences of the moderator session-co
 ## Isolated D1 session-store contract
 
 The migration draft `migrations/20261230_moderator_sessions.sql` creates two additive tables: `pp_moderator_access` for explicit, revocable moderator grants and `pp_moderator_sessions` for hashed session verifiers and server timestamps. The D1 adapter in `moderator-session-d1-store.mjs`:
-- creates a session only when the moderator grant is active, the user account is active and email-verified, and TOTP MFA is enrolled;
+- creates a session only when the moderator grant is active, the user account is active and email-verified, TOTP MFA is enrolled, and the server-verified MFA timestamp is no more than 12 hours old; it derives creation and expiry timestamps from the server clock and caps the session at eight hours;
 - stores only the SHA-256 token hash, never the raw browser token;
 - resolves the hash through the session, user, moderator-grant and currently enrolled MFA tables, failing closed if any access or MFA enrollment is inactive or revoked;
 - revokes an individual session using a server timestamp and idempotent update.
