@@ -50,7 +50,7 @@ test("rejects duplicate IDs, invalid evidence status, and malformed timestamp",(
  assert.ok(errors.some(error=>error.includes("ISO date-time")));
 });
 
-test("rejects oversized briefs and unsafe numeric reach values",()=>{
+test("rejects oversized briefs and unsafe numeric reach values without attempting to hash invalid JSON numbers",()=>{
  const value=packet(); value.brief.text="x".repeat(321);
  value.brief.hard_constraints.minimum_declared_reach=Number.MAX_SAFE_INTEGER+1;
  const errors=validateReviewPacket(value).errors;
