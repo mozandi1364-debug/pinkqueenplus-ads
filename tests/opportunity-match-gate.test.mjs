@@ -99,3 +99,21 @@ test("does not accept missing moderation or ownership evidence even if status fi
   const noReviewDate = { ...base, moderation: { status: "approved" } };
   assert.equal(run(noReviewDate).eligible, false);
 });
+
+test("explains matched and unmatched factors without presenting the score as a probability", () => {
+  const result = run();
+  assert.equal(result.eligible, true);
+  assert.equal(result.explanation.scoreType, "rule_based_fit_score_not_probability");
+  assert.match(result.explanation.scoreMeaning, /not a prediction or guarantee/i);
+  assert.ok(result.explanation.matchedFactors.some(factor => factor.factor === "country"));
+  assert.ok(result.explanation.matchedFactors.some(factor => factor.factor === "media_format"));
+  assert.equal(result.explanation.metricsCaveat.includes("unverified"), true);
+  assert.equal(JSON.stringify(result.explanation).toLowerCase().includes("probability"), false);
+});
+
+test("exposes a readable reason for a missing contextual keyword without hiding hard constraints", () => {
+  const result = run(base, { ...criteria, audienceKeywords: ["blockchain"] });
+  assert.equal(result.eligible, true);
+  assert.ok(result.explanation.unmatchedFactors.some(factor => factor.factor === "contextual_audience"));
+  assert.equal(result.match.factors.find(factor => factor.factor === "contextual_audience").detail, "no_contextual_keyword_match");
+});
