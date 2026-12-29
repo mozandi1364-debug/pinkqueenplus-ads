@@ -26,7 +26,7 @@ export function createD1ModeratorSessionStore(db, { clock = () => new Date() } =
     async resolve(tokenHash) {
       if (!HASH_PATTERN.test(tokenHash || "")) return null;
       const row = await database.prepare(
-        "SELECT s.token_hash,s.user_id,s.created_at,s.expires_at,s.mfa_verified_at,s.revoked_at,u.status AS user_status,u.email_verified_at,ma.revoked_at AS access_revoked_at FROM pp_moderator_sessions s JOIN pp_users u ON u.id=s.user_id JOIN pp_moderator_access ma ON ma.user_id=u.id WHERE s.token_hash=? LIMIT 1"
+        "SELECT s.token_hash,s.user_id,s.created_at,s.expires_at,s.mfa_verified_at,s.revoked_at,u.status AS user_status,u.email_verified_at,ma.revoked_at AS access_revoked_at FROM pp_moderator_sessions s JOIN pp_users u ON u.id=s.user_id JOIN pp_moderator_access ma ON ma.user_id=u.id JOIN pp_user_mfa m ON m.user_id=u.id AND m.enabled_at IS NOT NULL WHERE s.token_hash=? LIMIT 1"
       ).bind(tokenHash).first();
       if (!row || row.user_status !== "active" || !row.email_verified_at || row.access_revoked_at != null) return null;
       return {
