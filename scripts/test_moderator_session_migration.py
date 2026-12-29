@@ -49,6 +49,10 @@ assert db.execute("SELECT count(*) FROM pp_moderator_sessions").fetchone()[0] ==
 
 expect_integrity_error(db, """INSERT INTO pp_moderator_sessions
 (token_hash,user_id,created_at,expires_at,mfa_verified_at)
+VALUES(?,?,?,?,?)""", ("a" * 64, "moderator_123456", valid[2], valid[3], valid[4]))
+
+expect_integrity_error(db, """INSERT INTO pp_moderator_sessions
+(token_hash,user_id,created_at,expires_at,mfa_verified_at)
 VALUES(?,?,?,?,?)""", ("z" * 64, "moderator_123456", valid[2], valid[3], valid[4]))
 expect_integrity_error(db, """INSERT INTO pp_moderator_sessions
 (token_hash,user_id,created_at,expires_at,mfa_verified_at)
