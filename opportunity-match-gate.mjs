@@ -52,7 +52,8 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
   }
   const ownershipUrl = opportunity?.evidence?.ownershipOrAuthorityUrl;
   try {
-    if (!ownershipUrl || new URL(ownershipUrl).protocol !== "https:") throw new Error("invalid");
+    const url = new URL(ownershipUrl);
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) throw new Error("invalid");
   } catch {
     reasons.push("A valid HTTPS publisher ownership or authority evidence URL is required.");
   }
