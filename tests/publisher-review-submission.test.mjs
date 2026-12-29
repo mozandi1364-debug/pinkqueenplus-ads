@@ -21,7 +21,7 @@ const envelope = {
 const setup = (overrides = {}) => {
   const calls = { persisted: [], moderator: 0, owner: 0 };
   const service = createPublisherReviewSubmissionService({
-    authenticateModerator: async () => { calls.moderator++; return { authenticated: true, role: "moderator", ref: "trusted_mod_123" }; },
+    authenticateModerator: async () => { calls.moderator++; return { authenticated: true, role: "moderator", identityType: "shared_admin_key", ref: "shared_admin_key" }; },
     loadCurrentOpportunity: async id => id === "opp_12345678" ? { opportunityId: id, sourceVersion: 4 } : null,
     verifyPublisherAvailability: async () => { calls.owner++; return { authenticated: true, ownerMatches: true, confirmed: true, confirmedAt: "2026-12-29T12:00:00.000Z", expiresAt: "2027-01-18T12:00:00.000Z" }; },
     persistReview: async record => { calls.persisted.push(record); return { reviewId: "review_12345678" }; },
@@ -36,7 +36,11 @@ test("uses moderator identity and publisher availability from trusted server cal
   const result = await service({ request, envelope });
   assert.equal(result.accepted, true);
   assert.equal(calls.persisted.length, 1);
-  assert.equal(calls.persisted[0].reviewerRef, "trusted_mod_123");
+  assert.equal(calls.persisted[0].reviewerRef, "shared_admin_key");
+  assert.equal(calls.persisted[0].actorType, "shared_admin_key");
+  assert.equal(calls.persisted[0].reviewedAt, "2026-12-30T00:00:00.000Z");
+  assert.equal(calls.persisted[0].auditEvent.actor.type, "shared_admin_key");
+  assert.equal(calls.persisted[0].auditEvent.occurred_at, "2026-12-30T00:00:00.000Z");
   assert.equal(calls.persisted[0].availabilityConfirmedAt, "2026-12-29T12:00:00.000Z");
   assert.equal(calls.persisted[0].availabilityExpiresAt, "2027-01-18T12:00:00.000Z");
 });
@@ -65,7 +69,7 @@ test("rejects stale opportunity versions and never persists", async () => {
 });
 
 test("rejects a non-moderator role even when the session is authenticated", async () => {
-  const { service, calls } = setup({ authenticateModerator: async () => ({ authenticated: true, role: "moderator", ref: "short" }) });
+  const { service, calls } = setup({ authenticateModerator: async () => ({ authenticated: true, role: "publisher", identityType: "individual_moderator", ref: "reviewer_123456" }) });
   const result = await service({ request, envelope });
   assert.equal(result.status, 403);
   assert.equal(calls.persisted.length, 0);
