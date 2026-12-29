@@ -37,6 +37,16 @@ Important integration finding: the current main-branch `hiveAdminAuthorized()` h
 
 The service overwrites browser-supplied reviewer identity and availability timestamps with values returned by trusted callbacks. It rejects missing moderator authorization, missing owner confirmation, stale source versions, or failed review decisions before invoking persistence. Tests use mock callbacks and in-memory captures only. No Worker route, D1 table, production write, or deployed moderator workflow has been added. Integration must not use the ordinary publisher/advertiser role as a moderator role; it must use the existing server-side admin authorization mechanism.
 
+## Audit attribution and event contract
+
+The review service now builds an allow-listed `pinkqueenplus.audit-event/1.0` event using one server timestamp for both the review record and audit event. It records actor type/reference, opportunity reference/version, moderation and ownership decisions, publisher availability window, contact permission and a bounded sanitized note. It intentionally excludes credentials, tokens, email addresses, request bodies and arbitrary client fields. A strict JSON Schema is provided at `schemas/publisher-review-audit-event.schema.json`.
+
+The current `X-Admin-Key` mechanism can only be represented honestly as actor type `shared_admin_key` with the stable reference `shared_admin_key`; this identifies use of the shared credential, not the human operator. The adapter does not pretend otherwise. Individual attribution requires a future named moderator account/session. The event builder is not a tamper-proof or cryptographically signed log; persistence must store the review and audit event atomically, restrict read/write access, and protect records from modification/deletion.
+
+The submission service expects the persistence callback to commit the review and audit event together. The current isolated tests use in-memory mock persistence only. There is still no production endpoint, D1 migration, live persistence or deployment.
+
+OWASP recommends recording when, who, what and outcome for audit events, while excluding secrets and protecting log integrity. Reference: [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+
 ## Data minimization
 
 The output contains an opaque candidate ID and fields required by the existing matching engine only. It does not include publisher contact routes, owner IDs, email addresses, private evidence contents, or credentials. The function only prepares a local match-preview object; it does not persist, publish, reserve, send, or contact.
