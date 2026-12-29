@@ -65,7 +65,13 @@ footer{padding:22px 0;color:var(--muted);border-top:1px solid var(--line);font-s
 <h3>Structured opportunity record (JSON)</h3>
 <p class="muted">A machine-readable draft for future matching agents. It records declared facts and review controls, not confirmed inventory or permission to contact.</p>
 <textarea id="opportunity-json" rows="16" readonly spellcheck="false" aria-label="Structured opportunity JSON"></textarea>
-<div class="actions"><button type="button" class="secondary" id="copy-opportunity">Copy structured record</button></div></div>
+<div class="actions"><button type="button" class="secondary" id="copy-opportunity">Copy structured record</button></div>
+<h3>Private campaign-fit preview</h3>
+<p class="muted">Compare this draft with an advertiser brief using exact term overlap only. This is not semantic AI, an approval, a ranking or permission to contact the publisher.</p>
+<label for="campaign-brief">Advertiser campaign brief</label>
+<textarea id="campaign-brief" rows="3" maxlength="320" placeholder="Describe the business context and media opportunity you are looking for."></textarea>
+<div class="actions"><button type="button" class="secondary" id="preview-fit">Preview term overlap</button></div>
+<div id="fit-result" class="notice" role="status" aria-live="polite">No fit preview has been run.</div></div>
 <p id="copy-status" class="muted" role="status"></p>
 </section>
 </main>
@@ -74,6 +80,7 @@ footer{padding:22px 0;color:var(--muted);border-top:1px solid var(--line);font-s
 <script type="module">
 import { analyzePublisherProfile, buildPublisherDraft, publisherCoachSuggestions } from "../publisher-coach.mjs";
 import { serializeStructuredOpportunity } from "../publisher-opportunity.mjs";
+import { previewOpportunityFit } from "../opportunity-fit.mjs";
 const form=document.getElementById("coach-form"),results=document.getElementById("results"),$=id=>document.getElementById(id);
 const labels={complete:"Provided",missing:"Missing",invalid:"Needs correction",needs_detail:"Needs more detail",provided:"Provided",optional:"Optional"};
 function addItems(root,items){root.replaceChildren();for(const item of items){const li=document.createElement("li"),strong=document.createElement("strong");strong.textContent=item.label+": "+(labels[item.status]||item.status);li.append(strong,document.createTextNode(" — "+item.message));li.className=item.status;root.append(li)}}
@@ -91,6 +98,13 @@ form.addEventListener("reset",()=>{results.hidden=true;$("copy-status").textCont
 $("copy-draft").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("draft").value);$("copy-status").textContent="Draft copied. It has not been submitted or published."}
  catch{$("draft").focus();$("draft").select();$("copy-status").textContent="Select and copy the draft manually. Nothing has been submitted."}
+});
+$("preview-fit").addEventListener("click",()=>{
+ try{
+  const opportunity=JSON.parse($("opportunity-json").value),result=previewOpportunityFit(opportunity,$("campaign-brief").value);
+  const lines=["Status: "+result.status,"Eligible for advertiser matching: "+(result.eligibleForAdvertiserMatching?"yes":"no"),...(result.termCoverage?["Exact term overlap: "+result.termCoverage.matched+" / "+result.termCoverage.total,"Matched terms: "+(result.matchedTerms.join(", ")||"none"),"Unmatched terms: "+(result.unmatchedTerms.join(", ")||"none")]:[]),...(result.rejectedTerms?["Unsupported targeting terms: "+result.rejectedTerms.join(", ")]:[]),...(result.reviewItems||[])];
+  $("fit-result").textContent=lines.join("\\n");
+ }catch{$("fit-result").textContent="Create a complete structured draft before running the fit preview."}
 });
 $("copy-opportunity").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("opportunity-json").value);$("copy-status").textContent="Structured record copied. It remains a draft and has not been submitted or published."}
