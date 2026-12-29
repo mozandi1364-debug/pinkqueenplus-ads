@@ -1,7 +1,7 @@
 // Convert a short natural-language campaign brief into bounded contextual phrases.
 // The existing multilingual embedding endpoint compares meaning; this helper does not invent criteria.
 export function briefToKeywords(value) {
-  const text = String(value ?? "").normalize("NFKC").replace(/\\s+/g, " ").trim().slice(0, 320);
+  const text = String(value ?? "").normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 320);
   if (!text) return [];
   const words = text.split(" ");
   const chunks = [];
