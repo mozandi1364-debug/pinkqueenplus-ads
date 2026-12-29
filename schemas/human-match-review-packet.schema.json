@@ -23,7 +23,7 @@
             "language": { "type": "string", "maxLength": 35 },
             "category": { "type": "string", "maxLength": 80 },
             "media_format": { "type": "string", "maxLength": 80 },
-            "minimum_declared_reach": { "type": "integer", "minimum": 0 }
+            "minimum_declared_reach": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
           }
         }
       }
