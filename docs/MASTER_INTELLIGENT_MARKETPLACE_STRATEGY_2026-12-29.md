@@ -95,6 +95,8 @@ Next actions:
 ### B. AI Publisher Coach
 **Purpose:** guide a publisher through a complete, credible profile without inventing claims.
 
+**First milestone:** the private, local-only Publisher Profile Coach is implemented at /publisher-coach/. It checks required fields, flags vague/invalid inputs, and prepares a draft from publisher-supplied facts only. It is deliberately deterministic rather than generative: it does not call a model, upload input, persist data, submit listings, or contact anyone. See docs/PUBLISHER_PROFILE_COACH.md. A separately budgeted, privacy-reviewed model-assisted stage remains planned.
+
 Workflow:
 - Check profile completeness: organization/property identity, URL ownership evidence, geography, language, channel, formats, audience description, content categories, contact/consent preference, and evidence dates.
 - Identify missing or contradictory fields.
