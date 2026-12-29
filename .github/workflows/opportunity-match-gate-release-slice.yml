@@ -2,7 +2,7 @@ name: Opportunity Match Gate (isolated)
 on:
   push:
     branches:
-      - release/opportunity-match-gate-20261230
+      - work/publisher-review-audit-20261230
 permissions:
   contents: read
 jobs:
@@ -20,4 +20,6 @@ jobs:
       - run: node --check opportunity-match-gate.mjs
       - run: node --check publisher-human-review.mjs
       - run: node --check publisher-review-submission.mjs
-      - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs
+      - run: node --check publisher-review-audit.mjs
+      - run: node --check shared-admin-key-review-auth.mjs
+      - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs
