@@ -24,7 +24,7 @@ jobs:
       - run: node --check shared-admin-key-review-auth.mjs
       - run: node --check named-moderator-session-auth.mjs
       - run: node --check moderator-session-d1-store.mjs
-          node --check moderator-login-service.mjs
+      - run: node --check moderator-login-service.mjs
       - run: python3 scripts/test_moderator_session_migration.py
       - run: node --check tests/d1-local/worker.mjs
       - run: node --check scripts/test-moderator-d1-local.mjs
