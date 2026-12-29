@@ -39,3 +39,12 @@ Let an advertiser describe a campaign in ordinary language instead of having to 
 - Cloudflare Pages Preview deployment for branch `feature/ai-campaign-brief-matching-20261229`: build/deploy stages must be checked before declaring Preview complete.
 - Not merged to `main`; no production deployment or real-user matching test is claimed.
 - No production data was changed and no outbound communication was sent.
+
+## Follow-up hardening — 2026-12-29
+
+A source review found two input-normalization issues in the first implementation: whitespace escapes were not being collapsed as intended, and optional comma-separated keywords could consume the eight-term limit before the main natural-language brief was included. Both are corrected on the feature branch.
+
+- Campaign briefs now normalize all whitespace runs before phrase splitting.
+- Natural-language brief phrases are prioritized; optional manual keywords are appended, deduplicated, and bounded to eight total terms.
+- Regression tests cover newline/tab normalization, phrase bounds, deduplication, and brief-first ordering.
+- Local Node syntax and unit tests passed for the exact updated helper/test logic. GitHub Actions CI has not yet been run for this branch; no PR was opened, no merge or production deployment occurred.
