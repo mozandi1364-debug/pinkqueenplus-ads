@@ -90,11 +90,33 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
     return { status: "hard_constraint_mismatch", eligible: false, reasons: ["The approved opportunity does not satisfy every explicitly selected hard constraint."] };
   }
 
+  const match = scorePublisherMatch(candidate, criteria);
+  const explanation = {
+    scoreType: "rule_based_fit_score_not_probability",
+    scoreMeaning: "A weighted summary of the selected criteria only; it is not a prediction or guarantee of campaign results.",
+    matchedFactors: match.factors.filter(factor => factor.matched === true || (typeof factor.matched === "number" && factor.matched > 0)).map(factor => ({
+      factor: factor.factor,
+      detail: factor.detail,
+      matched: factor.matched
+    })),
+    unmatchedFactors: match.factors.filter(factor => factor.matched === false || factor.matched === 0).map(factor => ({
+      factor: factor.factor,
+      detail: factor.detail,
+      matched: factor.matched
+    })),
+    metricsCaveat: candidate.metrics_status === "verified"
+      ? "Reach is marked verified in the supplied evidence record; its scope and date still require human review."
+      : candidate.metrics_status === "publisher_reported_not_verified"
+        ? "Audience reach is publisher-reported and unverified; it was not used to satisfy a minimum-reach requirement."
+        : "No verified audience-reach value was supplied."
+  };
+
   return {
     status: "ready_for_match_preview",
     eligible: true,
     candidate: { id: candidateId, ...candidate },
-    match: scorePublisherMatch(candidate, criteria),
+    match,
+    explanation,
     evidence: {
       ownership: "human_review_approved",
       moderation: "approved",
