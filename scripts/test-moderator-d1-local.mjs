@@ -27,8 +27,14 @@ async function post(path, body = {}) {
 
 try {
   const db = await mf.getD1Database("DB");
-  await db.exec(prerequisites);
-  await db.exec(migration);
+  for (const sql of [prerequisites, migration]) {
+    const statements = sql
+      .replace(/^\\s*--.*$/gm, "")
+      .split(";")
+      .map(statement => statement.trim())
+      .filter(Boolean);
+    for (const statement of statements) await db.prepare(statement).run();
+  }
 
   assert.deepEqual(await post("/_test/seed"), { seeded: true });
   const created = await post("/_test/session");
