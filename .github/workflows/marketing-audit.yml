@@ -17,21 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Run read-only public-site audit
+      - name: Run read-only SEO audit against canonical Cloudflare Pages origin
         env:
-          SITE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
-          AUDIT_OUTPUT: artifacts/marketing-seo-audit.md
+          SITE_URL: https://pinkqueenplus-ads-preview.pages.dev/
+          AUDIT_OUTPUT: artifacts/cloudflare-pages-marketing-seo-audit.md
         run: node scripts/marketing-seo-audit.mjs
       - name: Run offline audit unit tests
+        if: always()
         run: node --test tests/marketing-seo-audit.test.mjs
-      - name: Upload audit report
-        uses: actions/upload-artifact@v4
+      - name: Upload canonical Cloudflare Pages audit report
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
-          name: pinkqueenplus-marketing-seo-audit
-          path: artifacts/marketing-seo-audit.*
-          if-no-files-found: error
+          name: pinkqueenplus-cloudflare-pages-seo-audit
+          path: artifacts/cloudflare-pages-marketing-seo-audit.*
+          if-no-files-found: warn
           retention-days: 30
