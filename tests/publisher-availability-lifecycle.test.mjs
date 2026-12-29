@@ -115,3 +115,8 @@ test("availability action is validated", async () => {
   assert.equal(response.status, 400);
   assert.equal(calls.some(call => call.sql?.startsWith("UPDATE pp_listings")), false);
 });
+
+
+test("private publisher listing response includes ownership state for safe renewal controls", () => {
+  assert.match(source, /SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,owner_verification_status,availability_status,availability_confirmed_at,availability_expires_at,rejection_reason,created_at FROM pp_listings WHERE owner_id=\?/);
+});
