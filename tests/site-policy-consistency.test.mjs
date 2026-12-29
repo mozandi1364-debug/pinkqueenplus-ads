@@ -14,7 +14,7 @@ test("public security statements agree with the capability registry", async () =
   const mfa = registry.capabilities.find(item => item.name === "Multi-factor authentication (MFA)");
   assert.ok(mfa, "MFA capability must exist in the public registry");
   assert.match(mfa.state, /Available/i, "registry must describe the implemented optional MFA capability");
-  assert.match(about, /Optional multi-factor authentication using a time-based one-time password/i);
+  assert.match(about, /Optional multi-factor authentication \(TOTP\) is available/i);
   assert.match(privacy, /Optional multi-factor authentication using a time-based one-time password/i);
   assert.doesNotMatch(about, /Multi-factor authentication is not currently available/i);
   assert.doesNotMatch(privacy, /Multi-factor authentication is not currently available/i);
