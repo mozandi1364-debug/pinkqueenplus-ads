@@ -88,3 +88,4 @@ New tests cover draft rejection, explicit approval/consent requirements, and a p
 - Expired/unavailable listing vectors are eligible for stale-vector cleanup.
 - No scheduled reminder job is introduced in this milestone; reminder delivery requires a separately reviewed, consent-safe workflow.
 - Migration and Worker changes remain on this feature branch and are not applied to production D1 or deployed.
+- Migration file: `migrations/20261229_publisher_availability_lifecycle.sql`; apply only after the release gate and production D1 compatibility review.
