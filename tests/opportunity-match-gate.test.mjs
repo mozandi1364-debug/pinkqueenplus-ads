@@ -10,7 +10,7 @@ const base = {
   opportunity: { description: "Weekly newsletter for cloud founders", audienceContext: "Startup operators", formats: ["Newsletter"], availability: { status: "confirmed", expiresAt: "2027-01-19T00:00:00.000Z" } },
   evidence: { ownershipOrAuthorityUrl: "https://publisher.example/about", ownershipReview: "approved", monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "not_verified" } },
   moderation: { status: "approved", reviewedAt: "2026-12-29T12:00:00.000Z" },
-  controls: { advertiserContact: "authorized", automatedPublication: false },
+  controls: { advertiserContact: "authorized", automatedPublication: false, automatedOutreach: false },
   marketplacePolicy: { freeMarketplace: true, onlinePayments: false, commissions: false }
 };
 const criteria = { category: "Technology", country: "India", language: "English", mediaFormat: "Newsletter" };
