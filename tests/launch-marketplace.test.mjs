@@ -46,12 +46,17 @@ test("owner-confirmed directory stays empty until the human evidence workflow is
   assert.match(page, /AI-generated prospects/);
 });
 
-test("homepage and sitemap link to all new marketplace launch pages", async () => {
+test("homepage links to launch pages while the noindex demo showcase stays out of the sitemap", async () => {
   const home = await read("../index.html");
   const sitemap = await read("../sitemap.xml");
-  for (const route of ["showcase","advertise","promote","verified-publishers"]) {
+  const showcase = await read("../showcase/index.html");
+  for (const route of ["showcase","advertise","promote","verified-publishers","beta"]) {
     assert.match(home, new RegExp(route + "/"));
+  }
+  for (const route of ["advertise","promote","verified-publishers","beta"]) {
     assert.match(sitemap, new RegExp("/" + route + "/"));
   }
+  assert.doesNotMatch(sitemap, /\/showcase\//);
+  assert.match(showcase, /<meta name="robots" content="noindex,follow">/);
   assert.match(home, /ownershipEvidenceUrl/);
 });
