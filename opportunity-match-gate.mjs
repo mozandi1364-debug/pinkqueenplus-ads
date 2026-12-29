@@ -1,5 +1,15 @@
 import { evaluateOpportunityEligibility } from "./opportunity-fit.mjs";
-import { matchesHardConstraints, scorePublisherMatch, validateMatchCriteria } from "./matching.mjs";
+import { scorePublisherMatch, validateMatchCriteria } from "./matching.mjs";
+
+const hardConstraintsMatch = (candidate, criteria) => {
+  const same = (left, right) => String(left ?? "").trim().toLocaleLowerCase("en-US") === String(right ?? "").trim().toLocaleLowerCase("en-US");
+  if (criteria.category && !same(candidate.category, criteria.category)) return false;
+  if (criteria.country && !same(candidate.country, criteria.country)) return false;
+  if (criteria.language && !same(candidate.language, criteria.language)) return false;
+  if (criteria.mediaFormat && !same(candidate.media_format, criteria.mediaFormat)) return false;
+  if (criteria.minMonthlyReach > 0 && candidate.monthly_reach < criteria.minMonthlyReach) return false;
+  return true;
+};
 
 const validTimestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 
@@ -50,7 +60,7 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
       monthlyReach.provenance === "publisher_reported" ? "publisher_reported_not_verified" : "not_declared"
   };
 
-  if (!matchesHardConstraints(candidate, criteria)) {
+  if (!hardConstraintsMatch(candidate, criteria)) {
     return { status: "hard_constraint_mismatch", eligible: false, reasons: ["The approved opportunity does not satisfy every explicitly selected hard constraint."] };
   }
 
