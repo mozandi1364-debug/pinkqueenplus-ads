@@ -20,7 +20,6 @@ const validTimestamp = value => {
       value[13] !== ":" || value[16] !== ":") return false;
   return Number.isFinite(Date.parse(value)) && /(?:Z|[+-]\d{2}:\d{2})$/.test(value);
 };
-  Number.isFinite(Date.parse(value));
 
 export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) {
   const now = options.now instanceof Date ? options.now.getTime() : Number(options.now ?? Date.now());
