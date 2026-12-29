@@ -21,3 +21,9 @@ test("review packet contains evidence provenance states without ranking scores",
  assert.equal(Object.hasOwn(candidate.properties,"owner_id"),false);
  assert.equal(Object.hasOwn(candidate.properties,"email"),false);
 });
+
+test("declared reach is bounded to interoperable safe integers",()=>{
+ const reach=schema.properties.brief.properties.hard_constraints.properties.minimum_declared_reach;
+ assert.equal(reach.minimum,0);
+ assert.equal(reach.maximum,Number.MAX_SAFE_INTEGER);
+});
