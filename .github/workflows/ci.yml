@@ -63,8 +63,10 @@ jobs:
           AUDIT_OUTPUT: artifacts/marketing-seo-audit.md
         run: node scripts/marketing-seo-audit.mjs
       - name: Run offline audit unit tests
+        if: always()
         run: node --test tests/marketing-seo-audit.test.mjs
       - name: Upload audit report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pinkqueenplus-marketing-seo-audit
