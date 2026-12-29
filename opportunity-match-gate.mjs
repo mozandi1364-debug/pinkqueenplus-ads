@@ -36,11 +36,17 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
   const moderation = opportunity?.moderation || {};
   const reasons = [...gate.reasons];
 
-  if (!validTimestamp(availability.expiresAt) || Date.parse(availability.expiresAt) <= now) {
-    reasons.push("A current, unexpired publisher availability confirmation is required.");
+  if (!validTimestamp(availability.confirmedAt) || Date.parse(availability.confirmedAt) > now ||
+      !validTimestamp(availability.expiresAt) || Date.parse(availability.expiresAt) <= now ||
+      Date.parse(availability.confirmedAt) >= Date.parse(availability.expiresAt)) {
+    reasons.push("A dated publisher availability confirmation with a later, unexpired expiry is required.");
   }
   if (!validTimestamp(moderation.reviewedAt) || Date.parse(moderation.reviewedAt) > now) {
-    reasons.push("A dated moderation review is required.");
+    reasons.push("A valid ISO-dated moderation review is required.");
+  }
+  if (!validTimestamp(opportunity?.evidence?.ownershipReviewedAt) ||
+      Date.parse(opportunity.evidence.ownershipReviewedAt) > now) {
+    reasons.push("A dated human ownership or authority review is required.");
   }
   const ownershipUrl = opportunity?.evidence?.ownershipOrAuthorityUrl;
   try {
@@ -67,9 +73,19 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
 
   const criteria = criteriaResult.criteria;
   const monthlyReach = opportunity.evidence?.monthlyReach || {};
-  const verifiedReach = monthlyReach.verification === "verified" &&
-    Number.isSafeInteger(monthlyReach.value) && monthlyReach.value >= 0
-    ? monthlyReach.value : 0;
+  let verifiedReach = 0;
+  if (monthlyReach.verification === "verified" &&
+      Number.isSafeInteger(monthlyReach.value) && monthlyReach.value >= 0 &&
+      validTimestamp(monthlyReach.verifiedAt) && Date.parse(monthlyReach.verifiedAt) <= now) {
+    try {
+      const verificationUrl = new URL(monthlyReach.verificationUrl);
+      if (verificationUrl.protocol === "https:" && !verificationUrl.username && !verificationUrl.password) {
+        verifiedReach = monthlyReach.value;
+      }
+    } catch {
+      // Unverifiable metrics remain excluded from reach matching.
+    }
+  }
 
   const formats = Array.isArray(item.formats) ? item.formats.filter(value => typeof value === "string" && value.trim()) : [];
   const selectedFormat = criteria.mediaFormat
@@ -85,8 +101,10 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
     description: opportunity.opportunity?.description || "",
     audience_description: opportunity.opportunity?.audienceContext || "",
     monthly_reach: verifiedReach,
-    metrics_status: verifiedReach > 0 || (monthlyReach.verification === "verified" && monthlyReach.value === 0 && validTimestamp(monthlyReach.verifiedAt) && Date.parse(monthlyReach.verifiedAt) <= now && /^https:\\/\\//.test(monthlyReach.verificationUrl || "")) ? "verified" :
-      monthlyReach.provenance === "publisher_reported" ? "publisher_reported_not_verified" : "not_declared"
+    metrics_status: monthlyReach.verification === "verified" &&
+      validTimestamp(monthlyReach.verifiedAt) && Date.parse(monthlyReach.verifiedAt) <= now &&
+      (() => { try { const url = new URL(monthlyReach.verificationUrl); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; } })()
+      ? "verified" : monthlyReach.provenance === "publisher_reported" ? "publisher_reported_not_verified" : "not_declared"
   };
 
   if (!hardConstraintsMatch(candidate, criteria)) {
