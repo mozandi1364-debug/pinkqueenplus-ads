@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Validate module syntax
-        run: node --check publisher-coach.mjs && node --check matching-brief.mjs
+        run: node --check publisher-coach.mjs && node --check matching-brief.mjs && node --check publisher-opportunity.mjs && node --check opportunity-fit.mjs
       - name: Run publisher coach and related regression tests
-        run: node --test tests/publisher-coach.test.mjs tests/publisher-opportunity.test.mjs tests/matching-brief.test.mjs tests/pages-build-seo.test.mjs
+        run: node --test tests/publisher-coach.test.mjs tests/publisher-opportunity.test.mjs tests/opportunity-fit.test.mjs tests/matching-brief.test.mjs tests/pages-build-seo.test.mjs
       - name: Build static Pages output
         run: node scripts/build-pages.mjs
       - name: Verify coach assets are included and research artifacts excluded
