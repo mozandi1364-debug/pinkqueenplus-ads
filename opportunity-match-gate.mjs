@@ -6,7 +6,10 @@ const hardConstraintsMatch = (candidate, criteria) => {
   if (criteria.category && !same(candidate.category, criteria.category)) return false;
   if (criteria.country && !same(candidate.country, criteria.country)) return false;
   if (criteria.language && !same(candidate.language, criteria.language)) return false;
-  if (criteria.mediaFormat && !same(candidate.media_format, criteria.mediaFormat)) return false;
+  if (criteria.mediaFormat) {
+    const formats = Array.isArray(candidate.media_formats) ? candidate.media_formats : [candidate.media_format];
+    if (!formats.some(format => same(format, criteria.mediaFormat))) return false;
+  }
   if (criteria.minMonthlyReach > 0 && candidate.monthly_reach < criteria.minMonthlyReach) return false;
   return true;
 };
@@ -65,12 +68,17 @@ export function prepareOpportunityMatch(opportunity, rawCriteria, options = {}) 
     Number.isSafeInteger(monthlyReach.value) && monthlyReach.value >= 0
     ? monthlyReach.value : 0;
 
+  const formats = Array.isArray(item.formats) ? item.formats.filter(value => typeof value === "string" && value.trim()) : [];
+  const selectedFormat = criteria.mediaFormat
+    ? formats.find(value => value.trim().toLocaleLowerCase("en-US") === criteria.mediaFormat.trim().toLocaleLowerCase("en-US"))
+    : formats[0] || "";
   const candidate = {
     title: opportunity.publisher?.displayTitle || "",
     category: opportunity.publisher?.category || "",
     country: opportunity.publisher?.country || "",
     language: opportunity.publisher?.language || "",
-    media_format: Array.isArray(opportunity.opportunity?.formats) ? opportunity.opportunity.formats[0] || "" : "",
+    media_format: selectedFormat,
+    media_formats: formats,
     description: opportunity.opportunity?.description || "",
     audience_description: opportunity.opportunity?.audienceContext || "",
     monthly_reach: verifiedReach,
