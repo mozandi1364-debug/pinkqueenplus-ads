@@ -39,7 +39,7 @@ test("creates session with hashed token only and requires moderator grant, activ
   assert.equal(created.sessionRecord.expiresAt, "2026-12-30T20:00:00.000Z");
   const call = db.calls[0];
   assert.equal(call.sql.startsWith("INSERT INTO pp_moderator_sessions"), true);
-  assert.equal(call.args.length, 7);
+  assert.equal(call.args.length, 6);
   assert.match(call.sql, /pp_moderator_access/);
   assert.match(call.sql, /pp_user_mfa/);
   assert.equal(call.args.includes(created.cookieToken), false);
