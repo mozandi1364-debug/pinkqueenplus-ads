@@ -1,0 +1,44 @@
+name: Marketplace planning tools isolated release checks
+
+on:
+  push:
+    branches:
+      - release/marketplace-tools-hub-20261230
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-planning-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate module syntax
+        run: |
+          node --check publisher-coach.mjs
+          node --check publisher-opportunity.mjs
+          node --check opportunity-fit.mjs
+          node --check advertiser-planner.mjs
+      - name: Run publisher and advertiser planner regression tests
+        run: node --test tests/publisher-coach.test.mjs tests/publisher-opportunity.test.mjs tests/opportunity-fit.test.mjs tests/advertiser-planner.test.mjs
+      - name: Build static Pages output
+        run: npm run build:pages
+      - name: Verify all three static routes and local-only modules
+        run: |
+          test -s dist/tools/index.html
+          test -s dist/publisher-coach/index.html
+          test -s dist/advertiser-planner/index.html
+          test -s dist/publisher-coach.mjs
+          test -s dist/publisher-opportunity.mjs
+          test -s dist/opportunity-fit.mjs
+          test -s dist/advertiser-planner.mjs
+          ! grep -q 'fetch(' dist/publisher-coach/index.html
+          ! grep -q 'localStorage\|sessionStorage' dist/publisher-coach/index.html
+          ! grep -q 'fetch(' dist/advertiser-planner/index.html
+          ! grep -q 'localStorage\|sessionStorage' dist/advertiser-planner/index.html
+          echo "Tools hub, Publisher Coach and Advertiser Planner static checks passed."
