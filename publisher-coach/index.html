@@ -103,7 +103,7 @@ $("preview-fit").addEventListener("click",()=>{
  try{
   const opportunity=JSON.parse($("opportunity-json").value),result=previewOpportunityFit(opportunity,$("campaign-brief").value);
   const lines=["Status: "+result.status,"Eligible for advertiser matching: "+(result.eligibleForAdvertiserMatching?"yes":"no"),...(result.termCoverage?["Exact term overlap: "+result.termCoverage.matched+" / "+result.termCoverage.total,"Matched terms: "+(result.matchedTerms.join(", ")||"none"),"Unmatched terms: "+(result.unmatchedTerms.join(", ")||"none")]:[]),...(result.rejectedTerms?["Unsupported targeting terms: "+result.rejectedTerms.join(", ")]:[]),...(result.reviewItems||[])];
-  $("fit-result").textContent=lines.join("\\n");
+  $("fit-result").textContent=lines.join("\n");
  }catch{$("fit-result").textContent="Create a complete structured draft before running the fit preview."}
 });
 $("copy-opportunity").addEventListener("click",async()=>{
