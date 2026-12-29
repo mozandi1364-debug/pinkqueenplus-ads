@@ -87,3 +87,15 @@ PR #375 is still an open draft and unmerged. Its current diff updates the four c
 - Workflow changes: none.
 - Production changes: none.
 - Public homepage access: still blocked by the Cloudflare phishing interstitial; this audit does not change that status.
+
+
+## Follow-up change prepared on the audit branch
+
+After the main-branch snapshot above, a narrowly scoped follow-up was committed on `audit/workflow-cost-and-deploy-review-20261229`:
+
+- `.github/workflows/marketing-audit.yml` now targets the canonical Cloudflare Pages hostname `https://pinkqueenplus-ads-preview.pages.dev/`, matching the canonical SEO audit target used by CI.
+- The report filename and artifact name now explicitly identify Cloudflare Pages, preventing a legacy GitHub Pages report from being mistaken for canonical-site evidence.
+- The offline SEO audit tests are configured to run with `if: always()`, and report upload uses `if: always()` with `if-no-files-found: warn`, so a blocked/failed network fetch does not suppress the diagnostic artifact or offline test result.
+- The workflow uses the same Node 24-compatible action majors as the scoped maintenance work in PR #375 (`checkout@v7`, `setup-node@v7`, `upload-artifact@v7`).
+
+**Validation boundary:** the edited workflow was read back from GitHub and the canonical URL, artifact label, and action references were verified in its contents. It has not yet been executed by GitHub Actions. No PR was opened because the repository's Pullfrog automation must not be triggered; the branch remains unmerged and production is unchanged. The Cloudflare canonical root is still known to return the phishing interstitial, so a future scheduled report may correctly show `audit_status: blocked`; that is a useful diagnostic, not a successful public-site access result.
