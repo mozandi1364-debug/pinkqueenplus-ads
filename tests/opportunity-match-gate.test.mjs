@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { prepareOpportunityMatch } from "../opportunity-match-gate.mjs";
+
+const now = new Date("2026-12-30T00:00:00.000Z");
+const base = {
+  schema: "pinkqueenplus.opportunity/1.0",
+  status: "approved",
+  publisher: { displayTitle: "Cloud founders newsletter", country: "India", language: "English", category: "Technology" },
+  opportunity: { description: "Weekly newsletter for cloud founders", audienceContext: "Startup operators", formats: ["Newsletter"], availability: { status: "confirmed", expiresAt: "2027-01-19T00:00:00.000Z" } },
+  evidence: { ownershipOrAuthorityUrl: "https://publisher.example/about", ownershipReview: "approved", monthlyReach: { value: 50000, provenance: "publisher_reported", verification: "not_verified" } },
+  moderation: { status: "approved", reviewedAt: "2026-12-29T12:00:00.000Z" },
+  controls: { advertiserContact: "authorized", automatedPublication: false },
+  marketplacePolicy: { freeMarketplace: true, onlinePayments: false, commissions: false }
+};
+const criteria = { category: "Technology", country: "India", language: "English", mediaFormat: "Newsletter" };
+const run = (opportunity = base, selected = criteria) =>
+  prepareOpportunityMatch(opportunity, selected, { now, candidateId: "opaque-candidate-01" });
+
+test("fails closed for publisher drafts and unapproved evidence", () => {
+  const result = run({ ...base, status: "draft", moderation: { status: "pending" }, controls: { advertiserContact: "not_authorized", automatedPublication: false } });
+  assert.equal(result.eligible, false);
+  assert.equal(result.status, "review_required");
+});
+
+test("only prepares a candidate after approval, ownership, consent and fresh availability", () => {
+  const result = run();
+  assert.equal(result.eligible, true);
+  assert.equal(result.status, "ready_for_match_preview");
+  assert.equal(result.candidate.id, "opaque-candidate-01");
+  assert.equal(result.contact, "not_performed");
+  assert.equal(result.publication, "not_performed");
+  assert.equal("publicEnquiryRoute" in result.candidate, false);
+});
+
+test("rejects expired availability and future moderation timestamps", () => {
+  const expired = { ...base, opportunity: { ...base.opportunity, availability: { status: "confirmed", expiresAt: "2026-12-29T23:59:59.000Z" } } };
+  assert.equal(run(expired).eligible, false);
+  const futureReview = { ...base, moderation: { status: "approved", reviewedAt: "2027-01-01T00:00:00.000Z" } };
+  assert.equal(run(futureReview).eligible, false);
+});
+
+test("never treats publisher-reported reach as verified or uses it to satisfy a reach floor", () => {
+  const result = run();
+  assert.equal(result.candidate.monthly_reach, 0);
+  assert.equal(result.candidate.metrics_status, "publisher_reported_not_verified");
+  const reachRequired = run(base, { ...criteria, minMonthlyReach: 1000 });
+  assert.equal(reachRequired.eligible, false);
+});
+
+test("keeps all advertiser-selected hard constraints mandatory", () => {
+  const result = run(base, { ...criteria, country: "Singapore" });
+  assert.equal(result.status, "hard_constraint_mismatch");
+  assert.equal(result.eligible, false);
+});
+
+test("rejects sensitive or invalid matching criteria", () => {
+  const result = run(base, { audienceKeywords: ["religion"] });
+  assert.equal(result.status, "invalid_criteria");
+  assert.equal(result.eligible, false);
+});
