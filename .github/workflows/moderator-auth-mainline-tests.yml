@@ -20,6 +20,9 @@ jobs:
       - run: node --check moderator-admin-route-auth.mjs
       - run: node --check named-moderator-session-auth.mjs
       - run: node --check worker.js
+      - run: node --check auth/totp.mjs && node --check matching.mjs && node --check campaigns/operator.mjs && node --check campaigns/ai-drafts.mjs
+      - name: Run current mainline core regression suite
+        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs tests/trust-capabilities.test.mjs tests/public-routes.test.mjs tests/production-health-check.test.mjs tests/launch-marketplace.test.mjs tests/matching.test.mjs tests/semantic-matching.test.mjs tests/totp-mfa.test.mjs tests/site-policy-consistency.test.mjs
       - run: python3 scripts/test_moderator_session_migration.py
       - run: node --check tests/d1-local/worker.mjs
       - run: node --check scripts/test-moderator-d1-local.mjs
