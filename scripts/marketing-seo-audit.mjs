@@ -50,7 +50,7 @@ async function get(url) {
   return response.text();
 }
 
-export async function runAudit(baseUrl = "https://mozandi1364-debug.github.io/pinkqueenplus-ads/") {
+export async function runAudit(baseUrl = "https://pinkqueenplus-ads-preview.pages.dev/") {
   const root = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   const [sitemapResult, robotsResult] = await Promise.allSettled([
     get(new URL("sitemap.xml", root).href),
