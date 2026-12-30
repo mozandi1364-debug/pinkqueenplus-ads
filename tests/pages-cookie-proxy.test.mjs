@@ -82,6 +82,41 @@ try {
   assert.equal(upstreamRequest.init.headers.get("Authorization"), "Bearer " + token);
   assert.equal(upstreamRequest.init.headers.get("Cookie"), null);
 
+  // The separate moderator cookie is forwarded only to protected admin API paths.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ authenticated: true, role: "moderator" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  const adminCookie = "__Host-pp_admin_session=" + "A".repeat(43);
+  const adminCheck = await onRequest({
+    request: new Request(origin + "/api/admin/session", { headers: { Cookie: adminCookie } })
+  });
+  assert.equal(adminCheck.status, 200);
+  assert.equal(upstreamRequest.init.headers.get("Cookie"), adminCookie);
+  assert.equal(upstreamRequest.init.headers.get("Authorization"), null);
+
+  // A moderator cookie must not cross into ordinary user API requests.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  await onRequest({ request: new Request(origin + "/api/me", { headers: { Cookie: adminCookie } }) });
+  assert.equal(upstreamRequest.init.headers.get("Cookie"), null);
+  assert.equal(upstreamRequest.init.headers.get("Authorization"), null);
+
+  // Duplicate or malformed moderator cookies fail closed and are never forwarded.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ error: "Authentication required." }), { status: 401 });
+  };
+  await onRequest({ request: new Request(origin + "/api/admin/session", {
+    headers: { Cookie: adminCookie + "; " + adminCookie }
+  }) });
+  assert.equal(upstreamRequest.init.headers.get("Cookie"), null);
+
   // Unsafe cross-origin requests must be rejected before reaching the Worker.
   let reachedUpstream = false;
   globalThis.fetch = async () => { reachedUpstream = true; return new Response("unexpected"); };
