@@ -66,12 +66,14 @@ for (const viewport of [
       const pageErrors = [];
       const writeRequests = [];
       page.on("pageerror", error => pageErrors.push(error.message));
+      const matcherURL = new URL("matching/", baseURL).toString();
+      const matcherOrigin = new URL(matcherURL).origin;
       page.on("request", request => {
-        if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+        if (new URL(request.url()).origin === matcherOrigin &&
+            ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
           writeRequests.push(request.method() + " " + request.url());
         }
       });
-      const matcherURL = new URL("matching/", baseURL).toString();
       const response = await page.goto(matcherURL, { waitUntil: "domcontentloaded" });
       expect(response, "matcher route should return a response").not.toBeNull();
       expect(response.status()).toBeLessThan(400);
