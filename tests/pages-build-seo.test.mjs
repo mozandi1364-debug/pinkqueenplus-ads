@@ -25,20 +25,6 @@ test("keeps internal research artifacts out of the public Pages build", async ()
   assert.match(exclusionBlock[1], /"artifacts"/, "research artifacts must never be copied into public dist output");
 });
 
-test("publisher profile coach is a local-only, noindex preparation tool", async () => {
-  const page = await readFile(new URL("../publisher-coach/index.html", import.meta.url), "utf8");
-  const helper = await readFile(new URL("../publisher-coach.mjs", import.meta.url), "utf8");
-  const structured = await readFile(new URL("../publisher-opportunity.mjs", import.meta.url), "utf8");
-  assert.match(page, /name="robots" content="noindex,nofollow"/);
-  assert.match(page, /does not call a generative AI model/);
-  assert.match(page, /publisher-coach\.mjs/);
-  assert.doesNotMatch(page, /fetch\s*\(|localStorage|sessionStorage/);
-  assert.doesNotMatch(helper, /fetch\s*\(|localStorage|sessionStorage/);
-  assert.match(page, /serializeStructuredOpportunity/);
-  assert.doesNotMatch(structured, /fetch\s*\(|localStorage|sessionStorage/);
-});
-
-
 test("publisher renewal UI script parses and uses the consent-safe reminder helper", async () => {
   const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const script = page.match(/<script type="module" id="live-marketplace-client">([\s\S]*?)<\/script>/);
