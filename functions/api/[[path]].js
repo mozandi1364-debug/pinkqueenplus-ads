@@ -1,11 +1,29 @@
 const API_ORIGIN = "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const COOKIE_NAME = "__Host-pp_ads_session";
+const MODERATOR_COOKIE_NAME = "__Host-pp_admin_session";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
+const MODERATOR_SESSION_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+function readCookie(header, name, pattern) {
+  if (typeof header !== "string" || header.length > 8192) return "";
+  let token = null;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0 || part.slice(0, index).trim() !== name) continue;
+    if (token !== null) return "";
+    const value = part.slice(index + 1).trim();
+    if (!pattern.test(value)) return "";
+    token = value;
+  }
+  return token || "";
+}
 
 function readSessionCookie(header) {
-  const part = (header || "").split(";").map(value => value.trim()).find(value => value.startsWith(COOKIE_NAME + "="));
-  const token = part ? part.slice(COOKIE_NAME.length + 1) : "";
-  return /^[a-f0-9]{64}$/i.test(token) ? token : "";
+  return readCookie(header, COOKIE_NAME, /^[a-f0-9]{64}$/i);
+}
+
+function readModeratorSessionCookie(header) {
+  return readCookie(header, MODERATOR_COOKIE_NAME, MODERATOR_SESSION_PATTERN);
 }
 
 function securityHeaders(headers) {
@@ -57,6 +75,12 @@ export async function onRequest({ request }) {
   headers.delete("Authorization");
   const sessionToken = readSessionCookie(request.headers.get("Cookie"));
   if (sessionToken) headers.set("Authorization", "Bearer " + sessionToken);
+  // Forward the distinct moderator cookie only to protected admin API paths.
+  // Never forward the browser's complete Cookie header or expose it to public routes.
+  if (url.pathname.startsWith("/api/admin/")) {
+    const moderatorToken = readModeratorSessionCookie(request.headers.get("Cookie"));
+    if (moderatorToken) headers.set("Cookie", MODERATOR_COOKIE_NAME + "=" + moderatorToken);
+  }
   headers.delete("Host");
   headers.delete("Content-Length");
   headers.delete("Origin");
