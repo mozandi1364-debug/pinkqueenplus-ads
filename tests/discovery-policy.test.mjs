@@ -25,6 +25,7 @@ test("response policy rejects HTTP errors, non-HTML and oversized pages", () => 
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "application/pdf" }).reason, "non_html_content_type");
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html", observedBytes: DISCOVERY_LIMITS.maxResponseBytes + 1 }).reason, "response_too_large");
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html", observedBytes: 100, remainingTickBytes: 50 }).reason, "tick_byte_budget_exceeded");
+  assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html", declaredBytes: 100, remainingTickBytes: 50 }).reason, "tick_byte_budget_exceeded");
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html; charset=utf-8", observedBytes: 100 }).accepted, true);
 });
 test("redirect policy blocks cross-origin targets, loops and excess hops", () => {
