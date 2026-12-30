@@ -1313,8 +1313,8 @@ export default {
           return response(request,{mfaRequired:true,challenge,expiresAt});
         }
         if (body.action === "mfa") {
-          const challenge = String(body.challenge || ""), code = String(body.code || "").trim().toUpperCase();
-          if (!/^[a-f0-9]{64}$/i.test(challenge) || !/^(?:\d{6}|[A-F0-9]{16})$/.test(code)) return response(request,{error:"A valid challenge and authenticator or recovery code are required."},400);
+          const challenge = String(body.challenge || ""), code = String(body.code || "").trim();
+          if (!/^[a-f0-9]{64}$/i.test(challenge) || !/^(?:\d{6}|[a-f0-9]{16})$/i.test(code)) return response(request,{error:"A valid challenge and authenticator or recovery code are required."},400);
           if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"Moderator MFA verification is temporarily unavailable."},503);
           const challengeHash = await H(challenge);
           const claim = await env.DB.prepare("UPDATE pp_mfa_challenges SET attempts=attempts+1 WHERE challenge_hash=? AND used_at IS NULL AND julianday(expires_at)>julianday('now') AND attempts<5 RETURNING user_id,attempts").bind(challengeHash).first();
@@ -1343,7 +1343,7 @@ export default {
               }
             }
           } else {
-            const consumed = await env.DB.prepare("UPDATE pp_mfa_recovery_codes SET used_at=CURRENT_TIMESTAMP WHERE code_hash=? AND user_id=? AND used_at IS NULL RETURNING code_hash").bind(await H(code),user.id).first();
+            const consumed = await env.DB.prepare("UPDATE pp_mfa_recovery_codes SET used_at=CURRENT_TIMESTAMP WHERE code_hash=? AND user_id=? AND used_at IS NULL RETURNING code_hash").bind(await H(code.toLowerCase()),user.id).first();
             verified = !!consumed;
           }
           if (!verified) {
