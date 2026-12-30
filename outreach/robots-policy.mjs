@@ -25,7 +25,7 @@ function parseRobotsGroups(text) {
   const groups = [];
   let group = null;
   let sawRule = false;
-  for (const rawLine of String(text).replace(/^\\uFEFF/, "").split(/\\r?\\n/)) {
+  for (const rawLine of String(text).replace(/^\uFEFF/, "").split(/\r?\n/)) {
     const line = rawLine.split("#", 1)[0].trim();
     if (!line) continue;
     const colon = line.indexOf(":");
