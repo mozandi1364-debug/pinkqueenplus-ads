@@ -32,7 +32,7 @@ test("response policy rejects HTTP errors, non-HTML and oversized pages", () => 
 });
 test("redirect policy blocks cross-origin targets, loops and excess hops", () => {
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://b.example/" }).reason, "cross_origin_redirect_blocked");
-  assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/next", visitedUrls: ["https://a.example/next"] }).reason, "redirect_loop_detected");
+  assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/about", visitedUrls: ["https://a.example/about"] }).reason, "redirect_loop_detected");
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/private" }).reason, "redirect_path_not_allowed");
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/about?token=x" }).reason, "redirect_path_not_allowed");
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/next", redirectCount: DISCOVERY_LIMITS.maxRedirects }).reason, "redirect_limit_reached");
