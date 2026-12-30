@@ -95,22 +95,31 @@ export async function fetchBoundedDiscoveryHtml({
         requests,
         bytesRead: totalBytes
       };
-    } finally {
+    } catch (error) {
       clearTimeout(timeout);
+      return {
+        ok: false,
+        reason: controller.signal.aborted ? "request_timeout" : "network_request_failed",
+        requests,
+        bytesRead: totalBytes
+      };
     }
 
     if (REDIRECT_STATUSES.has(response.status)) {
       const location = response.headers.get("Location");
-      if (!location) return { ok: false, reason: "redirect_location_missing", requests, bytesRead: totalBytes };
-      const target = new URL(location, currentUrl).href;
+      if (!location) { clearTimeout(timeout); return { ok: false, reason: "redirect_location_missing", requests, bytesRead: totalBytes }; }
+      let target;
+      try { target = new URL(location, currentUrl).href; }
+      catch { clearTimeout(timeout); return { ok: false, reason: "invalid_redirect_location", requests, bytesRead: totalBytes }; }
       const redirect = evaluateRedirect({
         fromUrl: currentUrl,
         toUrl: target,
         visitedUrls: visited,
         redirectCount: redirects
       });
-      if (!redirect.allowed) return { ok: false, reason: redirect.reason, requests, bytesRead: totalBytes };
+      if (!redirect.allowed) { clearTimeout(timeout); return { ok: false, reason: redirect.reason, requests, bytesRead: totalBytes }; }
       if (response.body) await response.body.cancel("validated_redirect");
+      clearTimeout(timeout);
       currentUrl = redirect.url;
       visited.push(currentUrl);
       continue;
@@ -128,13 +137,21 @@ export async function fetchBoundedDiscoveryHtml({
     });
     if (!headerCheck.accepted) {
       if (response.body) await response.body.cancel("response_rejected");
+      clearTimeout(timeout);
       return { ok: false, reason: headerCheck.reason, requests, bytesRead: totalBytes };
     }
 
-    const body = await readBoundedBody(response, Math.min(
-      DISCOVERY_LIMITS.maxResponseBytes,
-      remainingTickBytes
-    ));
+    let body;
+    try {
+      body = await readBoundedBody(response, Math.min(
+        DISCOVERY_LIMITS.maxResponseBytes,
+        remainingTickBytes
+      ));
+    } catch {
+      clearTimeout(timeout);
+      return { ok: false, reason: controller.signal.aborted ? "request_timeout" : "response_read_failed", requests, bytesRead: totalBytes };
+    }
+    clearTimeout(timeout);
     if (!body.ok) return { ok: false, reason: body.reason, requests, bytesRead: totalBytes + body.bytes };
     const finalCheck = evaluateHtmlResponse({
       status: response.status,
