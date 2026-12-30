@@ -1,2 +1,113 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Restricted workspace | PinkQueenPlus Ads</title><link rel="icon" href="../favicon.svg" type="image/svg+xml"><style>body{margin:0;background:#fffafd;color:#211923;font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:680px;margin:12vh auto;padding:24px}.panel{background:#fff;border:1px solid #eadfe7;border-radius:18px;padding:26px}a{color:#a52e69}</style></head><body><main class="wrap"><section class="panel"><h1>Restricted workspace</h1><p>Administrative tools are not served from this public website. This route does not provide moderator access or accept administrative credentials.</p><p>For public marketplace services, return to <a href="../">PinkQueenPlus Ads</a>.</p></section></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Moderator workspace | PinkQueenPlus Ads</title>
+<style>
+:root{color-scheme:light;--ink:#211923;--muted:#6b5c68;--line:#eadfe7;--pink:#a52e69;--paper:#fffafd;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+main{max-width:1050px;margin:24px auto;padding:0 16px}.panel,.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 12px}h3{font-size:16px;margin:0 0 6px}
+p{margin:7px 0}.muted,.meta{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+label{display:block;font-weight:600;margin:12px 0 5px}input,select,textarea{width:100%;border:1px solid #cdbdc8;border-radius:9px;padding:10px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}button{border:0;border-radius:9px;padding:10px 14px;background:var(--pink);color:white;font-weight:650;font:inherit;cursor:pointer;margin:8px 6px 0 0}button.secondary{background:#eee7ec;color:var(--ink)}button.danger{background:#8d263e}button:disabled{opacity:.55;cursor:not-allowed}
+a{color:var(--pink);overflow-wrap:anywhere}.status{padding:10px 12px;border-radius:9px;background:#f3edf2;margin:12px 0}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.item{margin:10px 0}.item p{overflow-wrap:anywhere}.evidence{display:flex;gap:12px;flex-wrap:wrap}.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:12px;color:var(--muted)}
+@media(max-width:560px){header{align-items:flex-start;flex-direction:column}main{margin:14px auto}.panel,.item{padding:15px}}
+</style></head>
+<body>
+<header><div><h1>PinkQueenPlus Ads</h1><div class="muted">Secure moderator workspace</div></div><button id="logout" class="secondary hidden" type="button">Sign out</button></header>
+<main>
+<div id="notice" class="status" role="status" aria-live="polite">Checking moderator session…</div>
+<section id="login" class="panel hidden">
+<h2>Moderator sign in</h2>
+<p class="muted">Access requires an individually authorised account, verified email and two-factor authentication.</p>
+<form id="password-form">
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" maxlength="190" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required>
+<button type="submit">Continue</button>
+</form>
+<form id="mfa-form" class="hidden">
+<label for="code">Authenticator or one-time recovery code</label><input id="code" inputmode="text" autocomplete="one-time-code" maxlength="16" required>
+<button type="submit">Verify and sign in</button>
+<button id="cancel-mfa" class="secondary" type="button">Cancel</button>
+</form>
+</section>
+<section id="workspace" class="hidden">
+<div class="grid">
+<section class="panel"><h2>Pending listings</h2><p class="muted">Review ownership evidence first. Approval is blocked until ownership is verified.</p><div id="listings"><p class="muted">Loading…</p></div></section>
+<section class="panel"><h2>Open reports</h2><p class="muted">Review reports and record a decision.</p><div id="reports"><p class="muted">Loading…</p></div></section>
+</div>
+</section>
+</main>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+let challenge = "";
+function say(message){$("notice").textContent=message;}
+function showWorkspace(){ $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logout").classList.remove("hidden");loadQueues(); }
+function showLogin(){ $("workspace").classList.add("hidden");$("logout").classList.add("hidden");$("login").classList.remove("hidden"); }
+async function api(path,options={}){
+ const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ const data=await response.json().catch(()=>({error:"Unexpected server response."}));
+ if(!response.ok) throw new Error(data.error||"Request failed ("+response.status+").");
+ return data;
+}
+function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el;}
+function link(parent,label,value){if(!value)return;try{const u=new URL(value);if(!["https:","http:"].includes(u.protocol))return;const a=node("a",label);a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";parent.append(a);}catch{}}
+function actionButton(parent,label,fn,cls){const b=node("button",label,cls||"");b.type="button";b.addEventListener("click",fn);parent.append(b);return b;}
+async function loadQueues(){
+ $("listings").replaceChildren(node("p","Loading…","muted"));$("reports").replaceChildren(node("p","Loading…","muted"));
+ try{
+  const [l,r]=await Promise.all([api("/api/admin/listings"),api("/api/admin/reports")]);
+  renderListings(Array.isArray(l.listings)?l.listings:[]);renderReports(Array.isArray(r.reports)?r.reports:[]);
+  say("Signed in. Queue data loaded from the moderation API.");
+ }catch(e){say("Queue loading failed: "+e.message);}
+}
+function renderListings(rows){
+ const root=$("listings");root.replaceChildren();
+ if(!rows.length){root.append(node("p","No pending listings.","muted"));return;}
+ for(const x of rows){
+  const card=node("article",undefined,"item");card.append(node("h3",x.title||"Untitled listing"));
+  card.append(node("p",(x.owner_name||"Owner not named")+" · "+(x.owner_email||"Email unavailable"),"meta"));
+  card.append(node("p",x.description||"No description provided."));
+  card.append(node("p","Category: "+(x.category||"Not supplied")+" · Country: "+(x.country||"Not supplied")));
+  const ev=node("div",undefined,"evidence");link(ev,"Website",x.website_url);link(ev,"Ownership evidence",x.ownership_evidence_url);link(ev,"Metrics evidence",x.metrics_evidence_url);card.append(ev);
+  card.append(node("p","Ownership: "+(x.owner_verification_status||"pending")+" · Metrics: "+(x.metrics_status||"self-reported"),"meta"));
+  const method=node("select");method.setAttribute("aria-label","Ownership verification method");
+  for(const [v,t] of [["website_control","Website control"],["official_social","Official social account"],["domain_email","Domain email"],["manual_document","Manual document"],["other_public_evidence","Other public evidence"]]){const o=node("option",t);o.value=v;method.append(o);}
+  const note=node("textarea");note.placeholder="Record what evidence was checked and why it supports ownership (required).";note.maxLength=1000;note.setAttribute("aria-label","Ownership review note");
+  card.append(node("label","Ownership verification method"),method,note);
+  const actions=node("div",undefined,"actions");
+  actionButton(actions,"Verify ownership",async()=>{if(!note.value.trim()){say("A clear ownership review note is required.");return;}try{await api("/api/admin/listings/"+encodeURIComponent(x.id)+"/verify-owner",{method:"POST",body:JSON.stringify({method:method.value,note:note.value.trim()})});say("Ownership verification recorded. Publication remains a separate decision.");await loadQueues();}catch(e){say(e.message);}});
+  if(x.metrics_evidence_url){actionButton(actions,"Verify metrics evidence",async()=>{try{await api("/api/admin/listings/"+encodeURIComponent(x.id)+"/verify-metrics",{method:"POST",body:"{}"});say("Metrics evidence marked verified.");await loadQueues();}catch(e){say(e.message);}},"secondary");}
+  actionButton(actions,"Approve listing",async()=>{if((x.owner_verification_status||"")!=="verified"){say("Verify ownership first, then reload the queue.");return;}if(!confirm("Approve and publish this listing? Check all evidence before proceeding."))return;try{await api("/api/admin/listings/"+encodeURIComponent(x.id)+"/approve",{method:"POST",body:"{}"});say("Listing approved.");await loadQueues();}catch(e){say(e.message);}});
+  actionButton(actions,"Reject listing",async()=>{const reason=prompt("Enter a clear rejection reason:");if(!reason||!reason.trim())return;try{await api("/api/admin/listings/"+encodeURIComponent(x.id)+"/reject",{method:"POST",body:JSON.stringify({reason:reason.trim()})});say("Listing rejected.");await loadQueues();}catch(e){say(e.message);}},"danger");
+  card.append(actions);root.append(card);
+ }
+}
+function renderReports(rows){
+ const root=$("reports");root.replaceChildren();
+ if(!rows.length){root.append(node("p","No open reports.","muted"));return;}
+ for(const x of rows){
+  const card=node("article",undefined,"item");card.append(node("h3",x.listing_title||"Reported listing"));
+  card.append(node("p","Reason: "+(x.reason||"Not specified")));
+  card.append(node("p",x.details||"No further details."));
+  card.append(node("p","Reporter: "+(x.reporter_name||"Unknown")+" · "+(x.reporter_email||"Unavailable"),"meta"));
+  card.append(node("p","Submitted: "+(x.created_at||"Unknown"),"meta"));
+  const actions=node("div",undefined,"actions");
+  actionButton(actions,"Mark reviewed",async()=>{try{await api("/api/admin/reports/"+encodeURIComponent(x.id)+"/review",{method:"POST",body:"{}"});say("Report marked reviewed.");await loadQueues();}catch(e){say(e.message);}});
+  actionButton(actions,"Dismiss report",async()=>{if(!confirm("Dismiss this report?"))return;try{await api("/api/admin/reports/"+encodeURIComponent(x.id)+"/dismiss",{method:"POST",body:"{}"});say("Report dismissed.");await loadQueues();}catch(e){say(e.message);}},"secondary");
+  card.append(actions);root.append(card);
+ }
+}
+$("password-form").addEventListener("submit",async e=>{e.preventDefault();say("Checking credentials…");try{const d=await api("/api/admin/moderator/login",{method:"POST",body:JSON.stringify({action:"password",email:$("email").value,password:$("password").value})});if(!d.mfaRequired||typeof d.challenge!=="string")throw new Error("MFA challenge was not returned.");challenge=d.challenge;$("password-form").classList.add("hidden");$("mfa-form").classList.remove("hidden");$("code").focus();say("Password accepted. Enter your authenticator code or one-time recovery code.");}catch(err){say(err.message);}});
+$("mfa-form").addEventListener("submit",async e=>{e.preventDefault();say("Verifying second factor…");try{await api("/api/admin/moderator/login",{method:"POST",body:JSON.stringify({action:"mfa",challenge,code:$("code").value.trim()})});challenge="";$("mfa-form").classList.add("hidden");$("password-form").reset();$("mfa-form").reset();showWorkspace();}catch(err){say(err.message);}});
+$("cancel-mfa").addEventListener("click",()=>{challenge="";$("mfa-form").classList.add("hidden");$("password-form").classList.remove("hidden");$("mfa-form").reset();say("MFA step cancelled.");});
+$("logout").addEventListener("click",async()=>{try{await api("/api/admin/moderator/logout",{method:"POST",body:"{}"});}catch(e){say("Sign-out request failed: "+e.message);return;}showLogin();$("password-form").reset();$("mfa-form").reset();say("Signed out.");});
+(async()=>{try{const s=await api("/api/admin/moderator/session");if(s.authenticated===true&&s.role==="moderator")showWorkspace();else{showLogin();say("Sign in with an authorised moderator account.");}}catch{showLogin();say("Sign in with an authorised moderator account.");}})();
+})();
+</script>
+</body></html>
