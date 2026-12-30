@@ -16,12 +16,7 @@ for (const file of [
   assert.ok((await stat(path.join(root, file))).isFile(), "Missing Pages output file: " + file);
 }
 
-// Only the noindex moderator login workspace is public in the build output.
-// Legacy operator, outreach, hive and prospect workspaces must remain excluded.
-assert.ok((await stat(path.join(root, "admin", "index.html"))).isFile(), "Moderator login workspace must be present in the Pages build.");
-for (const file of ["hive.html", "outreach.html", "prospects.html"]) {
-  await assert.rejects(stat(path.join(root, "admin", file)), { code: "ENOENT" }, "Legacy admin tool must not be published: " + file);
-}
+// Only the noindex moderator login workspace is public in the build output.\nassert.ok((await stat(path.join(root, "admin", "index.html"))).isFile(), "Moderator login workspace must be present in the Pages build.");\nfor (const file of ["hive.html", "outreach.html", "prospects.html"]) {\n  await assert.rejects(stat(path.join(root, "admin", file)), { code: "ENOENT" }, "Legacy admin tool must not be published: " + file);\n}
 
 const index = await read("index.html");
 assert.ok(index.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Homepage must include the Cloudflare Web Analytics beacon.");
@@ -69,10 +64,10 @@ async function scan(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) { await scan(file); continue; }
-    if (!/\\.(html|js|mjs|json|webmanifest|xml|txt|svg|css|md)$/i.test(entry.name)) continue;
+    if (!/\.(html|js|mjs|json|webmanifest|xml|txt|svg|css|md)$/i.test(entry.name)) continue;
     const source = await readFile(file, "utf8");
     // Google Search Console verification files are not site pages; preserve their exact payload.
-    if (/^google[0-9a-f]+\\.html$/i.test(path.basename(file))) continue;
+    if (/^google[0-9a-f]+\.html$/i.test(path.basename(file))) continue;
     if (file.toLowerCase().endsWith(".html")) {
       assert.ok(source.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Web Analytics beacon missing from " + path.relative(root, file));
       assert.ok(source.includes("bf0a819036714138aa62b26dd74e0564"), "Web Analytics token missing from " + path.relative(root, file));
@@ -135,10 +130,10 @@ try {
   assert.ok(validHtml.includes('property="og:title" content="Test &amp; Listing"'), "Open Graph title must be server-rendered.");
   assert.ok(validHtml.includes("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), "Canonical URL must use the readable listing slug.");
   assert.ok(validHtml.includes('"@type":"Service"'), "Approved listing must expose factual Service structured data.");
-  assert.doesNotMatch(validHtml, /private-internal-id|private@example\\.invalid|price_text|pricing_model|"@type":"Offer"/, "Server-rendered metadata must not expose private or financial fields.");
+  assert.doesNotMatch(validHtml, /private-internal-id|private@example\.invalid|price_text|pricing_model|"@type":"Offer"/, "Server-rendered metadata must not expose private or financial fields.");
   const sitemapResponse = await pagesWorkerRuntime.fetch(new Request("https://pinkqueenplus-ads-preview.pages.dev/sitemap.xml"), env, {});
   assert.equal(sitemapResponse.status, 200, "Dynamic sitemap must be served successfully.");
-  assert.match(sitemapResponse.headers.get("content-type") || "", /application\\/xml/i);
+  assert.match(sitemapResponse.headers.get("content-type") || "", /application\/xml/i);
   const dynamicSitemap = await sitemapResponse.text();
   assert.ok(dynamicSitemap.includes("https://pinkqueenplus-ads-preview.pages.dev/listing/test-listing-" + testListingId + "/"), "Sitemap must include the readable URL for each approved listing.");
   assert.ok(dynamicSitemap.includes("<lastmod>2026-12-25</lastmod>"), "Static pages must retain verified source lastmod dates.");
