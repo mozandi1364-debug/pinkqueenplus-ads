@@ -1,7 +1,6 @@
 # PINKQUEENPLUS ADS — MASTER DOCUMENT 6
 
 > **SUPERSEDED — ARCHIVE ONLY (2026-12-30).** این سند دیگر چک‌لیست اجرایی فعال نیست. مرجع یکتای کارهای باقی‌مانده، وضعیت‌ها و معیارهای پذیرش در [MASTER_INTELLIGENT_MARKETPLACE_STRATEGY_2026-12-29.md](./MASTER_INTELLIGENT_MARKETPLACE_STRATEGY_2026-12-29.md) است. موارد باز این سند با نسخهٔ 2.0 تطبیق داده شده‌اند؛ برای جلوگیری از دوباره‌کاری، از این فهرست قدیمی وظیفهٔ جدید ایجاد نکنید. این نسخه فقط برای سابقه نگهداری می‌شود.
-
 ## Remaining Work Only
 
 Date: 2026-12-27

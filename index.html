@@ -495,7 +495,8 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
 
 
 
-<script id="live-marketplace-client">
+<script type="module" id="live-marketplace-client">
+import { availabilityRenewalReminder } from "./publisher-reminders.mjs";
 (()=>{
  const API=location.hostname.endsWith(".pages.dev")?"":"https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
  const $=id=>document.getElementById(id), tokenKey="pp_ads_session",cookieMode=location.hostname.endsWith(".pages.dev");
@@ -518,7 +519,34 @@ tile.hidden=filter!=='all'&&tile.dataset.category!==filter;
  const loadMyListings=async()=>{
   try{const d=await request("/api/my/listings"),root=$("my-listings");root.replaceChildren();
    if(!d.listings.length){root.textContent="You have not submitted any listings yet.";return}
-   d.listings.forEach(x=>{const card=document.createElement("article");card.className="listing-card";const title=document.createElement("h4");title.textContent=x.title;const meta=document.createElement("small");meta.textContent=[x.category,x.country,x.media_format,x.language,x.status].filter(Boolean).join(" · ");card.append(title,meta);if(x.rejection_reason){const reason=document.createElement("p");reason.textContent="Moderator note: "+x.rejection_reason;card.append(reason)}root.append(card)})
+   d.listings.forEach(x=>{
+    const card=document.createElement("article");card.className="listing-card";
+    const title=document.createElement("h4");title.textContent=x.title;
+    const meta=document.createElement("small");meta.textContent=[x.category,x.country,x.media_format,x.language,x.status].filter(Boolean).join(" · ");
+    card.append(title,meta);
+    if(x.rejection_reason){const reason=document.createElement("p");reason.textContent="Moderator note: "+x.rejection_reason;card.append(reason)}
+    if(x.status==="active"&&x.owner_verification_status==="verified"){
+     const reminder=availabilityRenewalReminder(x);
+     const note=document.createElement("p");
+     if(reminder?.status==="renewal_due")note.textContent="Availability renewal reminder: day "+reminder.daysSinceConfirmation+" of 20 ("+reminder.daysRemaining+" day(s) remaining). Confirm again to keep this opportunity visible.";
+     else if(reminder?.status==="expired")note.textContent="Availability has expired. This listing is no longer included in public discovery or matching until you confirm again.";
+     else if(x.availability_status==="confirmed"&&x.availability_expires_at)note.textContent="Availability is confirmed. A renewal reminder will appear during days 16–19.";
+     else note.textContent="Availability is not confirmed. Confirm it to make this listing eligible for public discovery and matching.";
+     card.append(note);
+     if(reminder?.status==="renewal_due"||reminder?.status==="expired"||x.availability_status!=="confirmed"){
+      const renew=document.createElement("button");renew.type="button";renew.className="filter";renew.textContent=reminder?.status==="renewal_due"?"Renew availability":"Confirm availability";
+      renew.addEventListener("click",async()=>{
+       renew.disabled=true;
+       try{await request("/api/listings/"+encodeURIComponent(x.id)+"/availability",{method:"POST",body:JSON.stringify({action:"confirm"})});await loadMyListings();message("account-state","Availability confirmation updated.");}
+       catch(error){renew.disabled=false;note.textContent=error.message;}
+      });
+      card.append(renew);
+     }
+    }else{
+     const note=document.createElement("p");note.textContent="Availability confirmation becomes available after moderation and ownership verification.";card.append(note);
+    }
+    root.append(card)
+   })
   }catch(e){message("my-listings",e.message)}
  };
  const loadListings=async()=>{
