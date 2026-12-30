@@ -65,3 +65,30 @@ test("moderation route authorizer returns only server-resolved reviewer identity
     ref: "moderator_user_01"
   });
 });
+
+test("named moderator route allow-list accepts only intended paths and methods", async () => {
+  const { isNamedModeratorRoute } = await import("../moderator-admin-route-auth.mjs");
+  const valid = [
+    ["/api/admin/listings", "GET"],
+    ["/api/admin/reports", "GET"],
+    ["/api/admin/users/0123456789abcdef/suspend", "POST"],
+    ["/api/admin/users/0123456789abcdef/restore", "POST"],
+    ["/api/admin/listings/0123456789abcdef/verify-owner", "POST"],
+    ["/api/admin/listings/0123456789abcdef/verify-metrics", "POST"],
+    ["/api/admin/listings/0123456789abcdef/approve", "POST"],
+    ["/api/admin/listings/0123456789abcdef/reject", "POST"],
+    ["/api/admin/reports/0123456789abcdef/review", "POST"],
+    ["/api/admin/reports/0123456789abcdef/dismiss", "POST"]
+  ];
+  for (const [path, method] of valid) assert.equal(isNamedModeratorRoute(path, method), true, path);
+  const invalid = [
+    ["/api/admin/users/not-hex/suspend", "POST"],
+    ["/api/admin/listings/0123456789abcdef/delete", "POST"],
+    ["/api/admin/reports/0123456789abcdef/approve", "POST"],
+    ["/api/admin/listings/0123456789abcdef/approve", "GET"],
+    ["/api/admin/listings", "POST"],
+    ["/api/admin/prospects/candidates", "GET"],
+    ["/api/admin/gmail-test", "POST"]
+  ];
+  for (const [path, method] of invalid) assert.equal(isNamedModeratorRoute(path, method), false, path);
+});
