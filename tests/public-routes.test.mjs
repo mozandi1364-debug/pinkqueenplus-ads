@@ -240,8 +240,8 @@ test("remaining public informational pages contain no monetary or payment termin
     .replace(/<[^>]+>/g, " ")
   ).join(" ");
   const metadata = pages.map(page => [
-    ...(page.match(/<title>[\\s\\S]*?<\\/title>/gi) || []),
-    ...(page.match(/<meta\\s+(?:name|property)="(?:description|og:title|og:description|twitter:title|twitter:description)"[^>]*>/gi) || [])
+    ...(page.match(/<title>[\s\S]*?<\/title>/gi) || []),
+    ...(page.match(/<meta\s+(?:name|property)="(?:description|og:title|og:description|twitter:title|twitter:description)"[^>]*>/gi) || [])
   ].join(" ")).join(" ");
   assert.doesNotMatch(visible + " " + metadata, /\b(?:price|pricing|paid placement|placement fee|fees?|commission|currency|payment|payments|wallet|escrow|withdrawal|banking|card details)\b|€|£|\$/i);
 });
