@@ -72,3 +72,29 @@ test("actual Worker moderation endpoint rejects an invalid named moderator cooki
   assert.equal(mock.calls.some(call => call.sql.includes("FROM pp_admin_config")), false);
   assert.equal(mock.writes.some(write => write.sql.includes("UPDATE pp_listings")), false);
 });
+
+test("actual Worker moderation endpoint accepts a fresh server-resolved moderator session and attributes the audit event to that moderator", async () => {
+  const now = Date.now();
+  const reviewerRef = "moderator_user_01";
+  const mock = makeEnv({
+    sessionRow: {
+      token_hash: "f".repeat(64),
+      user_id: reviewerRef,
+      created_at: new Date(now - 60_000).toISOString(),
+      expires_at: new Date(now + 60 * 60_000).toISOString(),
+      mfa_verified_at: new Date(now - 60_000).toISOString(),
+      revoked_at: null,
+      user_status: "active",
+      email_verified_at: new Date(now - 24 * 60 * 60_000).toISOString(),
+      access_revoked_at: null
+    }
+  });
+  const { response, body } = await moderationRequest(mock, { cookie: moderatorToken });
+  assert.equal(response.status, 200);
+  assert.equal(body.status, "active");
+  const listingUpdate = mock.writes.find(write => write.sql.includes("UPDATE pp_listings"));
+  assert.ok(listingUpdate, "verified listing should be approved");
+  const auditInsert = mock.writes.find(write => write.sql.includes("INSERT INTO pp_audit_events"));
+  assert.ok(auditInsert, "moderation action should be audited");
+  assert.equal(auditInsert.params[1], reviewerRef, "audit actor must be the server-resolved moderator");
+});
