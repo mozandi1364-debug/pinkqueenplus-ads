@@ -37,12 +37,14 @@ The Pages preview homepage is currently subject to a Cloudflare Trust & Safety r
 - Cloudflare Pages hosting and same-origin Pages Functions/API routing.
 - Cloudflare Worker API and D1 database.
 - Password hashing, expiring sessions and rate limits for sensitive actions.
+- Email verification and password recovery flows are implemented; successful use depends on outbound email delivery.
+- Time-based authenticator MFA (TOTP) is available for users who enroll it; it is not automatically enabled for every account.
 
 ## Transparency and limitations
 
 This is an early-stage marketplace. The database schema and application workflows do not imply that real users, approved publishers, advertising inventory or active partnerships exist. Availability depends on genuine publisher participation and moderation.
 
-The platform does not independently measure live impressions, unique-human clicks or campaign outcomes. Submitted evidence may be reviewed manually, but this is not continuous or automated metric verification. Local planning tools prepare drafts in the user's browser; they do not create campaigns, reserve inventory, upload entries or contact anyone.
+The platform does not independently measure live impressions, unique-human clicks or campaign outcomes. Submitted evidence may be reviewed manually, but this is not continuous or automated metric verification. Email verification and password recovery depend on successful delivery by the configured outbound email bridge. TOTP multi-factor authentication is available to accounts that complete enrollment. Local planning tools prepare drafts in the user's browser; they do not create campaigns, reserve inventory, upload entries or contact anyone.
 
 The platform does not provide escrow, wallet balances, commissions, withdrawals or payment processing. There are no placement prices or paid tiers.
 
