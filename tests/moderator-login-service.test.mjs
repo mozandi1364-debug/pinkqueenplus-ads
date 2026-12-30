@@ -55,6 +55,15 @@ test("rejects MFA challenges with expiry beyond the five-minute window", async (
   assert.equal(calls.some(([kind]) => kind === "session"), false);
 });
 
+test("rejects MFA challenges with expiry beyond the five-minute window", async () => {
+  const { handler, calls } = service({
+    createMfaChallenge: async () => ({ token: challenge, expiresAt: "2026-12-30T12:06:00.000Z" })
+  });
+  const response = await handler(request({ action: "password", email: "mod@example.com", password: "correct horse battery" }));
+  assert.equal(response.status, 503);
+  assert.equal(calls.some(([kind]) => kind === "session"), false);
+});
+
 test("successful MFA issues only a Secure HttpOnly SameSite Strict cookie", async () => {
   const { handler, calls } = service();
   const response = await handler(request({ action: "mfa", challenge, code: "123456" }));
