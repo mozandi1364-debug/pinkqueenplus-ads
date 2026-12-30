@@ -78,7 +78,8 @@ export function createModeratorLoginService({
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid request." }, 400);
 
     if (body.action === "password") {
-      if (Object.keys(body).some(key => !["action", "email", "password"].includes(key)) ||\n          typeof body.email !== "string" || body.email.length > 190 ||
+      if (Object.keys(body).some(key => !["action", "email", "password"].includes(key)) ||
+          typeof body.email !== "string" || body.email.length > 190 ||
           !EMAIL_PATTERN.test(body.email.trim()) || typeof body.password !== "string" ||
           body.password.length < 10 || body.password.length > 128) {
         return json({ error: "Invalid credentials." }, 400);
@@ -96,15 +97,19 @@ export function createModeratorLoginService({
       } catch {
         return json({ error: "MFA challenge is temporarily unavailable." }, 503);
       }
+      const challengeExpiry = Date.parse(challenge?.expiresAt);
+      const currentTime = Number(clock());
       if (!challenge || typeof challenge.token !== "string" || !CHALLENGE_PATTERN.test(challenge.token) ||
-          !Number.isFinite(Date.parse(challenge.expiresAt)) || Date.parse(challenge.expiresAt) <= Number(clock())) {
+          !Number.isFinite(challengeExpiry) || !Number.isFinite(currentTime) ||
+          challengeExpiry <= currentTime || challengeExpiry > currentTime + 5 * 60 * 1000) {
         return json({ error: "MFA challenge could not be created." }, 503);
       }
       return json({ mfaRequired: true, challenge: challenge.token, expiresAt: challenge.expiresAt }, 200);
     }
 
     if (body.action === "mfa") {
-      if (Object.keys(body).some(key => !["action", "challenge", "code"].includes(key)) ||\n          typeof body.challenge !== "string" || !CHALLENGE_PATTERN.test(body.challenge) ||
+      if (Object.keys(body).some(key => !["action", "challenge", "code"].includes(key)) ||
+          typeof body.challenge !== "string" || !CHALLENGE_PATTERN.test(body.challenge) ||
           typeof body.code !== "string" || !MFA_CODE_PATTERN.test(body.code)) {
         return json({ error: "A valid challenge and MFA code are required." }, 400);
       }
