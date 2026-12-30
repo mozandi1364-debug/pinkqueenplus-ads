@@ -1368,7 +1368,7 @@ export default {
           const result = await env.DB.prepare("SELECT id,email,display_name,role,status,created_at FROM pp_users ORDER BY created_at DESC LIMIT 200").all();
           return response(request, { users: result.results });
         }
-          (/^\/api\/admin\/users\/[a-f0-9]+\/(?:suspend|restore)$/.test(path) && request.method === "POST") ||
+        const userMatch = path.match(/^\/api\/admin\/users\/([a-f0-9]+)\/(suspend|restore)$/);
         if (userMatch && request.method === "POST") {
           const status = userMatch[2] === "suspend" ? "suspended" : "active";
           const result = await env.DB.prepare("UPDATE pp_users SET status=? WHERE id=?").bind(status,userMatch[1]).run();
@@ -1381,7 +1381,7 @@ export default {
           const result = await env.DB.prepare("SELECT r.id,r.listing_id,l.title listing_title,r.reason,r.details,r.status,r.created_at,u.email reporter_email,u.display_name reporter_name FROM pp_reports r JOIN pp_listings l ON l.id=r.listing_id JOIN pp_users u ON u.id=r.reporter_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").all();
           return response(request, { reports: result.results });
         }
-          (/^\/api\/admin\/reports\/[a-f0-9]+\/(?:review|dismiss)$/.test(path) && request.method === "POST");
+        const reportMatch = path.match(/^\/api\/admin\/reports\/([a-f0-9]+)\/(review|dismiss)$/);
         if (reportMatch && request.method === "POST") {
           const status = reportMatch[2] === "review" ? "reviewed" : "dismissed";
           const result = await env.DB.prepare("UPDATE pp_reports SET status=? WHERE id=? AND status='open'").bind(status,reportMatch[1]).run();
