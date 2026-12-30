@@ -279,7 +279,13 @@ test("advertiser with empty inventory gets a truthful no-inventory result", asyn
         return { bind() { return { first: async () => ({ count: 1 }) }; } };
       }
       if (sql.includes("FROM pp_listings WHERE status='active'")) {
-        return { all: async () => ({ results: [] }) };
+        return {
+          bind(...values) {
+            assert.deepEqual(values, ["technology", "Germany"]);
+            return { all: async () => ({ results: [] }) };
+          },
+          all: async () => ({ results: [] })
+        };
       }
       throw new Error("Unexpected SQL in semantic preview test: " + sql);
     }
