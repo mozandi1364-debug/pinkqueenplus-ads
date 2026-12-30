@@ -121,6 +121,63 @@ try {
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get("set-cookie") || "", /Max-Age=0/);
 
+  // Moderator MFA completion must create a distinct HttpOnly cookie and hide its token.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ authenticated: true, token, expiresAt: "future" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+    });
+  };
+  const moderatorLogin = await onRequest({
+    request: new Request(origin + "/api/admin/moderator/login", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "mfa", challenge: "c".repeat(64), code: "123456" })
+    })
+  });
+  const moderatorBody = await moderatorLogin.json();
+  const moderatorCookie = moderatorLogin.headers.get("set-cookie") || "";
+  assert.equal(moderatorLogin.status, 200);
+  assert.equal(moderatorBody.token, undefined);
+  assert.match(moderatorCookie, /__Host-pp_admin_session=/);
+  assert.match(moderatorCookie, /HttpOnly/);
+  assert.match(moderatorCookie, /Secure/);
+  assert.match(moderatorCookie, /SameSite=Strict/);
+  assert.match(moderatorCookie, /Max-Age=28800/);
+  assert.doesNotMatch(JSON.stringify(moderatorBody), new RegExp(token));
+
+  // The moderator cookie is forwarded only to /api/admin/* and is not confused with member auth.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ authenticated: true, role: "moderator" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  const moderatorSession = await onRequest({
+    request: new Request(origin + "/api/admin/moderator/session", {
+      headers: { Cookie: "__Host-pp_admin_session=" + token }
+    })
+  });
+  assert.equal(moderatorSession.status, 200);
+  assert.equal(upstreamRequest.init.headers.get("Cookie"), "__Host-pp_admin_session=" + token);
+  assert.equal(upstreamRequest.init.headers.get("Authorization"), null);
+
+  // Moderator logout clears only the moderator cookie after upstream success.
+  globalThis.fetch = async () => new Response(JSON.stringify({ success: true }), {
+    status: 200, headers: { "Content-Type": "application/json" }
+  });
+  const moderatorLogout = await onRequest({
+    request: new Request(origin + "/api/admin/moderator/logout", {
+      method: "POST",
+      headers: { Origin: origin, Cookie: "__Host-pp_admin_session=" + token, "Content-Type": "application/json" },
+      body: "{}"
+    })
+  });
+  assert.equal(moderatorLogout.status, 200);
+  assert.match(moderatorLogout.headers.get("set-cookie") || "", /__Host-pp_admin_session=; Max-Age=0/);
+
   console.log("PAGES COOKIE SESSION PROXY: PASS");
 } finally {
   globalThis.fetch = originalFetch;
