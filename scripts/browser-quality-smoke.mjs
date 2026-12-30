@@ -22,7 +22,11 @@ try {
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("requestfailed", request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || "request failed" }));
     const response = await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
-    if (!response || !response.ok()) failures.push(`${viewport.name}: homepage HTTP response was not successful`);
+    if (!response || !response.ok()) {
+      failures.push(`${viewport.name}: homepage unavailable (HTTP ${response?.status() ?? "no response"}); browser assertions were skipped.`);
+      await page.close();
+      continue;
+    }
 
     await page.locator("#public-listings").waitFor({ state: "visible", timeout: 15000 });
     await page.waitForFunction(() => {
