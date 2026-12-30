@@ -29,7 +29,7 @@ jobs:
             slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28 | sed -E 's/-+$//')"
             echo "PINKQUEENPLUS_BASE_URL=https://${slug}.pinkqueenplus-ads-preview.pages.dev/" >> "$GITHUB_ENV"
           else
-            echo "PINKQUEENPLUS_BASE_URL=https://mozandi1364-debug.github.io/pinkqueenplus-ads/" >> "$GITHUB_ENV"
+            echo "PINKQUEENPLUS_BASE_URL=https://pinkqueenplus-ads-preview.pages.dev/" >> "$GITHUB_ENV"
           fi
       - name: Wait for the pull request preview
         if: github.event_name == 'pull_request'
