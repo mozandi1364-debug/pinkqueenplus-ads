@@ -7,7 +7,7 @@ import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semantic
 import { createModeratorSessionStatusHandler } from "./moderator-session-status-route.mjs";
 import { createModeratorLoginRoute } from "./moderator-login-route.mjs";
 import { createNamedModeratorSessionAuthenticator } from "./named-moderator-session-auth.mjs";
-import { createModerationRouteAuthenticator } from "./moderator-admin-route-auth.mjs";
+import { createModerationRouteAuthenticator, isNamedModeratorRoute } from "./moderator-admin-route-auth.mjs";
 const ALLOWED_ORIGINS = new Set([
   "https://mozandi1364-debug.github.io",
   "https://pinkqueenplus-ads-preview.pages.dev"
@@ -1291,12 +1291,7 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const isGeoImport = path === "/api/admin/hive/geography/units" && request.method === "POST";
         const isDomainImport = path === "/api/admin/hive/domains/import" && request.method === "POST";
-        const isModerationRoute =
-          (path === "/api/admin/listings" && request.method === "GET") ||
-          (path === "/api/admin/reports" && request.method === "GET") ||
-          (/^\/api\/admin\/users\/[a-f0-9]+\/(?:suspend|restore)$/.test(path) && request.method === "POST") ||
-          (/^\/api\/admin\/listings\/[a-f0-9]+\/(?:verify-owner|verify-metrics|approve|reject)$/.test(path) && request.method === "POST") ||
-          (/^\/api\/admin\/reports\/[a-f0-9]+\/(?:review|dismiss)$/.test(path) && request.method === "POST") ;
+        const isModerationRoute = isNamedModeratorRoute(path, request.method);
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
         const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
         let reviewerIdentity = null;
