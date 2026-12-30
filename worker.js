@@ -1287,9 +1287,9 @@ export default {
       if (path.startsWith("/api/admin/")) {
         const isGeoImport = path === "/api/admin/hive/geography/units" && request.method === "POST";
         const isDomainImport = path === "/api/admin/hive/domains/import" && request.method === "POST";
+        const isModerationRoute = isNamedModeratorRoute(path, request.method);
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
         const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
-        const isModerationRoute = isNamedModeratorRoute(path, request.method);
         let reviewerIdentity = null;
         try {
           if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
@@ -1386,7 +1386,7 @@ export default {
           const body = await jsonBody(request);
           const method = ["website_control","official_social","domain_email","manual_document","other_public_evidence"].includes(body.method) ? body.method : "";
           if (!method || !validText(body.note, 1000)) return response(request, { error: "A verification method and review note are required." }, 400);
-          const result = await env.DB.prepare("UPDATE pp_listings SET owner_verification_status='verified',owner_verification_method=?,owner_verification_note=?,owner_verified_at=CURRENT_TIMESTAMP,owner_verified_by='moderator-key',updated_at=CURRENT_TIMESTAMP WHERE id=? AND ownership_evidence_url IS NOT NULL AND status IN ('pending','active')").bind(method,body.note.trim(),ownerVerifyMatch[1]).run();
+          const result = await env.DB.prepare("UPDATE pp_listings SET owner_verification_status='verified',owner_verification_method=?,owner_verification_note=?,owner_verified_at=CURRENT_TIMESTAMP,owner_verified_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND ownership_evidence_url IS NOT NULL AND status IN ('pending','active')").bind(method,body.note.trim(),reviewerIdentity.ref,ownerVerifyMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "Listing not found or no ownership evidence was submitted." }, 404);
           await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),reviewerIdentity.ref,"listing.owner_verified","listing",ownerVerifyMatch[1]).run();
           return response(request, { id: ownerVerifyMatch[1], ownerVerificationStatus: "verified", method, notice: "Ownership evidence reviewed and recorded. Listing publication still requires separate moderation approval." });
