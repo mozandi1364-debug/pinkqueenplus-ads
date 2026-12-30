@@ -66,7 +66,8 @@ export function createModeratorLoginRoute({ db, encryptionKey, allowedOrigin, cl
     createSession: input => sessions.create(input)
   });
   return async request => {
-    if (request.method === "DELETE" || (request.method === "POST" && new URL(request.url).pathname.endsWith("/logout"))) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname.endsWith("/logout") && (request.method === "DELETE" || request.method === "POST")) {
       if (request.headers.get("Origin") !== allowedOrigin) return Response.json({ error: "Forbidden." }, { status: 403, headers: { "Cache-Control": "no-store" } });
       const token = readCookie(request);
       if (token) await sessions.revoke(await digestModeratorSessionToken(token));
