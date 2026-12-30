@@ -11,7 +11,7 @@ if (!blocks.length) throw new Error("No inline JavaScript blocks were found.");
 for (let i = 0; i < blocks.length; i++) {
   const [, attrs, body] = blocks[i];
   const filename = `index.html:inline-script-${i + 1}`;
-  if (/\\btype\\s*=\\s*["']module["']/i.test(attrs)) {
+  if (/\btype\s*=\s*["']module["']/i.test(attrs)) {
     const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], {
       input: body,
       encoding: "utf8"
