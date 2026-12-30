@@ -25,6 +25,8 @@ jobs:
       - run: node --check named-moderator-session-auth.mjs
       - run: node --check moderator-session-d1-store.mjs
       - run: node --check moderator-login-service.mjs
+      - run: node --check moderator-session-status-route.mjs
+      - run: node --check worker.js
       - run: python3 scripts/test_moderator_session_migration.py
       - run: node --check tests/d1-local/worker.mjs
       - run: node --check scripts/test-moderator-d1-local.mjs
@@ -33,4 +35,4 @@ jobs:
       - name: Exercise moderator session lifecycle through Miniflare D1 binding
         run: node scripts/test-moderator-d1-local.mjs
       - run: node -e "JSON.parse(require('node:fs').readFileSync('schemas/publisher-human-review.schema.json', 'utf8')); JSON.parse(require('node:fs').readFileSync('schemas/publisher-review-audit-event.schema.json', 'utf8'))"
-      - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs tests/named-moderator-session-auth.test.mjs tests/moderator-session-d1-store.test.mjs tests/moderator-login-service.test.mjs tests/pages-cookie-proxy.test.mjs
+      - run: node --test tests/opportunity-match-gate.test.mjs tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs tests/named-moderator-session-auth.test.mjs tests/moderator-session-d1-store.test.mjs tests/moderator-login-service.test.mjs tests/pages-cookie-proxy.test.mjs tests/moderator-session-status-route.test.mjs
