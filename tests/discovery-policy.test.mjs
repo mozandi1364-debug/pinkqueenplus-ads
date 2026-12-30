@@ -35,7 +35,7 @@ test("redirect policy blocks cross-origin targets, loops and excess hops", () =>
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/about", visitedUrls: ["https://a.example/about"] }).reason, "redirect_loop_detected");
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/private" }).reason, "redirect_path_not_allowed");
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/about?token=x" }).reason, "redirect_path_not_allowed");
-  assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/next", redirectCount: DISCOVERY_LIMITS.maxRedirects }).reason, "redirect_limit_reached");
+  assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/about", redirectCount: DISCOVERY_LIMITS.maxRedirects }).reason, "redirect_limit_reached");
 });
 test("batch planner caps domains and skips duplicate or cooling hosts", () => {
   const candidates = [{ websiteUrl: "https://www.one.example/" }, { websiteUrl: "https://one.example/about" }, { websiteUrl: "https://two.example/" }, { websiteUrl: "https://three.example/" }];
