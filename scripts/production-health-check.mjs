@@ -9,7 +9,8 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
       const bodyText = await response.text();
       let body = null;
       try { body = bodyText ? JSON.parse(bodyText) : null; } catch {}
-      const valid = response.status === expectedStatus && validate({ body, bodyText, response });
+      const statusMatches = Array.isArray(expectedStatus) ? expectedStatus.includes(response.status) : response.status === expectedStatus;
+      const valid = statusMatches && validate({ body, bodyText, response });
       checks.push({ name, ok: valid, expectedStatus, actualStatus: response.status, detail: valid ? "ok" : "unexpected response" });
     } catch (error) {
       checks.push({ name, ok: false, expectedStatus, actualStatus: null, detail: String(error?.message || error).slice(0, 180) });
@@ -18,7 +19,7 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
 
   await check("worker_health_and_database", worker + "/api/health", 200,
     ({ body }) => body?.status === "operational" && body?.database === "connected");
-  await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", 403);
+  await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", [401, 403]);
   const cacheBust = "?_healthcheck=" + Date.now();
   await check("public_admin_route_not_found", pages + "/admin/" + cacheBust, 404);
   await check("public_listing_directory_available", pages + "/listing/", 200,
