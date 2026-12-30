@@ -9,6 +9,7 @@ on:
       - "admin/outreach.html"
       - "admin/index.html"
       - "tests/email-outreach-specialists.test.mjs"
+      - "tests/robots-policy.test.mjs"
       - "tests/check-outreach-ui.test.mjs"
       - ".github/workflows/email-outreach-tests.yml"
   push:
@@ -36,9 +37,9 @@ jobs:
         with:
           node-version: 22
       - name: Check Worker and specialist module syntax
-        run: node --check worker.js && node --check outreach/email-specialists.mjs
+        run: node --check worker.js && node --check outreach/email-specialists.mjs && node --check outreach/robots-policy.mjs
       - name: Run outreach specialist tests
-        run: node --test tests/email-outreach-specialists.test.mjs
+        run: node --test tests/email-outreach-specialists.test.mjs tests/robots-policy.test.mjs
       - name: Validate admin UI script and safety labels
         run: node --test tests/check-outreach-ui.test.mjs
       - name: Validate additive D1 migration
