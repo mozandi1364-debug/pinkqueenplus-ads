@@ -20,3 +20,10 @@ assert.ok(!workflow.includes("GEO_AUTO_BATCH:"), "Scheduled automatic batches mu
 assert.ok(workflow.includes("cancel-in-progress: false"), "Geography imports must not be cancelled mid-batch.");
 assert.ok(!/crawl|scrape|outreach|send email/i.test(importer), "Geography import must not crawl or contact businesses.");
 console.log("GEONAMES EXPANDED IMPORT SAFEGUARDS: PASS");
+
+const browserSmoke = readFileSync("scripts/browser-quality-smoke.mjs", "utf8");
+const browserWorkflow = readFileSync(".github/workflows/browser-quality-smoke.yml", "utf8");
+assert.ok(browserSmoke.includes("https://pinkqueenplus-ads-preview.pages.dev/"), "Browser smoke default must use canonical Cloudflare Pages.");
+assert.ok(browserWorkflow.includes("SMOKE_URL: https://pinkqueenplus-ads-preview.pages.dev/"), "Browser smoke workflow must use canonical Cloudflare Pages.");
+assert.ok(browserWorkflow.includes("persist_evidence:"), "Production evidence persistence must require an explicit manual input.");
+assert.ok(browserSmoke.includes('process.env.HIVE_PERSIST_EVIDENCE === "true"'), "Production D1 evidence writes must be opt-in.");
