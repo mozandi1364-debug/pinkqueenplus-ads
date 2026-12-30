@@ -50,46 +50,27 @@ async function get(url) {
   return response.text();
 }
 
-export async function runAudit(baseUrl = "https://pinkqueenplus-ads-preview.pages.dev/", fetchText = get) {
+export async function runAudit(baseUrl = "https://mozandi1364-debug.github.io/pinkqueenplus-ads/") {
   const root = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   const [sitemapResult, robotsResult] = await Promise.allSettled([
-    fetchText(new URL("sitemap.xml", root).href),
-    fetchText(new URL("robots.txt", root).href),
+    get(new URL("sitemap.xml", root).href),
+    get(new URL("robots.txt", root).href),
   ]);
-  if (sitemapResult.status !== "fulfilled") {
-    const reason = sitemapResult.reason?.message ?? "Unknown sitemap fetch error";
-    if (/HTTP 403/.test(reason)) {
-      return {
-        generated_at: new Date().toISOString(), audit_status: "blocked", blocked_reason: reason,
-        base_url: root, sitemap_url_count: 0, sitemap_unique_url_count: 0,
-        robots_fetch_ok: false, pages_fetched: 0, pages_failed: 0,
-        pages_with_issues: 0, pages_with_dynamic_placeholders: 0, pages: [],
-        robots_excerpt: `Not fetched because the canonical host returned ${reason}.`,
-      };
-    }
-    throw new Error(`Sitemap fetch failed: ${reason}`);
-  }
+  if (sitemapResult.status !== "fulfilled") throw new Error(`Sitemap fetch failed: ${sitemapResult.reason.message}`);
   const urls = extractLocs(sitemapResult.value);
   const pages = await Promise.all(urls.map(async (url) => {
-    try { return inspectHtml(await fetchText(url), url); }
-    catch (error) {
-      if (/HTTP 403/.test(error.message ?? "")) {
-        return { url, blocked: true, block_reason: error.message, issues: ["blocked"], placeholders: [] };
-      }
-      return { url, fetch_error: error.message, issues: ["fetch_error"], placeholders: [] };
-    }
+    try { return inspectHtml(await get(url), url); }
+    catch (error) { return { url, fetch_error: error.message, issues: ["fetch_error"], placeholders: [] }; }
   }));
   const robots = robotsResult.status === "fulfilled" ? robotsResult.value : `FETCH ERROR: ${robotsResult.reason.message}`;
   return {
     generated_at: new Date().toISOString(),
-    audit_status: pages.some((p) => p.blocked) ? "blocked" : "completed",
     base_url: root,
     sitemap_url_count: urls.length,
     sitemap_unique_url_count: new Set(urls).size,
     robots_fetch_ok: robotsResult.status === "fulfilled",
-    pages_fetched: pages.filter((p) => !p.fetch_error && !p.blocked).length,
+    pages_fetched: pages.filter((p) => !p.fetch_error).length,
     pages_failed: pages.filter((p) => p.fetch_error).length,
-    pages_blocked: pages.filter((p) => p.blocked).length,
     pages_with_issues: pages.filter((p) => p.issues?.length).length,
     pages_with_dynamic_placeholders: pages.filter((p) => p.placeholders?.length).length,
     pages,
@@ -102,10 +83,8 @@ export function toMarkdown(report) {
     "# PinkQueenPlus Ads — Read-only SEO and discoverability audit",
     "",
     `Generated: ${report.generated_at}`,
-    `Audit status: ${report.audit_status ?? "completed"}`,
-    ...(report.blocked_reason ? [`Blocked reason: ${report.blocked_reason}`] : []),
     `Sitemap URLs: ${report.sitemap_url_count} (unique: ${report.sitemap_unique_url_count})`,
-    `Fetched: ${report.pages_fetched}; failed: ${report.pages_failed}; blocked: ${report.pages_blocked ?? 0}`,
+    `Fetched: ${report.pages_fetched}; failed: ${report.pages_failed}`,
     `Pages with metadata issues: ${report.pages_with_issues}`,
     `Pages with dynamic loading placeholders: ${report.pages_with_dynamic_placeholders}`,
     "",
@@ -135,5 +114,5 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     writeFile(jsonOutput, JSON.stringify(report, null, 2) + "\n"),
   ]);
   console.log(JSON.stringify({ output, jsonOutput, sitemap_urls: report.sitemap_url_count, fetched: report.pages_fetched, failed: report.pages_failed, metadata_issues: report.pages_with_issues, dynamic_placeholders: report.pages_with_dynamic_placeholders }));
-  if (report.pages_failed > 0 || report.audit_status === "error") process.exitCode = 1;
+  if (report.pages_failed > 0) process.exitCode = 1;
 }

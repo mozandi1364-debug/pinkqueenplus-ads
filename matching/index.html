@@ -13,10 +13,10 @@
 </style>
 </head>
 <body><div class="wrap">
-<header><a class="brand" href="../">PinkQueenPlus <b>Ads</b></a><nav><a href="../advertiser-planner/">Plan a campaign</a> · <a href="../campaigns/">Campaigns</a> · <a href="../messages/">Messages</a> · <a href="../listings/">Browse listings</a></nav></header>
+<header><a class="brand" href="../">PinkQueenPlus <b>Ads</b></a><nav><a href="../campaigns/">Campaigns</a> · <a href="../messages/">Messages</a> · <a href="../listings/">Browse listings</a></nav></header>
 <main>
 <h1>Find publisher opportunities</h1>
-<p class="muted">Preview active, approved publisher listings using transparent criteria. This tool is read-only: it does not contact publishers or create campaigns.</p>
+<p class="muted">Preview active, approved publisher listings using transparent criteria. This tool is read-only: it does not contact publishers, create campaigns, reserve placements or process payments.</p>
 <div id="auth" class="panel">Checking your account…</div>
 <section id="matchPanel" class="panel hidden">
 <h2>Matching criteria</h2>
@@ -26,14 +26,13 @@
 <label class="field">Publisher country<input name="country" maxlength="80" placeholder="Singapore"></label>
 <label class="field">Language<input name="language" maxlength="40" placeholder="English"></label>
 <label class="field">Media format<input name="mediaFormat" maxlength="80" placeholder="Website"></label>
-<label class="field full">Describe your campaign in plain language<textarea name="brief" maxlength="320" rows="3" placeholder="I am looking for technology publishers in India with English newsletters and startup-founder audiences."></textarea><small class="muted">The multilingual AI matcher compares meaning across publisher descriptions. Your brief is used only for this read-only preview; no messages or campaigns are created.</small></label>
-<label class="field full">Optional exact context terms<input name="keywords" maxlength="320" placeholder="AI, fintech, startup founders"></label>
+<label class="field full">Contextual audience keywords<input name="keywords" maxlength="320" placeholder="AI, fintech, startup founders"></label>
 <label class="field">Minimum declared monthly reach<input name="minMonthlyReach" type="number" min="0" max="1000000000" step="1" placeholder="10000"></label>
 <label class="field full" style="display:flex;align-items:center;gap:10px"><input name="semantic" type="checkbox" checked> Use multilingual semantic matching (free daily budget; automatic rules-only fallback)</label>
 <div class="field full"><button class="btn" type="submit">Preview publisher matches</button></div>
 </form>
 <p id="matchStatus" class="status" role="status">No request submitted.</p>
-<p class="muted">Semantic mode uses multilingual text embeddings with a bounded free inference allowance. The Vectorize-backed approved-listing index and D1 tracking migration are deployed. Only active approved publisher listings are eligible for indexing; advertiser query embeddings remain transient. No approved active listings currently exist, so no live publisher matches can be returned. The system does not target sensitive personal attributes.</p>
+<p class="muted">Semantic mode uses multilingual text embeddings with a bounded free allowance. It does not store embeddings or target sensitive personal attributes.</p>
 </section>
 <section id="reachPanel" class="panel hidden" aria-live="polite"></section>
 <section id="results" aria-live="polite"></section>
@@ -41,8 +40,7 @@
 </main>
 <footer>© 2026 PinkQueenPlus Ads · <a href="../">Home</a> · <a href="../trust/">Trust</a> · <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a></footer>
 </div>
-<script type="module">
-import { combineBriefKeywords } from "../matching-brief.mjs";
+<script>
 (()=> {
   const API=location.hostname.endsWith(".pages.dev")?"":"https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
   const cookieMode=location.hostname.endsWith(".pages.dev");
@@ -84,7 +82,7 @@ import { combineBriefKeywords } from "../matching-brief.mjs";
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     const button=event.currentTarget.querySelector("button");
-    const keywords=combineBriefKeywords(form.get("brief")||"",form.get("keywords")||"");
+    const keywords=String(form.get("keywords")||"").split(",").map(x=>x.trim()).filter(Boolean);
     const criteria={
       category:String(form.get("category")||"").trim(),
       country:String(form.get("country")||"").trim(),
@@ -95,10 +93,10 @@ import { combineBriefKeywords } from "../matching-brief.mjs";
     };
     button.disabled=true;$("matchStatus").textContent="Checking active publisher listings…";$("results").replaceChildren();$("reachPanel").classList.add("hidden");
     try{
-      const useSemantic=form.get("semantic")==="on" || String(form.get("brief")||"").trim().length>0;
+      const useSemantic=form.get("semantic")==="on";
       const data=await req(useSemantic?"/api/matching/semantic-preview":"/api/matching/preview",{method:"POST",body:JSON.stringify(criteria)});
-      const mode=data.matchingMode==="vectorize_semantic_plus_explainable_rules"?"Vectorize semantic + explainable rules":data.matchingMode==="multilingual_semantic_plus_explainable_rules"?"Multilingual semantic + explainable rules":data.matchingMode==="explainable_rules_fallback"?"Rules-only fallback":data.matchingMode==="no_inventory"?"No active inventory":useSemantic?"Semantic mode unavailable":"Explainable rules";
-      $("matchStatus").textContent=data.matches.length+" active publisher match(es) returned · "+mode+".";
+      const mode=data.matchingMode==="multilingual_semantic_plus_explainable_rules"?"Multilingual semantic + explainable rules":data.matchingMode==="explainable_rules_fallback"?"Rules-only fallback":data.matchingMode==="no_inventory"?"No active inventory":useSemantic?"Semantic mode unavailable":"Explainable rules";
+      $("matchStatus").textContent=data.matches.length+" active publisher match(es) returned · "+mode.
       const reach=data.reachEstimate||{};
       $("reachPanel").classList.remove("hidden");$("reachPanel").replaceChildren(
         node("h2","","Estimated combined monthly reach"),

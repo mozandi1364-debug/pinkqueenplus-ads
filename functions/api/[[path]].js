@@ -14,7 +14,6 @@ function securityHeaders(headers) {
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  headers.set("Strict-Transport-Security", "max-age=31536000");
   headers.delete("Access-Control-Allow-Origin");
   headers.delete("Access-Control-Allow-Credentials");
   headers.set("Vary", "Cookie");
@@ -24,12 +23,12 @@ function securityHeaders(headers) {
 export async function onRequest({ request }) {
   const url = new URL(request.url);
   if (url.pathname !== "/api" && !url.pathname.startsWith("/api/")) {
-    return new Response("Not found", { status: 404, headers: securityHeaders(new Headers()) });
+    return new Response("Not found", { status: 404 });
   }
 
   const method = request.method.toUpperCase();
   if (!["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"].includes(method)) {
-    return new Response("Method not allowed", { status: 405, headers: securityHeaders(new Headers({ Allow: "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS" })) });
+    return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS" } });
   }
 
   // Unsafe requests must originate from this exact Pages origin. This is the CSRF boundary

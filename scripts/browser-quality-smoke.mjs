@@ -78,54 +78,13 @@ try {
       };
     });
 
-    const keyboard = [];
-    const keyboardSeen = new Set();
-    for (let tab = 0; tab < 30; tab += 1) {
-      await page.keyboard.press("Tab");
-      const focused = await page.evaluate(() => {
-        const el = document.activeElement;
-        if (!el || el === document.body) return null;
-        const path = [];
-        for (let node = el; node && node !== document.body; node = node.parentElement) {
-          let sameTagIndex = 0;
-          for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-            if (sibling.tagName === node.tagName) sameTagIndex += 1;
-          }
-          path.unshift(node.tagName.toLowerCase() + ":" + sameTagIndex);
-        }
-        const style = getComputedStyle(el);
-        const rect = el.getBoundingClientRect();
-        const visible = style.display !== "none" && style.visibility !== "hidden" &&
-          rect.width > 0 && rect.height > 0;
-        const focusVisible = el.matches(":focus-visible");
-        const indicatorVisible = focusVisible &&
-          ((style.outlineStyle !== "none" && style.outlineStyle !== "hidden" && parseFloat(style.outlineWidth) > 0) ||
-            (style.boxShadow !== "none" && style.boxShadow !== ""));
-        return {
-          path: path.join(">"),
-          tag: el.tagName,
-          role: el.getAttribute("role"),
-          label: (el.getAttribute("aria-label") || el.innerText || el.getAttribute("href") || "").trim().slice(0, 100),
-          visible,
-          focusVisible,
-          indicatorVisible,
-          outline: style.outlineStyle + " " + style.outlineWidth,
-          boxShadow: style.boxShadow
-        };
-      });
-      if (!focused) continue;
-      if (keyboardSeen.has(focused.path)) break;
-      keyboardSeen.add(focused.path);
-      keyboard.push(focused);
-    }
-    const keyboardSummary = {
-      visited: keyboard.length,
-      focusIndicatorFailures: keyboard.filter(item => !item.visible || !item.focusVisible || !item.indicatorVisible)
-    };
-    if (keyboard.length === 0) failures.push(`${viewport.name}: keyboard navigation did not reach a focusable element`);
-    if (keyboardSummary.focusIndicatorFailures.length) {
-      failures.push(`${viewport.name}: ${keyboardSummary.focusIndicatorFailures.length} keyboard stops lack a visible focus indicator`);
-    }
+    await page.keyboard.press("Tab");
+    const keyboard = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return { focusReached: false, tag: null, outline: "none", boxShadow: "none" };
+      const style = getComputedStyle(el);
+      return { focusReached: true, tag: el.tagName, outline: style.outlineStyle + " " + style.outlineWidth, boxShadow: style.boxShadow };
+    });
 
     if (!audit.title.includes("PinkQueenPlus Ads")) failures.push(`${viewport.name}: unexpected page title`);
     if (!audit.lang) failures.push(`${viewport.name}: html lang attribute is missing`);
@@ -136,7 +95,7 @@ try {
     }
     if (audit.horizontalOverflow) failures.push(`${viewport.name}: horizontal page overflow detected`);
     if (pageErrors.length) failures.push(`${viewport.name}: browser errors: ${pageErrors.join("; ")}`);
-    results.push({ viewport: viewport.name, ...audit, keyboard: keyboardSummary, keyboardStops: keyboard, pageErrors, failedRequests });
+    results.push({ viewport: viewport.name, ...audit, keyboard, pageErrors, failedRequests });
     await page.close();
   }
 } finally {
@@ -156,9 +115,9 @@ const factors = [
   },
   {
     factor: "keyboard_access",
-    status: results.every(x => x.keyboard.visited > 0 && x.keyboard.focusIndicatorFailures.length === 0) ? "pass" : "needs_attention",
-    evidence: { keyboardFocus: results.map(x => ({ viewport: x.viewport, ...x.keyboard, sampledStops: x.keyboardStops })) },
-    recommendation: "This bounded tab-order and focus-indicator sweep is not a full keyboard-only journey test; verify dialogs, menus, forms, escape behavior and screen-reader announcements manually."
+    status: results.every(x => x.keyboard.focusReached && !x.keyboard.outline.startsWith("none 0px")) ? "observed" : "needs_attention",
+    evidence: { keyboardFocus: results.map(x => ({ viewport: x.viewport, ...x.keyboard })) },
+    recommendation: "A first-tab focus check is only a smoke test; complete keyboard-only journey testing and focus visibility review."
   },
   {
     factor: "color_contrast",

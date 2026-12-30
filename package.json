@@ -6,7 +6,6 @@
     "node": ">=22"
   },
   "scripts": {
-    "build:pages": "node scripts/build-pages.mjs",
-    "test:publisher-discovery": "node --test tests/probe-publisher-sites.test.mjs"
+    "build:pages": "node scripts/build-pages.mjs"
   }
 }

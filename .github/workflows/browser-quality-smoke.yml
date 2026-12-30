@@ -75,10 +75,8 @@ jobs:
               raise SystemExit(f"Expected one H1, found {audit.h1}")
           if not all(path in audit.links for path in ("/pinkqueenplus-ads/", "/pinkqueenplus-ads/listings/")):
               raise SystemExit("Required navigation links are missing")
-          if "const match = location.pathname.match" not in source or "location.replace(target)" not in source:
-              raise SystemExit("Scoped pretty-listing fallback is missing")
-          if 'query.set("slug", match[1])' not in source or "if (!match) return" not in source:
-              raise SystemExit("404 fallback must redirect only listing paths and preserve query parameters")
+          if "<script" in source.lower():
+              raise SystemExit("404 page must remain script-free")
           print("404 PAGE VALIDATION: PASS")
           PY
       - name: Verify admin API error details are redacted
@@ -121,7 +119,7 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28 | sed -E 's/-+$//')"
+            slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28)"
             echo "PAGES_PREVIEW_URL=https://${slug}.pinkqueenplus-ads-preview.pages.dev" >> "$GITHUB_ENV"
           else
             echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-preview.pages.dev" >> "$GITHUB_ENV"

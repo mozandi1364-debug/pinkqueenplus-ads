@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28 | sed -E 's/-+$//')"
+            slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28)"
             echo "PINKQUEENPLUS_BASE_URL=https://${slug}.pinkqueenplus-ads-preview.pages.dev/" >> "$GITHUB_ENV"
           else
             echo "PINKQUEENPLUS_BASE_URL=https://mozandi1364-debug.github.io/pinkqueenplus-ads/" >> "$GITHUB_ENV"

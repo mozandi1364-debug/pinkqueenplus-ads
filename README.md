@@ -1,138 +1,92 @@
 # PinkQueenPlus Ads
 
-**A free global advertising discovery marketplace for advertisers, publishers and independent creators.**
+**PinkQueenPlus Ads** is an early-stage advertising marketplace designed to connect businesses with independent publishers, websites, channels, newsletters and creators.
 
-PinkQueenPlus Ads is an early-stage open-source project exploring how advertisers can discover websites, social channels, newsletters, podcasts and creator-led media, while publishers can present their advertising opportunities.
+The platform is intentionally separate from any retail storefront experience. Its purpose is to support direct advertising partnerships between advertisers and media owners.
 
-- **Canonical live website:** https://pinkqueenplus-ads-preview.pages.dev/
-- **Repository:** https://github.com/mozandi1364-debug/pinkqueenplus-ads
+
+## Explore the live platform
+
+- **Live marketplace:** https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+- **Publisher opportunities:** https://mozandi1364-debug.github.io/pinkqueenplus-ads/publisher-opportunities/
 - **API health:** https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/health
-- **License:** MIT
 
-> **Project status:** Early stage. The marketplace needs real publishers and advertisers to participate. The existence of a discovered public page does not mean that advertising inventory, availability or audience metrics have been confirmed.
+## Why this project may be useful
 
-## Why this project exists
+PinkQueenPlus Ads explores a lightweight, direct marketplace model for discovering independent advertising inventory across websites, social channels, newsletters, podcasts and creator media. It is built with a static web frontend, a Cloudflare Worker API and a D1 database rather than a large hosted marketplace framework.
 
-Finding relevant independent media and creator channels is fragmented. PinkQueenPlus Ads aims to make discovery and direct introductions easier through a simple, global marketplace model.
+If you are interested in open web marketplaces, creator monetisation, independent publishing, or lightweight serverless applications, please take a look. **If you find the project useful, consider giving this repository a star** — stars help other developers discover projects, but they are not endorsements or proof of product quality.
 
-The platform is designed around:
-- Advertisers discovering relevant publisher opportunities.
-- Publishers presenting their websites and media channels.
-- Direct advertiser–publisher communication and independent collaboration.
-- Clear separation between public discovery, human review and confirmed inventory.
+## Project status and transparency
 
-## Free by design
+This is an early-stage project. The public listing feed may be empty while the first real publishers join. There are no guaranteed campaign outcomes, and the platform does not currently process payments or independently measure live impressions and unique-human clicks. See [Current limitations](#current-limitations) before evaluating or contributing.
 
-- Browsing and basic marketplace participation are intended to remain free.
-- Advertisers and publishers arrange collaborations directly with one another.
-- The platform does not process payments, commissions, escrow, wallets or withdrawals.
-- Public listings must not display prices, currencies or payment requests.
-- No campaign outcome, traffic, sales, reach or ranking is guaranteed.
+## Feedback, contributions and launch materials
 
-## Explore
+Issues and constructive feedback are welcome. Useful contributions include accessibility improvements, security reviews, documentation fixes, internationalisation, testing, and ideas for responsible publisher discovery. Please do not submit private credentials, personal data, or unsolicited advertising lists in issues.
 
-- [Open the live marketplace](https://pinkqueenplus-ads-preview.pages.dev/)
-- [Browse listings](https://pinkqueenplus-ads-preview.pages.dev/listings/)
-- [For advertisers](https://pinkqueenplus-ads-preview.pages.dev/advertisers/)
-- [For publishers](https://pinkqueenplus-ads-preview.pages.dev/publishers/)
-- [Trust and operating standards](https://pinkqueenplus-ads-preview.pages.dev/trust/)
-- [Privacy policy](https://pinkqueenplus-ads-preview.pages.dev/privacy/)
-- [Terms of service](https://pinkqueenplus-ads-preview.pages.dev/terms/)
+See the [Community Launch Kit](docs/COMMUNITY_LAUNCH_KIT.md) for accurate project introductions for developers, publishers and advertisers, plus a responsible outreach sequence. It is a reusable guide only; it does not mean external promotion has been sent.
 
-Check the live site before relying on any particular flow; routes and capabilities may change during development.
+## Product journeys
 
-## Current capabilities and limitations
-
-The codebase includes a static web frontend, a Cloudflare Worker API and a Cloudflare D1 database. The product has been developed around account access, publisher listing workflows, moderation, discovery and private advertiser–publisher communication.
-
-The live marketplace may have no approved listings. Do not interpret research candidates, discovered pages, evidence-qualified prospects or database agent/task records as real publishers, confirmed advertising inventory or independently running AI agents.
-
-The platform does not currently establish independently verified live impressions, unique-human clicks, automated campaign delivery, guaranteed results or payment processing. Publisher-provided audience figures must be treated as self-reported unless a documented review explicitly establishes otherwise. Some user journeys remain incomplete and require real-user testing.
+- **Advertisers:** browse approved publisher opportunities, filter listings and start a private conversation with a publisher.
+- **Publishers:** create an account, submit a media listing for review and describe their media format, language, audience, publisher-reported reach, evidence links and proposed pricing.
+- **Moderators:** review pending submissions through a separate, non-indexed moderation console.
 
 ## Architecture
 
-- **Frontend:** static HTML, CSS and JavaScript.
+- **Frontend:** static HTML, CSS and JavaScript hosted on GitHub Pages.
 - **API:** Cloudflare Worker.
 - **Database:** Cloudflare D1 (SQLite).
-- **Hosting:** Cloudflare Pages public site at https://pinkqueenplus-ads-preview.pages.dev/; the old GitHub Pages URL remains a legacy mirror and is not the canonical address.
-- **AI/search:** optional semantic and discovery components are under development; production end-to-end capability must be verified before being described as active.
+- **Authentication:** email and password accounts with server-side password hashing and expiring sessions.
+- **Messaging:** authenticated conversations and private messages between listing owners and interested advertisers.
 
-See the repository source and current deployment checks for implementation details. Do not assume that an open pull request or preview deployment is part of the production site.
+## Public routes
 
-## Join the community — make your first contribution in 10 minutes
+- '/' — homepage and account entry
+- '/listings/' — approved advertising opportunities and filters
+- '/advertisers/' — advertiser onboarding
+- '/publishers/' — publisher onboarding
+- '/trust/' — operating standards and capability disclosures
+- '/about/' — platform purpose and operating model
+- '/campaign-kit/' — campaign planning checklist, agreement starter and UTM link builder
+- '/publisher/' — public publisher profile view, reached from a listing (noindex,follow)
+- '/pricing/' — current platform fees and publisher pricing terms
+- '/cookies/' — cookies and browser storage policy
+- '/privacy/' — canonical privacy policy (legacy .html URL redirects)
+- '/terms/' — canonical terms of service (legacy .html URL redirects)
 
-You do not need to be an experienced developer. Choose one small, real action:
+## Private routes
 
-- **Publisher or creator:** review the [publisher onboarding page](https://pinkqueenplus-ads-preview.pages.dev/publishers/) and tell us whether the next step is clear.
-- **Advertiser:** review the [advertiser page](https://pinkqueenplus-ads-preview.pages.dev/advertisers/) and tell us what you need before contacting a publisher.
-- **Mobile or accessibility tester:** report one confusing step, broken link or accessibility issue.
-- **Developer:** choose a scoped task from [good first issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/contribute).
-- **Documentation helper:** suggest one factual correction or clearer explanation.
+- '/messages/' — authenticated conversation inbox (noindex,nofollow)
+- '/campaigns/' — authenticated campaign proposal, status, delivery report, tracked-link and review workspace (noindex,nofollow)
+- '/admin/' — moderator console (noindex,nofollow)
 
-**Start here: [Your first 10-minute contribution](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/348).** You can comment “I want to help” and name your role; a maintainer can help you choose a small next step.
+## Marketplace capabilities
 
-Publishers can also go directly to [publisher onboarding](https://pinkqueenplus-ads-preview.pages.dev/publishers/). Please submit only your own publication and truthful information.
+- Listing discovery with category, country, media-format and language matching preferences.
+- Relevance ranking uses listing completeness, evidence status, observed publisher reply history, completed campaign ratio and recency; it is a platform heuristic, not a guarantee of campaign performance.
+- Filters include category, country, media format, language, numeric price range and minimum publisher-reported reach, with client-side pagination.
+- An illustrative budget/CPM estimator compares gross budget-based impressions with a publisher-reported monthly audience; it does not measure available inventory or guarantee delivery.
+- Public publisher profiles show platform tenure, approved listings, recorded response history, completed campaigns and participant ratings when those signals exist.
+- Campaign workflow records proposal, acceptance, activation, publisher delivery report and advertiser completion; reciprocal ratings unlock after completion.
+- Optional tracked redirect links count aggregate redirect requests; counts are not unique-human click metrics.
+- Direct advertiser-to-publisher inquiry and private messaging for approved listings.
+- Moderator review queue, user reports, account suspension/restoration and audit events.
 
+## Current limitations
 
-1. Read the [Community Guide](docs/COMMUNITY.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
-2. Check [open issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues) and choose a task with clear acceptance criteria.
-3. For beginner-friendly tasks, see [good first issues](https://github.com/mozandi1364-debug/pinkqueenplus-ads/contribute), including [real product screenshots](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/321), [accessibility testing](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/325) and [documentation link QA](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/326).
-4. Before coding, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development Guide](docs/DEVELOPMENT.md).
-5. Share feedback through a [community question or idea](https://github.com/mozandi1364-debug/pinkqueenplus-ads/issues/new/choose).
+This is an early-stage marketplace. It does not provide independently verified live impressions, unique-human click measurement, automated campaign delivery, email verification, password recovery, multi-factor authentication, escrow or payment processing. Publishers can submit audience evidence, and moderators can manually mark that evidence as reviewed; this is not automated or continuous metric verification. Publisher metrics must not be presented as independently verified unless a future review process confirms them. Availability depends on real approved listings; no sample inventory or performance claims are fabricated.
 
-Please do not create duplicate issues or send unsolicited promotional messages.
-
-## Resources
-
-- [Where to advertise your business for free](resources/free-advertising-for-small-business/) — a practical, evidence-based guide to organic promotion and publisher collaboration.
-
-## Developer documentation
-
-- [Community Guide](docs/COMMUNITY.md) — how to participate, ask questions and share feedback.
-- [Community launch kit](docs/COMMUNITY_LAUNCH_KIT.md) — factual, tailored post drafts and publishing safeguards.
-- [Evidence-first discovery article](docs/articles/EVIDENCE_FIRST_PUBLISHER_DISCOVERY.md) — methodology and evidence-quality principles.
-- [Public roadmap](docs/ROADMAP.md) — available work, open PRs, blockers and planned milestones.
-- [Development guide](docs/DEVELOPMENT.md) — prerequisites, static build, focused tests and local preview limitations.
-- [GitHub visibility and organic community growth](docs/GITHUB_VISIBILITY_AND_STARS_PLAN.md) — staged global community goals and ethical growth practices.
-
-## Contributing
-
-Contributions are welcome, especially:
-- Accessibility and mobile usability improvements.
-- Reproducible bug reports and automated tests.
-- Documentation and developer onboarding.
-- Security and privacy reviews.
-- Performance and maintainability improvements.
-
-Before opening a pull request:
-1. Read [CONTRIBUTING.md](CONTRIBUTING.md).
-2. Search existing issues and pull requests.
-3. Explain the problem and keep the change focused.
-4. Include tests and screenshots where useful.
-5. State what was tested and what remains unverified.
-
-Please do not publish secrets, private personal data, fabricated listings, testimonials, traffic figures or campaign outcomes.
-
-## Project principles
-
-- Evidence before claims.
-- Human review before treating a prospect as confirmed inventory.
-- Privacy-aware, bounded discovery.
-- No fabricated users, publishers, metrics, reviews or results.
-- No paid promotion or artificial GitHub engagement.
-- No production changes without the required maintainer approval.
-
-## Quick start for contributors
-
-```bash
-git clone https://github.com/mozandi1364-debug/pinkqueenplus-ads.git
-cd pinkqueenplus-ads
-node --version
-npm run build:pages
-```
-
-The command builds the static Pages output into `dist/`. It does not start the Worker, D1 database or authenticated application services. See the [Development Guide](docs/DEVELOPMENT.md) for focused tests and local preview instructions.
+The current database contains the platform schema but does not yet contain real user accounts or approved publisher listings. The marketplace therefore needs genuine publisher participation before it can demonstrate live inventory or social proof.
 
 ## License
 
-This project is available under the [MIT License](LICENSE). Third-party dependencies and assets may have separate licenses and terms.
+This repository is licensed under the [MIT License](LICENSE). Third-party dependencies and assets may have separate licenses and terms.
+
+## Deployment
+
+- GitHub Pages: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+- API health endpoint: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/health
+
+All public-facing repository content is maintained in English.

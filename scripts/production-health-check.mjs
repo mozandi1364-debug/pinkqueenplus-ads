@@ -9,8 +9,7 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
       const bodyText = await response.text();
       let body = null;
       try { body = bodyText ? JSON.parse(bodyText) : null; } catch {}
-      const statusMatches = Array.isArray(expectedStatus) ? expectedStatus.includes(response.status) : response.status === expectedStatus;
-      const valid = statusMatches && validate({ body, bodyText, response });
+      const valid = response.status === expectedStatus && validate({ body, bodyText, response });
       checks.push({ name, ok: valid, expectedStatus, actualStatus: response.status, detail: valid ? "ok" : "unexpected response" });
     } catch (error) {
       checks.push({ name, ok: false, expectedStatus, actualStatus: null, detail: String(error?.message || error).slice(0, 180) });
@@ -19,21 +18,9 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
 
   await check("worker_health_and_database", worker + "/api/health", 200,
     ({ body }) => body?.status === "operational" && body?.database === "connected");
-  await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", [401, 403]);
+  await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", 403);
   const cacheBust = "?_healthcheck=" + Date.now();
   await check("public_admin_route_not_found", pages + "/admin/" + cacheBust, 404);
-  await check("public_homepage_available", pages + "/" + cacheBust, 200,
-    ({ bodyText }) => /<title>[^<]*PinkQueenPlus Ads/i.test(bodyText));
-  await check("advertiser_brief_planner_available", pages + "/advertiser-planner/", 200,
-    ({ bodyText }) => bodyText.includes("Advertiser Brief Planner | PinkQueenPlus Ads"));
-  await check("publisher_profile_coach_available", pages + "/publisher-coach/", 200,
-    ({ bodyText }) => bodyText.includes("Publisher Profile Coach | PinkQueenPlus Ads"));
-  await check("public_listing_directory_available", pages + "/listing/", 200,
-    ({ bodyText }) => bodyText.includes("Advertising Listing | PinkQueenPlus Ads"));
-  await check("trust_page_available", pages + "/trust/", 200,
-    ({ bodyText }) => bodyText.includes("Published capability status"));
-  await check("status_page_available", pages + "/status/", 200,
-    ({ bodyText }) => bodyText.includes("Service status"));
   await check("malformed_listing_route_not_found", pages + "/listing/not-a-valid-id/" + cacheBust, 404);
   await check("dynamic_sitemap_available", pages + "/sitemap.xml" + cacheBust, 200,
     ({ bodyText, response }) => (response.headers.get("content-type") || "").includes("application/xml") && bodyText.includes("<urlset"));

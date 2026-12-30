@@ -3,14 +3,13 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { addSitemapLastmod, gitLastmod } from "./sitemap.mjs";
-import { generateTrustCapabilityPage } from "./generate-trust-capabilities.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.resolve(root, process.env.PAGES_OUTPUT_DIR || "dist");
 const siteUrl = (process.env.PAGES_SITE_URL || "https://pinkqueenplus-ads-preview.pages.dev").replace(/\/+$/, "");
 const excluded = new Set([
   ".git", ".github", "node_modules", "dist", "functions", "scripts", "tests",
-  "docs", "artifacts", "migrations", "hive", "outreach", "admin", "google-apps-script"
+  "docs", "migrations", "hive", "outreach", "admin", "google-apps-script"
 ]);
 const excludedFiles = new Set([
   "README.md", "CONTRIBUTING.md", "SECURITY.md", "package.json", "package-lock.json", "worker.js"
@@ -49,10 +48,6 @@ async function copyTree(source, destination, relative = "") {
 }
 
 await copyTree(root, output);
-await generateTrustCapabilityPage(
-  path.join(output, "trust", "index.html"),
-  path.join(output, "status", "capabilities.json")
-);
 const sitemapPath = path.join(output, "sitemap.xml");
 try {
   const sitemap = await readFile(sitemapPath, "utf8");

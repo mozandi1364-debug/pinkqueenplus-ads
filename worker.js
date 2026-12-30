@@ -3,22 +3,8 @@ import { encodeBase32, generateTotp, verifyTotp, encryptTotpSecret, decryptTotpS
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
-import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
+import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
-
-export function matchingHardConstraintSql(criteria = {}) {
-  const columns = [["category","category"],["country","country"],["language","language"],["mediaFormat","media_format"]];
-  const clauses = [], values = [];
-  for (const [key, column] of columns) {
-    if (criteria[key]) { clauses.push("LOWER(TRIM("+column+"))=LOWER(TRIM(?))"); values.push(criteria[key]); }
-  }
-  if (criteria.minMonthlyReach > 0) {
-    clauses.push("COALESCE(monthly_reach,0)>=?");
-    values.push(criteria.minMonthlyReach);
-  }
-  return { where: clauses.length ? " AND " + clauses.join(" AND ") : "", values };
-}
-
 
 export async function semanticVectorsForListings(env, criteria, listings) {
   if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
@@ -41,92 +27,6 @@ export async function semanticVectorsForListings(env, criteria, listings) {
     return vectors;
   } catch {
     console.warn("SEMANTIC_MATCH_INFERENCE_UNAVAILABLE");
-    return null;
-  }
-}
- 
-export async function pruneInactiveVectorizeListings(env) {
-  if (!env.DB || !env.VECTORIZE || typeof env.VECTORIZE.deleteByIds !== "function") return false;
-  try {
-    const indexed = await env.DB.prepare("SELECT i.listing_id,i.vector_id FROM pp_semantic_vector_index i LEFT JOIN pp_listings l ON l.id=i.listing_id AND l.status='active' AND l.owner_verification_status='verified' AND l.availability_status='confirmed' AND l.availability_expires_at IS NOT NULL AND julianday(l.availability_expires_at)>julianday('now') WHERE l.id IS NULL LIMIT 500").all();
-    const stale = (indexed.results || []).filter(item => item.vector_id);
-    for (let offset = 0; offset < stale.length; offset += 100) {
-      const batch = stale.slice(offset, offset + 100);
-      await env.VECTORIZE.deleteByIds(batch.map(item => String(item.vector_id)));
-      await env.DB.batch(batch.map(item => env.DB.prepare(
-        "DELETE FROM pp_semantic_vector_index WHERE listing_id=? AND vector_id=?"
-      ).bind(item.listing_id, item.vector_id)));
-    }
-    return true;
-  } catch {
-    console.warn("VECTORIZE_STALE_VECTOR_CLEANUP_UNAVAILABLE");
-    return false;
-  }
-}
-
-export async function vectorizeSemanticScores(env, listings, vectors) {
-  if (!env.VECTORIZE || !Array.isArray(listings) || !Array.isArray(vectors) ||
-      vectors.length !== listings.length + 1 || !listings.length || listings.length > 30) return null;
-  const records = listings.map((listing, index) => ({
-    id: "listing-" + String(listing.id).slice(0, 56),
-    values: vectors[index + 1],
-    namespace: "approved-listings",
-    metadata: { listingId: String(listing.id), updatedAt: String(listing.updated_at || "") }
-  }));
-  if (records.some(record => !record.id || !Array.isArray(record.values) || record.values.length !== 256)) return null;
-  try {
-    if (typeof env.VECTORIZE.getByIds !== "function") return null;
-    let existing;
-    try {
-      const response = await env.VECTORIZE.getByIds(records.map(record => record.id));
-      existing = Array.isArray(response) ? response : Array.isArray(response?.vectors) ? response.vectors : [];
-    } catch {
-      return null;
-    }
-    const existingById = new Map(existing.map(vector => [vector.id, vector]));
-    const changed = records.filter(record => {
-      const current = existingById.get(record.id);
-      return !current || String(current.metadata?.updatedAt || "") !== record.metadata.updatedAt;
-    });
-    let needsTracking = [];
-    if (env.DB) {
-      if (typeof env.DB.prepare !== "function") return null;
-      try {
-        const placeholders = records.map(() => "?").join(",");
-        const trackedResult = await env.DB.prepare(
-          "SELECT listing_id,vector_id,updated_at FROM pp_semantic_vector_index WHERE listing_id IN (" + placeholders + ")"
-        ).bind(...records.map(record => record.metadata.listingId)).all();
-        const tracked = new Map((trackedResult.results || []).map(row => [String(row.listing_id), row]));
-        needsTracking = records.filter(record => {
-          const row = tracked.get(record.metadata.listingId);
-          return !row || String(row.vector_id) !== record.id || String(row.updated_at || "") !== record.metadata.updatedAt;
-        });
-      } catch {
-        return null;
-      }
-    }
-    if (changed.length) await env.VECTORIZE.upsert(changed);
-    if (needsTracking.length && env.DB?.batch) {
-      await env.DB.batch(needsTracking.map(record => env.DB.prepare(
-        "INSERT INTO pp_semantic_vector_index(listing_id,vector_id,updated_at) VALUES(?,?,?) ON CONFLICT(listing_id) DO UPDATE SET vector_id=excluded.vector_id,updated_at=excluded.updated_at,indexed_at=CURRENT_TIMESTAMP"
-      ).bind(record.metadata.listingId, record.id, record.metadata.updatedAt)));
-    }
-    const result = await env.VECTORIZE.query(vectors[0], {
-      topK: listings.length,
-      namespace: "approved-listings",
-      returnMetadata: "all"
-    });
-    if (!Array.isArray(result?.matches) || !result.matches.length) return null;
-    const byVectorId = new Map(records.map(record => [record.id, String(record.metadata.listingId)]));
-    const scores = new Map();
-    for (const match of result.matches) {
-      const listingId = byVectorId.get(match?.id);
-      const score = Number(match?.score);
-      if (listingId && Number.isFinite(score)) scores.set(listingId, Math.max(0, Math.min(1, score)));
-    }
-    return scores.size ? scores : null;
-  } catch {
-    console.warn("VECTORIZE_MATCH_UNAVAILABLE");
     return null;
   }
 }
@@ -240,7 +140,7 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
     return { check: kind, status: r && r.count >= 10 ? "ok" : "warning", applicationTables: r?.count || 0 };
   }
   if (kind === "publisher_supply") {
-    const r = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' AND owner_verification_status='verified' THEN 1 ELSE 0 END) AS active, COUNT(DISTINCT country) AS countries FROM pp_listings").first();
+    const r = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active, COUNT(DISTINCT country) AS countries FROM pp_listings").first();
     return { check: kind, status: (r?.active || 0) > 0 ? "ok" : "needs_attention", totalListings: r?.total || 0, activeListings: r?.active || 0, countries: r?.countries || 0, recommendation: (r?.active || 0) === 0 ? "Recruit and approve the first genuine publishers; do not fabricate listings." : "Review supply by country and category." };
   }
   if (kind === "member_growth") {
@@ -265,7 +165,7 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
     if (agent.factor_key === "api_health") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name LIKE 'pp_%'").first(); evidence = { applicationTables: x?.n || 0 }; status = (x?.n || 0) >= 10 ? "pass" : "needs_attention"; recommendation = status === "pass" ? "Core application tables are present." : "Inspect missing application tables and migrations.";
     } else if (agent.factor_key === "publisher_supply") {
-      const x = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' AND owner_verification_status='verified' THEN 1 ELSE 0 END) AS active FROM pp_listings").first(); evidence = { total: x?.total || 0, active: x?.active || 0 }; status = (x?.active || 0) > 0 ? "pass" : "needs_attention"; recommendation = status === "pass" ? "Review listing quality and geographic coverage." : "Acquire genuine publisher listings; never fabricate inventory.";
+      const x = await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings").first(); evidence = { total: x?.total || 0, active: x?.active || 0 }; status = (x?.active || 0) > 0 ? "pass" : "needs_attention"; recommendation = status === "pass" ? "Review listing quality and geographic coverage." : "Acquire genuine publisher listings; never fabricate inventory.";
     } else if (agent.factor_key === "authentication_sessions") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS active FROM pp_sessions WHERE julianday(expires_at)>julianday('now')").first(); evidence = { activeSessions: x?.active || 0 }; status = "observed"; recommendation = "Verify expiry, revocation, secure token storage and account recovery with automated tests.";
     } else if (agent.factor_key === "moderation_queue") {
@@ -285,15 +185,15 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
     } else if (agent.factor_key === "observability") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS events,MAX(created_at) AS latestEvent FROM pp_hive_events").first(); evidence = { events: x?.events || 0, latestEvent: x?.latestEvent || null }; status = (x?.events || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Verify event freshness, trace correlation and alert delivery; event storage alone is not full observability.";
     } else if (agent.factor_key === "listing_quality") {
-      const x = await env.DB.prepare("SELECT COUNT(*) AS active,SUM(CASE WHEN trim(title)='' OR trim(description)='' OR trim(category)='' OR trim(country)='' THEN 1 ELSE 0 END) AS incomplete FROM pp_listings WHERE status='active' AND owner_verification_status='verified'").first(); evidence = { activeListings: x?.active || 0, incompleteListings: x?.incomplete || 0 }; status = (x?.active || 0) === 0 || (x?.incomplete || 0) > 0 ? "needs_attention" : "pass"; recommendation = (x?.active || 0) === 0 ? "No approved publisher inventory exists; recruit genuine publishers and review submissions." : "Review completeness, evidence quality and policy compliance of approved listings.";
+      const x = await env.DB.prepare("SELECT COUNT(*) AS active,SUM(CASE WHEN trim(title)='' OR trim(description)='' OR trim(category)='' OR trim(country)='' THEN 1 ELSE 0 END) AS incomplete FROM pp_listings WHERE status='active'").first(); evidence = { activeListings: x?.active || 0, incompleteListings: x?.incomplete || 0 }; status = (x?.active || 0) === 0 || (x?.incomplete || 0) > 0 ? "needs_attention" : "pass"; recommendation = (x?.active || 0) === 0 ? "No approved publisher inventory exists; recruit genuine publishers and review submissions." : "Review completeness, evidence quality and policy compliance of approved listings.";
     } else if (agent.factor_key === "advertiser_demand") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS advertisers FROM pp_users WHERE status='active' AND role IN ('advertiser','both')").first(); evidence = { activeAdvertiserAccounts: x?.advertisers || 0 }; status = (x?.advertisers || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Measure genuine advertiser signups and qualified campaign enquiries; do not fabricate demand.";
     } else if (agent.factor_key === "category_coverage") {
-      const x = await env.DB.prepare("SELECT COUNT(DISTINCT category) AS categories,COUNT(*) AS listings FROM pp_listings WHERE status='active' AND owner_verification_status='verified'").first(); evidence = { activeCategories: x?.categories || 0, activeListings: x?.listings || 0 }; status = (x?.categories || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Assess category coverage from approved publisher inventory and identify genuine gaps.";
+      const x = await env.DB.prepare("SELECT COUNT(DISTINCT category) AS categories,COUNT(*) AS listings FROM pp_listings WHERE status='active'").first(); evidence = { activeCategories: x?.categories || 0, activeListings: x?.listings || 0 }; status = (x?.categories || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Assess category coverage from approved publisher inventory and identify genuine gaps.";
     } else if (agent.factor_key === "geographic_coverage") {
-      const x = await env.DB.prepare("SELECT COUNT(DISTINCT country_code) AS mappedCountries FROM pp_hive_geo_units WHERE level='country' AND active=1").first(); const y = await env.DB.prepare("SELECT COUNT(DISTINCT country) AS listingCountries FROM pp_listings WHERE status='active' AND owner_verification_status='verified'").first(); evidence = { mappedCountries: x?.mappedCountries || 0, countriesWithActiveListings: y?.listingCountries || 0 }; status = (y?.listingCountries || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Geography reference data is not the same as marketplace supply; recruit real publishers across countries.";
+      const x = await env.DB.prepare("SELECT COUNT(DISTINCT country_code) AS mappedCountries FROM pp_hive_geo_units WHERE level='country' AND active=1").first(); const y = await env.DB.prepare("SELECT COUNT(DISTINCT country) AS listingCountries FROM pp_listings WHERE status='active'").first(); evidence = { mappedCountries: x?.mappedCountries || 0, countriesWithActiveListings: y?.listingCountries || 0 }; status = (y?.listingCountries || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Geography reference data is not the same as marketplace supply; recruit real publishers across countries.";
     } else if (agent.factor_key === "language_coverage") {
-      const x = await env.DB.prepare("SELECT COUNT(DISTINCT language) AS languages FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND language IS NOT NULL AND trim(language)<>''").first(); evidence = { activeListingLanguages: x?.languages || 0 }; status = (x?.languages || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Collect publisher-declared languages and test translated critical user journeys with human reviewers.";
+      const x = await env.DB.prepare("SELECT COUNT(DISTINCT language) AS languages FROM pp_listings WHERE status='active' AND language IS NOT NULL AND trim(language)<>''").first(); evidence = { activeListingLanguages: x?.languages || 0 }; status = (x?.languages || 0) > 0 ? "observed" : "needs_attention"; recommendation = "Collect publisher-declared languages and test translated critical user journeys with human reviewers.";
     } else if (agent.factor_key === "conversion_tracking") {
       const x = await env.DB.prepare("SELECT COUNT(*) AS links,COALESCE(SUM(click_count),0) AS clicks FROM pp_tracking_links").first(); evidence = { trackingLinks: x?.links || 0, trackedClicks: x?.clicks || 0 }; status = "observed"; recommendation = "Validate attribution and consent behavior with a real test campaign before using these figures for decisions.";
     } else if (agent.factor_key === "feedback_loop") {
@@ -362,7 +262,7 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
       "Review local advertising law and platform rules before launch.",
       "Check cultural references and claims with a qualified local reviewer; do not stereotype audiences.",
       "Do not infer sensitive personal traits or target individuals using sensitive attributes.",
-      "Confirm that the proposed placement, creative and audience fit a mutually agreed free collaboration."
+      "Confirm placement, creative, price and audience fit directly with the publisher."
     ];
     const gaps = [];
     if (!language) gaps.push("declared_language");
@@ -392,15 +292,15 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
     let supply = null;
     let precision = "not_available";
     if (unit.level === "country") {
-      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' AND owner_verification_status='verified' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?) OR lower(country)=lower(?)").bind(unit.name,unit.country_code).first();
+      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?) OR lower(country)=lower(?)").bind(unit.name,unit.country_code).first();
       precision = "country";
     } else if (unit.level === "city") {
       const country = await env.DB.prepare("SELECT name FROM pp_hive_geo_units WHERE geo_id=?").bind("country:"+unit.country_code).first();
-      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' AND owner_verification_status='verified' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(city)=lower(?) AND lower(country)=lower(?)").bind(unit.name,country?.name || unit.country_code).first();
+      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(city)=lower(?) AND lower(country)=lower(?)").bind(unit.name,country?.name || unit.country_code).first();
       precision = "city_and_country";
     } else {
       const country = await env.DB.prepare("SELECT name FROM pp_hive_geo_units WHERE geo_id=?").bind("country:"+unit.country_code).first();
-      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' AND owner_verification_status='verified' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?) OR lower(country)=lower(?)").bind(country?.name || unit.country_code,unit.country_code).first();
+      supply = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM pp_listings WHERE lower(country)=lower(?) OR lower(country)=lower(?)").bind(country?.name || unit.country_code,unit.country_code).first();
       precision = "country_context_only";
     }
     return {check:kind,geoId:unit.geo_id,level:unit.level,name:unit.name,countryCode:unit.country_code,source:unit.source,sourceRef:unit.source_ref,listingSupply:{total:supply?.total||0,active:supply?.active||0},locationPrecision:precision,status:precision==="not_available"?"needs_location_data":((supply?.active||0)>0?"ok":"needs_attention"),recommendation:precision==="country_context_only"?"Collect verified administrative-area fields before reporting province/district/neighborhood-level supply.":((supply?.active||0)===0?"Recruit genuine publishers for this area; never fabricate listings.":"Review genuine publisher coverage and listing quality.")};
@@ -562,7 +462,7 @@ async function registerHiveSiteAgent(env, listing, enqueueTask = true) {
 
 async function enqueueHiveSiteCycle(env) {
   if (await hiveQueueDepth(env) >= HIVE_QUEUE_SOFT_LIMIT) return;
-  const rows = await env.DB.prepare("SELECT id,website,country,language,category,media_format,audience_description FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND website IS NOT NULL AND website<>'' ORDER BY created_at DESC LIMIT 50").all();
+  const rows = await env.DB.prepare("SELECT id,website,country,language,category,media_format,audience_description FROM pp_listings WHERE status='active' AND website IS NOT NULL AND website<>'' ORDER BY created_at DESC LIMIT 50").all();
   for (const listing of rows.results || []) await registerHiveSiteAgent(env,listing,false);
   const now = Math.floor(Date.now()/1000);
   const due = await env.DB.prepare("SELECT site_key FROM pp_hive_site_agents WHERE status='active' AND next_run<=? ORDER BY next_run ASC,site_key ASC LIMIT 5").bind(now).all();
@@ -749,7 +649,7 @@ export default {
         const user = await env.DB.prepare("SELECT id FROM pp_users WHERE email=? AND status='active'").bind(email).first();
         if (!user) return response(request,{error:"Staging test account not found."},404);
         const result = await env.DB.prepare(
-          "UPDATE pp_listings SET status='active',owner_verification_status='verified',owner_verification_method='test_fixture',owner_verified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND status='pending' AND title LIKE 'TEST ONLY — %'"
+          "UPDATE pp_listings SET status='active',updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND status='pending' AND title LIKE 'TEST ONLY — %'"
         ).bind(listingId,user.id).run();
         if (!result.meta || result.meta.changes !== 1) {
           return response(request,{error:"Only an owned, pending TEST ONLY staging listing can be activated."},409);
@@ -939,7 +839,7 @@ export default {
         if (!await limited(request, env, "conversation_create", 15)) return response(request, { error: "Too many new conversations. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
         if (!validText(body.listingId, 64)) return response(request, { error: "A listing ID is required." }, 400);
-        const listing = await env.DB.prepare("SELECT id,owner_id FROM pp_listings WHERE id=? AND status='active' AND owner_verification_status='verified'").bind(body.listingId).first();
+        const listing = await env.DB.prepare("SELECT id,owner_id FROM pp_listings WHERE id=? AND status='active'").bind(body.listingId).first();
         if (!listing) return response(request, { error: "Approved listing not found." }, 404);
         if (listing.owner_id === user.id) return response(request, { error: "You cannot start a conversation with your own listing." }, 400);
         const id = R(16);
@@ -979,10 +879,8 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const hard = matchingHardConstraintSql(parsed.criteria);
-        const query = env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status,'verified' AS owner_verification_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now')" + hard.where + " ORDER BY created_at DESC LIMIT 200");
-        const result = hard.values.length ? await query.bind(...hard.values).all() : await query.all();
-        const matches = (result.results || []).filter(listing => matchesHardConstraints(listing, parsed.criteria)).map(listing => {
+        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 200").all();
+        const matches = (result.results || []).map(listing => {
           const scored = scorePublisherMatch(listing, parsed.criteria);
           return {
             listingId: listing.id,
@@ -1016,7 +914,7 @@ export default {
             basis: "Publisher-declared monthly reach; audiences may overlap and are not deduplicated.",
             disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
           },
-          notice: "Explainable contextual matching preview only; it does not create campaigns, contacts or placements."
+          notice: "Explainable contextual matching only. No campaign, payment, contact or ad placement is created."
         });
       }
       if (path === "/api/matching/semantic-preview" && request.method === "POST") {
@@ -1027,11 +925,8 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const hard = matchingHardConstraintSql(parsed.criteria);
-        const query = env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status,'verified' AS owner_verification_status,updated_at FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now')" + hard.where + " ORDER BY created_at DESC LIMIT 30");
-        const result = hard.values.length ? await query.bind(...hard.values).all() : await query.all();
-        const listings = (result.results || []).filter(listing => matchesHardConstraints(listing, parsed.criteria));
-        await pruneInactiveVectorizeListings(env);
+        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 30").all();
+        const listings = result.results || [];
         if (!listings.length) {
           return response(request, {
             criteria: parsed.criteria,
@@ -1044,8 +939,6 @@ export default {
         }
         const vectors = await semanticVectorsForListings(env, parsed.criteria, listings);
         const semanticAvailable = Array.isArray(vectors);
-        const vectorizeScores = semanticAvailable ? await vectorizeSemanticScores(env, listings, vectors) : null;
-        const vectorizeAvailable = vectorizeScores instanceof Map && vectorizeScores.size > 0;
         const matches = listings.map((listing, index) => {
           const scored = scorePublisherMatch(listing, parsed.criteria);
           let matchScore = scored.score;
@@ -1053,10 +946,7 @@ export default {
           let factors = scored.factors;
           let matchedFactors = scored.matchedFactors;
           if (semanticAvailable) {
-            const vectorizeScore = vectorizeAvailable ? vectorizeScores.get(String(listing.id)) : null;
-            const similarity = Number.isFinite(vectorizeScore)
-              ? vectorizeScore
-              : Math.max(0, cosineSimilarity(vectors[0], vectors[index + 1]));
+            const similarity = Math.max(0, cosineSimilarity(vectors[0], vectors[index + 1]));
             const combined = combineSemanticMatch(scored.score, similarity);
             matchScore = combined.matchScore;
             semanticScore = combined.semanticScore;
@@ -1090,11 +980,8 @@ export default {
         return response(request, {
           criteria: parsed.criteria,
           matches,
-          matchingMode: vectorizeAvailable
-            ? "vectorize_semantic_plus_explainable_rules"
-            : semanticAvailable ? "multilingual_semantic_plus_explainable_rules" : "explainable_rules_fallback",
+          matchingMode: semanticAvailable ? "multilingual_semantic_plus_explainable_rules" : "explainable_rules_fallback",
           semanticAvailable,
-          vectorizeAvailable,
           semanticModel: semanticAvailable ? "@cf/google/embeddinggemma-2" : null,
           reachEstimate: {
             selectedListings: reachCandidates.length,
@@ -1104,13 +991,13 @@ export default {
             basis: "Publisher-declared monthly reach; audiences may overlap and are not deduplicated.",
             disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
           },
-          notice: "Multilingual text similarity is combined with explainable listing criteria. Sensitive audience targeting is excluded. This preview does not create campaigns, contacts or placements."
+          notice: "Multilingual text similarity is combined with explainable listing criteria. Sensitive audience targeting is excluded. No campaign, payment, contact or ad placement is created."
         });
       }
       if (path === "/api/listings" && request.method === "GET") {
         const url = new URL(request.url);
         const category = url.searchParams.get("category"), country = url.searchParams.get("country"), language = url.searchParams.get("language"), format = url.searchParams.get("format"), search = (url.searchParams.get("q") || "").trim().slice(0, 100), minReachValue = Number(url.searchParams.get("minReach") || 0);
-        let sql = "SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,l.metrics_status,'verified' AS owner_verification_status,l.availability_status,l.availability_confirmed_at,l.availability_expires_at,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.status='active' AND l.owner_verification_status='verified' AND l.availability_status='confirmed' AND l.availability_expires_at IS NOT NULL AND julianday(l.availability_expires_at)>julianday('now')";
+        let sql = "SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,NULL AS price_text,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,'free' AS pricing_model,l.metrics_status,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.status='active'";
         const values = [];
         if (category) { sql += " AND l.category=?"; values.push(category.slice(0, 80)); }
         if (country) { sql += " AND l.country=?"; values.push(country.slice(0, 80)); }
@@ -1130,7 +1017,7 @@ export default {
         const body = await jsonBody(request);
         const allowed = ["misleading_information","spam","prohibited_content","fraud_or_impersonation","other"];
         if (!validText(body.listingId, 64) || !allowed.includes(body.reason)) return response(request, { error: "Choose a valid report reason and listing." }, 400);
-        const listing = await env.DB.prepare("SELECT id,owner_id FROM pp_listings WHERE id=? AND status='active' AND owner_verification_status='verified'").bind(body.listingId).first();
+        const listing = await env.DB.prepare("SELECT id,owner_id FROM pp_listings WHERE id=? AND status='active'").bind(body.listingId).first();
         if (!listing) return response(request, { error: "Approved listing not found." }, 404);
         if (listing.owner_id === user.id) return response(request, { error: "You cannot report your own listing." }, 400);
         const existing = await env.DB.prepare("SELECT id FROM pp_reports WHERE reporter_id=? AND listing_id=? AND status='open'").bind(user.id, listing.id).first();
@@ -1141,7 +1028,7 @@ export default {
       }
       const publicListingMatch = path.match(/^\/api\/listings\/([a-f0-9]+)$/);
       if (publicListingMatch && request.method === "GET") {
-        const listing = await env.DB.prepare("SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,l.metrics_status,'verified' AS owner_verification_status,l.availability_status,l.availability_confirmed_at,l.availability_expires_at,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.id=? AND l.status='active' AND l.owner_verification_status='verified' AND l.availability_status='confirmed' AND l.availability_expires_at IS NOT NULL AND julianday(l.availability_expires_at)>julianday('now')").bind(publicListingMatch[1]).first();
+        const listing = await env.DB.prepare("SELECT l.owner_id AS publisher_id,p.display_name AS publisher_name,p.created_at AS publisher_since,l.id,l.title,l.description,l.category,l.country,l.city,l.website,NULL AS price_text,l.media_format,l.language,l.audience_description,l.monthly_reach,l.metrics_evidence_url,'free' AS pricing_model,l.metrics_status,l.created_at,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=l.owner_id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=l.owner_id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=l.owner_id)) AS responded_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=l.owner_id) AS total_conversations FROM pp_listings l JOIN pp_users p ON p.id=l.owner_id WHERE l.id=? AND l.status='active'").bind(publicListingMatch[1]).first();
         return listing ? response(request, { listing, notice: "Publisher-provided information; review details directly before making a decision." }) : response(request, { error: "Approved listing not found." }, 404);
       }
       if (path === "/api/listings" && request.method === "POST") {
@@ -1150,51 +1037,30 @@ export default {
         if (!["publisher", "both"].includes(user.role)) return response(request, { error: "Only a publisher can submit an advertising listing." }, 403);
         if (!await limited(request, env, "listing_submit", 10)) return response(request, { error: "Too many listing submissions. Try again in 15 minutes." }, 429);
         const body = await jsonBody(request);
-        if (!validText(body.title, 120) || !validText(body.description, 3000) || !validText(body.category, 80) || !validText(body.country, 80) || !validText(body.contact, 190) || !validText(body.mediaFormat, 80) || !validText(body.language, 80) || !validText(body.audienceDescription, 1000) || !validText(body.ownershipEvidenceUrl, 500) || !String(body.ownershipEvidenceUrl).trim().toLowerCase().startsWith("https://")) return response(request, { error: "A public HTTPS ownership or authorised-representative evidence URL is required." }, 400);
+        if (!validText(body.title, 120) || !validText(body.description, 3000) || !validText(body.category, 80) || !validText(body.country, 80) || !validText(body.contact, 190) || !validText(body.mediaFormat, 80) || !validText(body.language, 80) || !validText(body.audienceDescription, 1000)) return response(request, { error: "Title, description, category, country, media format, audience language, audience description and contact are required." }, 400);
         if (body.website && (!validText(body.website, 300) || !(body.website.startsWith("https://") || body.website.startsWith("http://")))) return response(request, { error: "Website URL must use http or https." }, 400);
         if (body.metricsEvidenceUrl && (!validText(body.metricsEvidenceUrl, 500) || !(body.metricsEvidenceUrl.startsWith("https://") || body.metricsEvidenceUrl.startsWith("http://")))) return response(request, { error: "Metrics evidence URL must use http or https." }, 400);
         const monthlyReach = body.monthlyReach === "" || body.monthlyReach === null || body.monthlyReach === undefined ? null : Number(body.monthlyReach);
         if (monthlyReach !== null && (!Number.isSafeInteger(monthlyReach) || monthlyReach < 0 || monthlyReach > 1000000000)) return response(request, { error: "Monthly reach must be a whole number between 0 and 1,000,000,000." }, 400);
         // Free-only marketplace: legacy pricing columns remain for compatibility but no longer accept or expose prices.
-        const pricingModel = "free";
+        const pricingModel = "negotiable";
         const metricsStatus = body.metricsEvidenceUrl ? "evidence_submitted" : monthlyReach !== null ? "self_reported" : "not_provided";
         const id = R(16);
-        await env.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,status,ownership_evidence_url,owner_verification_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',?,'pending')").bind(id, user.id, body.title.trim(), body.description.trim(), body.category.trim(), body.country.trim(), validText(body.city, 100) ? body.city.trim() : null, body.website || null, body.contact.trim(), null, body.mediaFormat.trim(), body.language.trim(), body.audienceDescription.trim(), monthlyReach, body.metricsEvidenceUrl || null, pricingModel, metricsStatus, body.ownershipEvidenceUrl.trim()).run();
+        await env.DB.prepare("INSERT INTO pp_listings(id,owner_id,title,description,category,country,city,website,contact,price_text,media_format,language,audience_description,monthly_reach,metrics_evidence_url,pricing_model,metrics_status,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')").bind(id, user.id, body.title.trim(), body.description.trim(), body.category.trim(), body.country.trim(), validText(body.city, 100) ? body.city.trim() : null, body.website || null, body.contact.trim(), null, body.mediaFormat.trim(), body.language.trim(), body.audienceDescription.trim(), monthlyReach, body.metricsEvidenceUrl || null, pricingModel, metricsStatus).run();
         if (body.website) await registerHiveSiteAgent(env,{id,website:body.website,country:body.country,language:body.language,category:body.category,mediaFormat:body.mediaFormat,audienceDescription:body.audienceDescription});
-        return response(request, { listing: { id, title: body.title.trim(), status: "pending", metricsStatus }, notice: "Sent for moderation and ownership review. The listing stays private until both checks are complete." }, 201);
-      }
-      const publisherAvailabilityMatch = path.match(/^\/api\/listings\/([a-f0-9]+)\/availability$/);
-      if (publisherAvailabilityMatch && request.method === "POST") {
-        const user = await userFor(request, env);
-        if (!user) return response(request, { error: "Authentication required." }, 401);
-        if (!["publisher", "both"].includes(user.role)) return response(request, { error: "Only the publisher can confirm listing availability." }, 403);
-        if (!await limited(request, env, "publisher_availability", 10)) return response(request, { error: "Too many availability updates. Try again later." }, 429);
-        const body = await jsonBody(request);
-        if (!["confirm", "withdraw"].includes(body.action)) return response(request, { error: "Choose confirm or withdraw." }, 400);
-        const listing = await env.DB.prepare("SELECT id FROM pp_listings WHERE id=? AND owner_id=? AND status='active' AND owner_verification_status='verified'").bind(publisherAvailabilityMatch[1], user.id).first();
-        if (!listing) return response(request, { error: "An active, ownership-verified listing belonging to this publisher is required." }, 404);
-        const confirmed = body.action === "confirm";
-        const update = confirmed
-          ? await env.DB.prepare("UPDATE pp_listings SET availability_status='confirmed',availability_confirmed_at=CURRENT_TIMESTAMP,availability_expires_at=datetime('now','+20 days'),updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND status='active' AND owner_verification_status='verified'").bind(listing.id,user.id).run()
-          : await env.DB.prepare("UPDATE pp_listings SET availability_status='unavailable',availability_confirmed_at=NULL,availability_expires_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND status='active' AND owner_verification_status='verified'").bind(listing.id,user.id).run();
-        if (!update.meta || update.meta.changes !== 1) return response(request, { error: "Listing availability was not changed." }, 409);
-        await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),user.id,confirmed?"listing.availability_confirmed":"listing.availability_withdrawn","listing",listing.id).run();
-        const current = confirmed
-          ? await env.DB.prepare("SELECT availability_status,availability_confirmed_at,availability_expires_at FROM pp_listings WHERE id=? AND owner_id=?").bind(listing.id,user.id).first()
-          : { availability_status: "unavailable", availability_confirmed_at: null, availability_expires_at: null };
-        return response(request, { listingId: listing.id, ...current, renewalWindowDays: confirmed ? 20 : null, notice: confirmed ? "Availability confirmed by the publisher. It will leave matching results after 20 days unless renewed." : "Availability withdrawn. This listing is excluded from public discovery and matching." });
+        return response(request, { listing: { id, title: body.title.trim(), status: "pending", metricsStatus }, notice: "Sent for moderation; not public until approved. Website intelligence will assess the publisher-declared context." }, 201);
       }
       if (path === "/api/my/listings" && request.method === "GET") {
         const user = await userFor(request, env);
         if (!user) return response(request, { error: "Authentication required." }, 401);
-        const result = await env.DB.prepare("SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,owner_verification_status,availability_status,availability_confirmed_at,availability_expires_at,rejection_reason,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+        const result = await env.DB.prepare("SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,rejection_reason,created_at FROM pp_listings WHERE owner_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
         return response(request, { listings: result.results });
       }
       const publisherProfileMatch = path.match(new RegExp("^/api/publishers/([a-f0-9]+)$"));
       if (publisherProfileMatch && request.method === "GET") {
-        const profile = await env.DB.prepare("SELECT u.id,u.display_name,u.created_at,(SELECT COUNT(*) FROM pp_listings l WHERE l.owner_id=u.id AND l.status='active' AND l.owner_verification_status='verified' AND l.availability_status='confirmed' AND l.availability_expires_at IS NOT NULL AND julianday(l.availability_expires_at)>julianday('now')) AS active_listings,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=u.id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=u.id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id) AS total_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=u.id)) AS responded_conversations FROM pp_users u WHERE u.id=? AND u.status='active'").bind(publisherProfileMatch[1]).first();
+        const profile = await env.DB.prepare("SELECT u.id,u.display_name,u.created_at,(SELECT COUNT(*) FROM pp_listings l WHERE l.owner_id=u.id AND l.status='active') AS active_listings,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id AND c.status='completed') AS completed_campaigns,(SELECT COUNT(*) FROM pp_campaigns c WHERE c.publisher_id=u.id) AS total_campaigns,(SELECT AVG(r.rating) FROM pp_campaign_reviews r WHERE r.reviewee_id=u.id) AS average_rating,(SELECT COUNT(*) FROM pp_campaign_reviews r WHERE r.reviewee_id=u.id) AS rating_count,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id) AS total_conversations,(SELECT COUNT(*) FROM pp_conversations c WHERE c.publisher_id=u.id AND EXISTS (SELECT 1 FROM pp_messages m WHERE m.conversation_id=c.id AND m.sender_id=u.id)) AS responded_conversations FROM pp_users u WHERE u.id=? AND u.status='active'").bind(publisherProfileMatch[1]).first();
         if (!profile) return response(request, { error: "Publisher profile not found." }, 404);
-        const listings = await env.DB.prepare("SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE owner_id=? AND status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now') ORDER BY created_at DESC LIMIT 50").bind(profile.id).all();
+        const listings = await env.DB.prepare("SELECT id,title,category,country,media_format,language,NULL AS price_text,monthly_reach,metrics_status FROM pp_listings WHERE owner_id=? AND status='active' ORDER BY created_at DESC LIMIT 50").bind(profile.id).all();
         return response(request, { publisher: profile, listings: listings.results });
       }
       const trackedRedirectMatch = path.match(new RegExp("^/r/([a-f0-9]+)$"));
@@ -1233,7 +1099,7 @@ export default {
         if (!await limited(request, env, "campaign_create", 10)) return response(request, { error: "Too many campaign proposals. Try again later." }, 429);
         const body = await jsonBody(request);
         if (!validText(body.conversationId,64) || !validText(body.title,160) || !validText(body.deliverables,3000)) return response(request, { error: "Conversation, campaign title and deliverables are required." }, 400);
-        const conversation = await env.DB.prepare("SELECT c.id,c.listing_id,c.publisher_id FROM pp_conversations c JOIN pp_listings l ON l.id=c.listing_id WHERE c.id=? AND c.advertiser_id=? AND l.status='active' AND l.owner_verification_status='verified'").bind(body.conversationId,user.id).first();
+        const conversation = await env.DB.prepare("SELECT c.id,c.listing_id,c.publisher_id FROM pp_conversations c JOIN pp_listings l ON l.id=c.listing_id WHERE c.id=? AND c.advertiser_id=? AND l.status='active'").bind(body.conversationId,user.id).first();
         if (!conversation) return response(request, { error: "An active listing conversation owned by this advertiser is required." }, 404);
         const id = R(16);
         await env.DB.prepare("INSERT INTO pp_campaigns(id,conversation_id,listing_id,advertiser_id,publisher_id,title,deliverables,budget_text,start_date,end_date,status) VALUES(?,?,?,?,?,?,?,?,?,?,'proposed')").bind(id,conversation.id,conversation.listing_id,user.id,conversation.publisher_id,body.title.trim(),body.deliverables.trim(),null,validText(body.startDate,10)?body.startDate:null,validText(body.endDate,10)?body.endDate:null).run();
@@ -1386,16 +1252,6 @@ export default {
           const result = await env.DB.prepare("SELECT l.*,u.email owner_email,u.display_name owner_name FROM pp_listings l JOIN pp_users u ON u.id=l.owner_id WHERE l.status='pending' ORDER BY l.created_at LIMIT 100").all();
           return response(request, { listings: result.results });
         }
-        const ownerVerifyMatch = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/verify-owner$/);
-        if (ownerVerifyMatch && request.method === "POST") {
-          const body = await jsonBody(request);
-          const method = ["website_control","official_social","domain_email","manual_document","other_public_evidence"].includes(body.method) ? body.method : "";
-          if (!method || !validText(body.note, 1000)) return response(request, { error: "A verification method and review note are required." }, 400);
-          const result = await env.DB.prepare("UPDATE pp_listings SET owner_verification_status='verified',owner_verification_method=?,owner_verification_note=?,owner_verified_at=CURRENT_TIMESTAMP,owner_verified_by='moderator-key',updated_at=CURRENT_TIMESTAMP WHERE id=? AND ownership_evidence_url IS NOT NULL AND status IN ('pending','active')").bind(method,body.note.trim(),ownerVerifyMatch[1]).run();
-          if (!result.meta.changes) return response(request, { error: "Listing not found or no ownership evidence was submitted." }, 404);
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","listing.owner_verified","listing",ownerVerifyMatch[1]).run();
-          return response(request, { id: ownerVerifyMatch[1], ownerVerificationStatus: "verified", method, notice: "Ownership evidence reviewed and recorded. Listing publication still requires separate moderation approval." });
-        }
         const verifyPath = path.split("/");
         if (path.endsWith("/verify-metrics") && request.method === "POST" && verifyPath[4]) {
           const result = await env.DB.prepare("UPDATE pp_listings SET metrics_status='verified',updated_at=CURRENT_TIMESTAMP WHERE id=? AND metrics_evidence_url IS NOT NULL").bind(verifyPath[4]).run();
@@ -1405,10 +1261,6 @@ export default {
         const match = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/(approve|reject)$/);
         if (match && request.method === "POST") {
           const body = await jsonBody(request);
-          if (match[2] === "approve") {
-            const ownership = await env.DB.prepare("SELECT owner_verification_status FROM pp_listings WHERE id=? AND status='pending'").bind(match[1]).first();
-            if (!ownership || ownership.owner_verification_status !== "verified") return response(request, { error: "Owner or authorised-representative verification is required before publication." }, 409);
-          }
           const status = match[2] === "approve" ? "active" : "rejected";
           const reason = match[2] === "reject" && validText(body.reason, 1000) ? body.reason.trim() : null;
           if (status === "rejected" && !reason) return response(request, { error: "A clear rejection reason is required." }, 400);
