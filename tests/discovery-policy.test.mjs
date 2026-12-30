@@ -16,7 +16,8 @@ test("host normalization rejects unsafe URLs and removes www", () => {
 test("robots policy fails closed and respects crawl delay", () => {
   assert.equal(evaluateRobotsPolicy({ allowed: false }).reason, "robots_disallowed");
   assert.equal(evaluateRobotsPolicy({}).reason, "robots_policy_unknown");
-  assert.equal(evaluateRobotsPolicy({ allowed: true, crawlDelaySeconds: 3 }).requiredHostCooldownMs, 3_000);
+  assert.equal(evaluateRobotsPolicy({ allowed: true, crawlDelaySeconds: 3 }).requiredHostCooldownMs, DISCOVERY_LIMITS.minHostCooldownMs);
+  assert.equal(evaluateRobotsPolicy({ allowed: true, crawlDelaySeconds: 7_200 }).requiredHostCooldownMs, 7_200_000);
   assert.equal(evaluateRobotsPolicy({ allowed: true, crawlDelaySeconds: -1 }).allowed, false);
 });
 test("response policy rejects HTTP errors, non-HTML and oversized pages", () => {
