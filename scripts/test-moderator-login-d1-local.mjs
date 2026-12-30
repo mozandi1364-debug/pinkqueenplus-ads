@@ -44,7 +44,7 @@ try {
     "../migrations/20261230_moderator_sessions.sql"
   ]) {
     const sql = await readFile(new URL(migrationPath, import.meta.url), "utf8");
-    const statements = sql.replace(/^\\s*--.*$/gm, "").split(";").map(statement => statement.trim()).filter(Boolean);
+    const statements = sql.replace(/^\s*--.*$/gm, "").split(";").map(statement => statement.trim()).filter(Boolean);
     for (const statement of statements) await db.prepare(statement).run();
   }
   const now = new Date().toISOString();
