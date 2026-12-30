@@ -37,16 +37,15 @@ test("moderation audit events record the authenticated individual reviewer, not 
 });
 
 
-test("moderator route classifier contains only valid predicates and is terminated before admin guard", async () => {
+test("Worker delegates moderation route classification to the tested allow-list", async () => {
   const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
   const start = worker.indexOf("const isModerationRoute");
   const end = worker.indexOf("const adminLimit", start);
   assert.ok(start >= 0 && end > start, "moderator classifier must be present");
   const classifier = worker.slice(start, end);
-  assert.match(classifier, /const isModerationRoute =[\s\S]*\/\(\?:review\|dismiss\)\$\/\.test\(path\) && request\.method === "POST"\)\s*;/);
+  assert.match(classifier, /const isModerationRoute = isNamedModeratorRoute\(path, request\.method\);/);
   assert.doesNotMatch(classifier, /const (?:userMatch|reportMatch)|if\s*\(/);
-  assert.ok(worker.includes("const userMatch = path.match("));
-  assert.ok(worker.includes("const reportMatch = path.match("));
+  assert.ok(worker.includes('import { createModerationRouteAuthenticator, isNamedModeratorRoute }'));
 });
 
 test("representative moderation paths match only their intended route patterns", () => {
