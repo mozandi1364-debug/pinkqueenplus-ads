@@ -17,6 +17,7 @@ function makeEnv({ sessionRow = null, adminKeyHash = null } = {}) {
           calls.push({ kind: "first", sql, params });
           if (sql.startsWith("INSERT INTO pp_rate_limits")) return { count: 1 };
           if (sql.includes("FROM pp_moderator_sessions")) return sessionRow;
+          if (sql.includes("SELECT owner_verification_status FROM pp_listings")) return { owner_verification_status: "verified" };
           if (sql.includes("FROM pp_admin_config")) return adminKeyHash ? { key_hash: adminKeyHash } : null;
           return null;
         },
