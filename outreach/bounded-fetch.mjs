@@ -77,8 +77,13 @@ export async function fetchBoundedDiscoveryHtml({
     });
     if (!gate.allowed) return { ok: false, reason: gate.reason, requests, bytesRead: totalBytes };
 
+    const remainingTimeMs = DISCOVERY_LIMITS.maxElapsedMs - elapsed;
+    if (remainingTimeMs <= 0) return { ok: false, reason: "tick_time_budget_exhausted", requests, bytesRead: totalBytes };
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort("discovery_timeout"), DISCOVERY_LIMITS.timeoutMs);
+    const timeout = setTimeout(
+      () => controller.abort("discovery_timeout"),
+      Math.min(DISCOVERY_LIMITS.timeoutMs, remainingTimeMs)
+    );
     let response;
     requests += 1;
     try {
