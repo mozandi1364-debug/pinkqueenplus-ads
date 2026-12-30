@@ -1,7 +1,5 @@
 name: Import verified geographic units
 on:
-  schedule:
-    - cron: "15 0 * * *"
   workflow_dispatch:
     inputs:
       dataset:
@@ -40,11 +38,11 @@ jobs:
         run: |
           mkdir -p data
           curl -fsSL https://download.geonames.org/export/dump/admin1CodesASCII.txt -o data/admin1CodesASCII.txt
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "${{ inputs.dataset }}" = "admin2" ]; then
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ] || [ "${{ inputs.dataset }}" = "admin2" ]; then
             curl -fsSL https://download.geonames.org/export/dump/admin2Codes.txt -o data/admin2Codes.txt
           fi
           for dataset in cities5000 cities1000 cities500; do
-            if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "${{ inputs.dataset }}" = "$dataset" ]; then
+            if [ "${GITHUB_EVENT_NAME}" = "schedule" ] || [ "${{ inputs.dataset }}" = "$dataset" ]; then
               curl -fsSL "https://download.geonames.org/export/dump/$dataset.zip" -o "/tmp/$dataset.zip"
               unzip -oq "/tmp/$dataset.zip" -d data
               test -s "data/$dataset.txt"
