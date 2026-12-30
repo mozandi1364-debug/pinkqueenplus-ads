@@ -48,11 +48,9 @@ export function buildStructuredOpportunity(input = {}) {
       automatedOutreach: false,
       automatedPublication: false
     },
-    marketplacePolicy: {
-      freeMarketplace: true,
-      directAgreementRequired: true,
-      onlinePayments: false,
-      commissions: false
+    collaboration: {
+      mode: "direct_between_parties",
+      platformRole: "discovery_and_matching_only"
     }
   };
 }

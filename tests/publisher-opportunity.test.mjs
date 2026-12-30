@@ -42,17 +42,13 @@ test("requires publisher confirmation and moderation before publication or conta
   assert.equal(result.controls.automatedPublication, false);
 });
 
-test("keeps the free marketplace policy explicit and has no financial terms", () => {
+test("describes the platform role without exposing monetary or payment terminology", () => {
   const result = buildStructuredOpportunity(profile);
-  assert.equal(result.marketplacePolicy.freeMarketplace, true);
-  assert.equal(result.marketplacePolicy.onlinePayments, false);
-  assert.equal(result.marketplacePolicy.commissions, false);
+  assert.equal(result.collaboration.mode, "direct_between_parties");
+  assert.equal(result.collaboration.platformRole, "discovery_and_matching_only");
   const serialized = JSON.stringify(result).toLowerCase();
-  for (const forbidden of ["price", "currency", "rate", "budget", "fee", "amount", "payment_method"]) {
-    assert.equal(serialized.includes(forbidden), false, "unexpected financial field or term: " + forbidden);
-  }
+  assert.doesNotMatch(serialized, /\b(price|pricing|currency|rate|budget|fee|amount|payment|payments|commission|wallet|escrow|withdrawal|paid)\b/);
 });
-
 test("does not invent metrics when the publisher leaves them blank", () => {
   const { monthlyReach, metricsEvidenceUrl, ...withoutMetrics } = profile;
   const result = buildStructuredOpportunity(withoutMetrics);
