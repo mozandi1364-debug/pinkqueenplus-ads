@@ -262,7 +262,7 @@ async function hiveAgentResult(env, kind, geoId = null, siteKey = null) {
       "Review local advertising law and platform rules before launch.",
       "Check cultural references and claims with a qualified local reviewer; do not stereotype audiences.",
       "Do not infer sensitive personal traits or target individuals using sensitive attributes.",
-      "Confirm placement, creative, price and audience fit directly with the publisher."
+      "Confirm placement availability, creative requirements and audience fit directly with the publisher."
     ];
     const gaps = [];
     if (!language) gaps.push("declared_language");
