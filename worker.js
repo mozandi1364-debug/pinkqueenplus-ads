@@ -6,7 +6,7 @@ import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { createModeratorSessionStatusHandler } from "./moderator-session-status-route.mjs";
 import { createModeratorLoginRoute } from "./moderator-login-route.mjs";
-import { createNamedModeratorSessionAuthenticator, digestModeratorSessionToken } from "./named-moderator-session-auth.mjs";
+import { createNamedModeratorSessionAuthenticator } from "./named-moderator-session-auth.mjs";
 import { createD1ModeratorSessionStore } from "./moderator-session-d1-store.mjs";
 const ALLOWED_ORIGINS = new Set([
   "https://mozandi1364-debug.github.io",
@@ -1399,7 +1399,7 @@ export default {
           if (!method || !validText(body.note, 1000)) return response(request, { error: "A verification method and review note are required." }, 400);
           const result = await env.DB.prepare("UPDATE pp_listings SET owner_verification_status='verified',owner_verification_method=?,owner_verification_note=?,owner_verified_at=CURRENT_TIMESTAMP,owner_verified_by='moderator-key',updated_at=CURRENT_TIMESTAMP WHERE id=? AND ownership_evidence_url IS NOT NULL AND status IN ('pending','active')").bind(method,body.note.trim(),ownerVerifyMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "Listing not found or no ownership evidence was submitted." }, 404);
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","listing.owner_verified","listing",ownerVerifyMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),reviewerIdentity.ref,"listing.owner_verified","listing",ownerVerifyMatch[1]).run();
           return response(request, { id: ownerVerifyMatch[1], ownerVerificationStatus: "verified", method, notice: "Ownership evidence reviewed and recorded. Listing publication still requires separate moderation approval." });
         }
         const verifyPath = path.split("/");
