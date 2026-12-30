@@ -56,7 +56,8 @@ function parseRobotsGroups(text) {
   return groups;
 }
 
-export function evaluateRobotsResponse({ status, contentType = "text/plain", body = "", bytes = null, redirected = false, sameOrigin = true } = {}) {
+export function evaluateRobotsResponse({ status, contentType = "text/plain", body = "", bytes = null, redirected = false, sameOrigin = true, redirectCount = 0 } = {}) {
+  if (!Number.isInteger(redirectCount) || redirectCount < 0 || redirectCount > ROBOTS_LIMITS.maxRedirects) return { allowed: false, reason: "robots_redirect_limit_exceeded" };
   if (redirected && sameOrigin !== true) return { allowed: false, reason: "robots_cross_origin_redirect_blocked" };
   if (!Number.isInteger(status) || status < 200 || status >= 300) return { allowed: false, reason: "robots_fetch_not_successful" };
   if (!/^text\/plain(?:\s*;|$)/i.test(String(contentType).trim())) return { allowed: false, reason: "robots_content_type_invalid" };
@@ -101,8 +102,8 @@ export function evaluateRobotsTxt(text, { userAgent = ROBOTS_LIMITS.userAgentTok
   };
 }
 
-export function robotsFetchGate({ status, contentType = "text/plain", body = "", bytes = null, redirected = false, sameOrigin = true, userAgent = ROBOTS_LIMITS.userAgentToken, path = "/" } = {}) {
-  const result = evaluateRobotsResponse({ status, contentType, body, bytes, redirected, sameOrigin });
+export function robotsFetchGate({ status, contentType = "text/plain", body = "", bytes = null, redirected = false, sameOrigin = true, redirectCount = 0, userAgent = ROBOTS_LIMITS.userAgentToken, path = "/" } = {}) {
+  const result = evaluateRobotsResponse({ status, contentType, body, bytes, redirected, sameOrigin, redirectCount });
   if (!result.allowed) return { ...result, robotsAllowed: false, transportMayRun: false };
   const policy = evaluateRobotsTxt(body, { userAgent, path });
   return { ...policy, robotsAllowed: policy.allowed === true, transportMayRun: policy.allowed === true };
