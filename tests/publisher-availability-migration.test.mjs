@@ -30,11 +30,9 @@ test("availability migration is valid and keeps legacy listings unconfirmed", ()
     assert.ok(columns.includes("availability_expires_at"));
 
     const legacy = db.prepare("SELECT availability_status,availability_confirmed_at,availability_expires_at FROM pp_listings WHERE id='legacy-active'").get();
-    assert.deepEqual(legacy, {
-      availability_status: "unconfirmed",
-      availability_confirmed_at: null,
-      availability_expires_at: null
-    });
+    assert.equal(legacy.availability_status, "unconfirmed");
+    assert.equal(legacy.availability_confirmed_at, null);
+    assert.equal(legacy.availability_expires_at, null);
 
     const index = db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='pp_listings_availability_expiry'").get();
     assert.ok(index);
