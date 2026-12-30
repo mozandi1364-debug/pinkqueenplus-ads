@@ -91,3 +91,51 @@ test("rejects a request when the tick budget is exhausted", async () => {
   });
   assert.equal(result.reason, "request_budget_exhausted");
 });
+
+test("honors active host cooldown before issuing a request", async () => {
+  let calls = 0;
+  const result = await fetchBoundedDiscoveryHtml({
+    url: home, homepageUrl: home, robotsAllowed: true,
+    hostCooldownUntil: Date.now() + 60_000
+  });
+  assert.equal(result.reason, "host_cooldown_active");
+  assert.equal(calls, 0);
+});
+
+test("rejects invalid robots crawl-delay values", async () => {
+  const result = await fetchBoundedDiscoveryHtml({
+    url: home, homepageUrl: home, robotsAllowed: true,
+    crawlDelaySeconds: -1
+  });
+  assert.equal(result.reason, "invalid_robots_crawl_delay");
+});
+
+test("returns a cooldown at least as long as the robots crawl-delay", async () => {
+  const result = await withFetch(async () => html("ad info"), () =>
+    fetchBoundedDiscoveryHtml({
+      url: home, homepageUrl: home, robotsAllowed: true,
+      crawlDelaySeconds: 7_200
+    })
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.requiredHostCooldownMs, 7_200_000);
+});
+
+test("rejects unsuccessful HTTP responses", async () => {
+  const result = await withFetch(async () => new Response("missing", { status: 404 }), () =>
+    fetchBoundedDiscoveryHtml({ url: home, homepageUrl: home, robotsAllowed: true })
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "http_status_not_success");
+});
+
+test("detects redirect loops without following another request", async () => {
+  let calls = 0;
+  const result = await withFetch(async () => {
+    calls += 1;
+    return new Response(null, { status: 302, headers: { Location: "/" } });
+  }, () => fetchBoundedDiscoveryHtml({ url: home, homepageUrl: home, robotsAllowed: true }));
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "redirect_loop_detected");
+  assert.equal(calls, 1);
+});
