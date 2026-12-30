@@ -50,8 +50,8 @@ export function evaluateRedirect({ fromUrl, toUrl, visitedUrls = [], redirectCou
   const from = parseHttpUrl(fromUrl), to = parseHttpUrl(toUrl);
   if (!from || !to) return { allowed: false, reason: "invalid_redirect_url" };
   if (from.origin !== to.origin) return { allowed: false, reason: "cross_origin_redirect_blocked" };
+  if (!Number.isInteger(redirectCount) || redirectCount < 0 || redirectCount >= DISCOVERY_LIMITS.maxRedirects) return { allowed: false, reason: "redirect_limit_reached" };
   if (to.search || !DISCOVERY_PATHS.includes(normalizedPath(to.pathname))) return { allowed: false, reason: "redirect_path_not_allowed" };
-  if (!Number.isInteger(redirectCount) || redirectCount >= DISCOVERY_LIMITS.maxRedirects) return { allowed: false, reason: "redirect_limit_reached" };
   const target = to.href, visited = new Set(visitedUrls.map(value => parseHttpUrl(value)?.href).filter(Boolean));
   if (visited.has(target) || target === from.href) return { allowed: false, reason: "redirect_loop_detected" };
   return { allowed: true, reason: null, url: target };
