@@ -11,10 +11,24 @@ export const DISCOVERY_LIMITS = Object.freeze({
   minHostCooldownMs: 60 * 60 * 1000
 });
 export const DISCOVERY_PATHS = Object.freeze(["/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/about", "/contact"]);
+export function evaluateDiscoveryHostname(hostname) {
+  const value = String(hostname ?? "").toLowerCase().replace(/\\.$/, "");
+  if (!value || value.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(value)) {
+    return { allowed: false, reason: "ip_literal_or_invalid_hostname" };
+  }
+  if (!value.includes(".") || value === "localhost" || /\\.(?:localhost|local|internal|lan|home\\.arpa)$/.test(value)) {
+    return { allowed: false, reason: "local_or_single_label_hostname" };
+  }
+  if (!/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(value) || value.split(".").some(label => !label || label.length > 63 || label.startsWith("-") || label.endsWith("-"))) {
+    return { allowed: false, reason: "invalid_hostname" };
+  }
+  return { allowed: true, reason: null, hostname: value };
+}
 const parseHttpUrl = value => {
   try {
     const url = new URL(value);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+    if (url.port || !evaluateDiscoveryHostname(url.hostname).allowed) return null;
     url.hash = "";
     return url;
   } catch { return null; }
