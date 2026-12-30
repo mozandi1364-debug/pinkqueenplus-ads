@@ -5,7 +5,10 @@ import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./ca
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { createModeratorSessionStatusHandler } from "./moderator-session-status-route.mjs";
-const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
+const ALLOWED_ORIGINS = new Set([
+  "https://mozandi1364-debug.github.io",
+  "https://pinkqueenplus-ads-preview.pages.dev"
+]);
 
 export async function semanticVectorsForListings(env, criteria, listings) {
   if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
