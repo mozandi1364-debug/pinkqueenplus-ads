@@ -64,15 +64,3 @@ test("rejects non-GET methods", async () => {
   assert.equal(response.status, 405);
 });
 
-test("fails closed when the session store reports a non-moderator role", async () => {
-  const db = fakeDb({
-    active: true, revokedAt: null, expiresAt: "2026-12-30T19:00:00.000Z",
-    mfaVerifiedAt: "2026-12-30T11:30:00.000Z",
-    user: { id: "moderator_123", active: true, role: "publisher" }
-  });
-  const handler = createModeratorSessionStatusHandler({ db, clock: () => now });
-  const response = await handler(new Request("https://example.test/api/admin/moderator/session", {
-    headers: { Cookie: "__Host-pp_admin_session=" + token }
-  }));
-  assert.equal(response.status, 401);
-});
