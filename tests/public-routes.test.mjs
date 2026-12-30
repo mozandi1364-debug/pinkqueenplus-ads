@@ -223,6 +223,12 @@ test("remaining public informational pages contain no monetary or payment termin
     "../matching/index.html",
     "../messages/index.html",
     "../privacy/index.html",
+    "../pricing/index.html",
+    "../publishers/index.html",
+    "../advertisers/index.html",
+    "../advertise/index.html",
+    "../listings/index.html",
+    "../verified-publishers/index.html",
     "../resources/free-advertising-for-small-business/index.html",
     "../terms/index.html",
     "../trust/index.html"
@@ -237,11 +243,11 @@ test("remaining public informational pages contain no monetary or payment termin
   assert.doesNotMatch(visible + " " + metadata, /\b(?:price|pricing|paid placement|placement fee|fees?|commission|currency|payment|payments|wallet|escrow|withdrawal|banking|card details)\b|€|£|\$/i);
 });
 
-test("publisher submission stores only free legacy pricing metadata and never suggests paid placements", async () => {
+test("publisher submission keeps legacy pricing fields internal and never exposes pricing in public listing responses", async () => {
   const worker = await read("../worker.js");
   assert.match(worker, /const pricingModel = "free";/);
   assert.doesNotMatch(worker, /const pricingModel = "negotiable";/);
-  assert.match(worker, /NULL AS price_text/);
+  assert.doesNotMatch(worker, /NULL AS price_text|\x27free\x27 AS pricing_model/);
   assert.doesNotMatch(worker, /Confirm placement, creative, price and audience fit/);
   assert.match(worker, /mutually agreed free collaboration/);
 });
