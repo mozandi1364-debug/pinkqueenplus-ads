@@ -155,3 +155,87 @@ test("PBKDF2 iterations stay within Cloudflare Web Crypto's 100,000-iteration li
   assert.ok(match, "PBKDF2 iteration setting must be explicit");
   assert.ok(Number(match[1]) <= 100000, "Cloudflare Workers rejects PBKDF2 counts above 100,000");
 });
+
+
+import { encodeBase32, generateTotp, encryptTotpSecret } from "../auth/totp.mjs";
+
+async function testPasswordHash(password,salt) {
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);
+  return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,"0")).join("");
+}
+
+function moderatorMockDb({user,encryptedSecret}) {
+  const writes=[];
+  const calls=[];
+  const DB={
+    prepare(sql){
+      let params=[];
+      const statement={
+        bind(...values){params=values;return statement;},
+        async first(){
+          calls.push({sql,params});
+          if(sql.startsWith("INSERT INTO pp_rate_limits")) return {count:1};
+          if(sql.includes("FROM pp_users u") && sql.includes("JOIN pp_moderator_access")) return user;
+          if(sql.includes("SELECT enabled_at FROM pp_user_mfa")) return {enabled_at:"2026-12-01T00:00:00.000Z"};
+          if(sql.startsWith("UPDATE pp_mfa_challenges SET attempts")) return {user_id:user.id,attempts:1};
+          if(sql.includes("SELECT secret_ciphertext,last_counter FROM pp_user_mfa")) return {secret_ciphertext:encryptedSecret,last_counter:-1};
+          if(sql.includes("FROM pp_moderator_sessions s")) return {id:user.id,email:user.email,display_name:user.display_name};
+          return null;
+        },
+        async run(){writes.push({sql,params});return {success:true,meta:{changes:1}};},
+        async all(){return {results:[]};}
+      };
+      return statement;
+    }
+  };
+  return {DB,writes,calls};
+}
+
+test("moderator API rejects legacy X-Admin-Key and unauthenticated requests",async()=>{
+  const DB={prepare(sql){const statement={bind(){return statement;},async first(){if(sql.startsWith("INSERT INTO pp_rate_limits"))return {count:1};return null;},async run(){return {meta:{changes:1}};}};return statement;}};
+  const response=await worker.fetch(new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/admin/listings",{headers:{"X-Admin-Key":"legacy-secret"}}),{DB},{});
+  assert.equal(response.status,401);
+  assert.deepEqual(await response.json(),{error:"Moderator authentication required."});
+});
+
+test("moderator password plus TOTP creates an eight-hour cookie-ready session",async()=>{
+  const password="Correct-Horse-Battery-9";
+  const salt="moderator-test-salt";
+  const secret=encodeBase32(new TextEncoder().encode("12345678901234567890"));
+  const encryptionKey="31".repeat(32);
+  const user={id:"moderator-test",email:"moderator@example.invalid",password_salt:salt,password_hash:await testPasswordHash(password,salt),display_name:"Test Moderator"};
+  const encryptedSecret=await encryptTotpSecret(secret,encryptionKey);
+  const mock=moderatorMockDb({user,encryptedSecret});
+  const env={DB:mock.DB,MFA_ENCRYPTION_KEY:encryptionKey};
+  const passwordResponse=await worker.fetch(new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/admin/moderator/login",{
+    method:"POST",headers:{"Content-Type":"application/json","Origin":"https://pinkqueenplus-ads-preview.pages.dev"},
+    body:JSON.stringify({action:"password",email:user.email,password})
+  }),env,{});
+  assert.equal(passwordResponse.status,200);
+  const challenge=(await passwordResponse.json()).challenge;
+  assert.match(challenge,/^[a-f0-9]{64}$/);
+  const {code}=await generateTotp(secret);
+  const mfaResponse=await worker.fetch(new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/admin/moderator/login",{
+    method:"POST",headers:{"Content-Type":"application/json","Origin":"https://pinkqueenplus-ads-preview.pages.dev"},
+    body:JSON.stringify({action:"mfa",challenge,code})
+  }),env,{});
+  assert.equal(mfaResponse.status,200);
+  const result=await mfaResponse.json();
+  assert.equal(result.authenticated,true);
+  assert.match(result.token,/^[a-f0-9]{64}$/);
+  assert.equal(mock.writes.some(x=>x.sql.includes("INSERT INTO pp_moderator_sessions")),true);
+  const sessionResponse=await worker.fetch(new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/admin/moderator/session",{
+    headers:{Cookie:"__Host-pp_admin_session="+result.token}
+  }),env,{});
+  assert.equal(sessionResponse.status,200);
+  assert.equal((await sessionResponse.json()).authenticated,true);
+});
+
+test("Pages preview origin is accepted only for the moderator authentication flow",async()=>{
+  const response=await worker.fetch(new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/admin/moderator/session",{
+    headers:{Origin:"https://pinkqueenplus-ads-preview.pages.dev"}
+  }),{DB:{prepare(){return {bind(){return this;},async first(){return null;}};}}},{});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{authenticated:false});
+});
