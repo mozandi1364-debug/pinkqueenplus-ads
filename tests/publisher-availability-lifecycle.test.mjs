@@ -120,3 +120,16 @@ test("availability action is validated", async () => {
 test("private publisher listing response includes ownership state for safe renewal controls", () => {
   assert.match(source, /SELECT id,title,category,country,media_format,language,monthly_reach,metrics_status,status,owner_verification_status,availability_status,availability_confirmed_at,availability_expires_at,rejection_reason,created_at FROM pp_listings WHERE owner_id=\?/);
 });
+
+
+test("public publisher profiles expose and count only confirmed, unexpired listings", () => {
+  const profileStart = source.indexOf('const publisherProfileMatch');
+  const profileEnd = source.indexOf('const trackedRedirectMatch', profileStart);
+  const profileRoute = source.slice(profileStart, profileEnd);
+  assert.match(profileRoute, /l\\.availability_status='confirmed'/);
+  assert.match(profileRoute, /l\\.availability_expires_at IS NOT NULL/);
+  assert.match(profileRoute, /julianday\\(l\\.availability_expires_at\\)>julianday\\('now'\\)/);
+  assert.match(profileRoute, /availability_status='confirmed'/);
+  assert.match(profileRoute, /availability_expires_at IS NOT NULL/);
+  assert.match(profileRoute, /julianday\\(availability_expires_at\\)>julianday\\('now'\\)/);
+});
