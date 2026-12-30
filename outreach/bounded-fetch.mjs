@@ -89,13 +89,6 @@ export async function fetchBoundedDiscoveryHtml({
         signal: controller.signal
       });
     } catch (error) {
-      return {
-        ok: false,
-        reason: controller.signal.aborted ? "request_timeout" : "network_request_failed",
-        requests,
-        bytesRead: totalBytes
-      };
-    } catch (error) {
       clearTimeout(timeout);
       return {
         ok: false,
