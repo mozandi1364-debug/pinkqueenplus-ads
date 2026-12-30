@@ -2,7 +2,7 @@ const API_ORIGIN = "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const COOKIE_NAME = "__Host-pp_ads_session";
 const MODERATOR_COOKIE_NAME = "__Host-pp_admin_session";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
-const MODERATOR_SESSION_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const MODERATOR_SESSION_PATTERN = /^[a-f0-9]{64}$/i;
 
 function readCookie(header, name, pattern) {
   if (typeof header !== "string" || header.length > 8192) return "";
@@ -103,6 +103,22 @@ export async function onRequest({ request }) {
   }
 
   const responseHeaders = securityHeaders(new Headers(upstream.headers));
+  if (url.pathname === "/api/admin/moderator/login" && upstream.ok) {
+    const data = await upstream.json().catch(() => null);
+    if (data && typeof data.token === "string" && /^[a-f0-9]{64}$/i.test(data.token)) {
+      responseHeaders.append("Set-Cookie", MODERATOR_COOKIE_NAME + "=" + data.token + "; Max-Age=" + (8 * 60 * 60) + "; Path=/; Secure; HttpOnly; SameSite=Strict");
+      delete data.token;
+      responseHeaders.delete("Content-Length");
+      responseHeaders.delete("Content-Encoding");
+      return new Response(JSON.stringify(data), { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+    }
+    return new Response(JSON.stringify(data ?? { error: "Invalid moderator authentication response." }), {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders
+    });
+  }
+
   if ((url.pathname === "/api/login" || url.pathname === "/api/auth/verify-email" || url.pathname === "/api/auth/mfa/verify") && upstream.ok) {
     const data = await upstream.json().catch(() => null);
     if (data && typeof data.token === "string" && /^[a-f0-9]{64}$/i.test(data.token)) {
@@ -117,6 +133,10 @@ export async function onRequest({ request }) {
       statusText: upstream.statusText,
       headers: responseHeaders
     });
+  }
+
+  if (url.pathname === "/api/admin/moderator/logout" && upstream.ok) {
+    responseHeaders.append("Set-Cookie", MODERATOR_COOKIE_NAME + "=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict");
   }
 
   if (url.pathname === "/api/logout" && upstream.ok) {
