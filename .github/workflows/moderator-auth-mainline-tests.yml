@@ -1,4 +1,4 @@
-name: Moderator Auth Mainline Tests — v2
+name: Moderator Auth Mainline Tests — v3
 on:
   push:
     branches:
