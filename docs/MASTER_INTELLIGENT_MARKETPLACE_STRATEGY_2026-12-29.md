@@ -55,10 +55,12 @@ PinkQueenPlus Ads به تبلیغ‌دهندگان کمک می‌کند هدف �
 ### 3.2 قابلیت‌های هوشمند و شاخه‌ها
 - AI Campaign Brief Matcher در PR #378 با commit `cf6080fa4bd200512cc43621af1190db05a27de1` ادغام شد؛ 144 تست CI و 18 بررسی موفق، بدون شکست. یک import حجیم عمداً Skip شد و اجرا نشد.
 - Migration `20261229_publisher_availability_lifecycle.sql` در D1 تولیدی اعمال شد؛ ستون‌ها و index دوباره خوانده و تأیید شدند. جدول `pp_listings` در بررسی read-only صفر ردیف داشت.
-- Worker `pinkqueenplus-ads-api` روی version 106 و 100% ترافیک فعال است؛ deployment `0702d236-e70b-4694-99cd-eaf87c0c15b9`. Bindingهای AI، D1، Vectorize و سه secret حفظ شدند.
+- Worker `pinkqueenplus-ads-api` روی version 107 و 100% ترافیک فعال است؛ deployment `6b626dff-aeae-4568-aa28-cbc5ccc561b6` از commit `2f71055ac2b9aa6141483e673a18978b48b040b1`. Bindingهای AI، D1، Vectorize و سه secret حفظ شدند.
 - Advertiser Planner در PR #379 (merge commit `09feba30f706867e35c0f22c3464b036e6866d48`) و Publisher Profile Coach در PR #380 (merge commit `72072dd89e48f13f0ca32ee21fea69d8ee1f8bee`) ادغام شدند. هر دو ابزار در مرورگر محلی draft می‌سازند؛ داده‌ها را به سرور ارسال/ذخیره نمی‌کنند، مدل مولد AI را فراخوانی نمی‌کنند و پیام یا آگهی منتشر نمی‌کنند.
 - خروجی ساختاریافتهٔ ناشر فقط مدل همکاری مستقیم دو طرف و نقش پلتفرم در کشف/تطبیق را بیان می‌کند؛ فیلدها و اصطلاحات پولی/پرداختی از آن حذف شده‌اند. آزمون‌های ابزار تبلیغ‌دهنده و ناشر نیز نبود قیمت و اصطلاحات مالی را بررسی می‌کنند.
-- PR #382 اصلاح پاسخ مجاز 401/403 پایش را ادغام کرد؛ monitor incident کاذب را پس از پاسخ موفق بست. PR #384 آزمون root-specific را افزود؛ نتیجهٔ واقعی آن اکنون در issue #385 ثبت است.
+- PR #382 اصلاح پاسخ مجاز 401/403 پایش را ادغام کرد. PR #384 پایش root-specific و PR #387 پایش دو ابزار جدید را اضافه کردند؛ هر دو صفحهٔ ابزار HTTP 200 می‌دهند اما root همچنان 403 است و issue #385 باز مانده.
+- PR #388 اصطلاح «payment» را از noticeهای عمومی matching حذف کرد؛ 172 تست CI و 19 بررسی موفق، صفر شکست، یک import حجیم عمداً Skip شد. Worker version 107 همین تغییر را با 100% ترافیک اجرا می‌کند.
+- ستون‌های legacy `price_text` و `pricing_model` هنوز فقط در schema داخلی D1 برای سازگاری باقی مانده‌اند؛ جدول `pp_listings` صفر ردیف دارد و این فیلدها از پاسخ عمومی API حذف شده‌اند.
 - Cloudflare Pages و GitHub Pages روی commit `72072dd89e48f13f0ca32ee21fea69d8ee1f8bee` و سپس Cloudflare Pages روی `0c5b498bdb98931c73cec8e320ac50ebe1f48974` با موفقیت deploy شدند؛ اما deploy موفق، 403 ریشه را رفع نکرده است.
 - این ابزارهای draft قابل استفاده‌اند، اما به‌دلیل نبود listing واقعی و تأییدشده، بازار هنوز موجودی ناشر قابل تطبیق ندارد.
 
@@ -184,7 +186,8 @@ PinkQueenPlus Ads به تبلیغ‌دهندگان کمک می‌کند هدف �
 - PR #378 ادغام شد؛ 144 تست CI موفق و 18 بررسی موفق. D1 availability migration اعمال شد و Worker version 106 با 100% ترافیک فعال است.
 - PR #379 Advertiser Brief Planner و PR #380 Publisher Profile Coach ادغام شدند؛ هر دو صفحهٔ عمومی در Pages build موجودند، اما پردازش brief/profile در مرورگر و به‌صورت draft محلی است.
 - PR #382 پایش مرز احراز هویت را اصلاح کرد؛ 401 و 403 هر دو رد دسترسی معتبرند.
-- PR #383 سند مرجع را با وضعیت انتشار همگام کرد و PR #384 پایش root صفحهٔ اصلی را اضافه کرد.
+- PR #383 و PR #386 سند مرجع را همگام کردند؛ PR #384 پایش root صفحهٔ اصلی و PR #387 پایش صفحات Advertiser Planner و Publisher Profile Coach را اضافه کردند.
+- PR #388 واژگان مالی را از noticeهای عمومی matching حذف کرد؛ 172 تست CI و 19 بررسی موفق و Worker version 107 با 100% ترافیک فعال شد.
 - پاسخ عمومی API دیگر aliasهای legacy قیمت‌گذاری را برنمی‌گرداند؛ پروفایل عمومی ناشر فقط listingهای تأییدشده و منقضی‌نشده را نمایش/می‌شمارد.
 - deployهای Cloudflare Pages و GitHub Pages موفق‌اند، اما root canonical همچنان HTTP 403 می‌دهد و issue #385 باز است.
 - اسناد تحقیق منطقه‌ای ناشران؛ آن‌ها prospect هستند، نه opt-in یا inventory.
