@@ -12,11 +12,11 @@ export const DISCOVERY_LIMITS = Object.freeze({
 });
 export const DISCOVERY_PATHS = Object.freeze(["/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/about", "/contact"]);
 export function evaluateDiscoveryHostname(hostname) {
-  const value = String(hostname ?? "").toLowerCase().replace(/\\.$/, "");
-  if (!value || value.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(value)) {
+  const value = String(hostname ?? "").toLowerCase().replace(/\.$/, "");
+  if (!value || value.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(value)) {
     return { allowed: false, reason: "ip_literal_or_invalid_hostname" };
   }
-  if (!value.includes(".") || value === "localhost" || /\\.(?:localhost|local|internal|lan|home\\.arpa)$/.test(value)) {
+  if (!value.includes(".") || value === "localhost" || /\.(?:localhost|local|internal|lan|home\.arpa)$/.test(value)) {
     return { allowed: false, reason: "local_or_single_label_hostname" };
   }
   if (!/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(value) || value.split(".").some(label => !label || label.length > 63 || label.startsWith("-") || label.endsWith("-"))) {
