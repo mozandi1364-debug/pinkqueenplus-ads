@@ -23,17 +23,18 @@ test("every sensitive moderation endpoint is classified for named-session author
     'path === "/api/admin/listings"',
     'path === "/api/admin/reports"',
     "verify-owner|verify-metrics|approve|reject",
-    "review|dismiss"
+    "review|dismiss",
+    "suspend|restore"
   ]) assert.ok(classification.includes(route), "Missing moderation route class: " + route);
 });
 
 test("moderation audit events record the authenticated individual reviewer, not a shared key label", async () => {
   const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
-  for (const action of ["listing.owner_verified", "listing.metrics_evidence_verified", '"listing." + status', '"listing.report_"+status']) {
+  for (const action of ["listing.owner_verified", "listing.metrics_evidence_verified", '"listing." + status', '"listing.report_"+status', '"user."+status']) {
     const index = worker.indexOf(action);
     assert.ok(index >= 0, "Missing audit action " + action);
     const snippet = worker.slice(Math.max(0, index - 240), index + 100);
     assert.match(snippet, /reviewerIdentity\.ref/);
   }
-  assert.doesNotMatch(worker, /"moderator-key","listing\.(?:owner_verified|metrics_evidence_verified|report_)/);
+  assert.doesNotMatch(worker, /"moderator-key","(?:listing\.(?:owner_verified|metrics_evidence_verified|report_)|user\.)/);
 });
