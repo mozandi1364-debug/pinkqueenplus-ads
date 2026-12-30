@@ -155,3 +155,11 @@ test("public capability registry documents optional semantic matching without in
   assert.match(semantic.note, /Embeddings are not stored/);
   assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
 });
+
+
+test("public listing surfaces do not expose pricing fields or price styling", async () => {
+  const worker = await read("../worker.js");
+  const listingPage = await read("../listing/index.html");
+  assert.doesNotMatch(worker, /NULL AS price_text|'free' AS pricing_model/, "Public listing APIs must not return legacy price or pricing-model fields.");
+  assert.doesNotMatch(listingPage, /\\.price\\s*\\{|price_text|pricing_model/i, "Public listing detail page must not contain price styling or financial fields.");
+});
