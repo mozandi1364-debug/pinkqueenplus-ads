@@ -23,9 +23,7 @@ try {
     page.on("requestfailed", request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || "request failed" }));
     const response = await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
     if (!response || !response.ok()) {
-      failures.push(`${viewport.name}: homepage unavailable (HTTP ${response?.status() ?? "no response"}); browser assertions were skipped.`);
-      await page.close();
-      continue;
+      throw new Error(`${viewport.name}: homepage unavailable (HTTP ${response?.status() ?? "no response"}); browser assertions cannot run.`);
     }
 
     await page.locator("#public-listings").waitFor({ state: "visible", timeout: 15000 });
