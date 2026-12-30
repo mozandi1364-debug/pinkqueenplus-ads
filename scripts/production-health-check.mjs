@@ -24,6 +24,10 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
   await check("public_admin_route_not_found", pages + "/admin/" + cacheBust, 404);
   await check("public_homepage_available", pages + "/" + cacheBust, 200,
     ({ bodyText }) => /<title>[^<]*PinkQueenPlus Ads/i.test(bodyText));
+  await check("advertiser_brief_planner_available", pages + "/advertiser-planner/", 200,
+    ({ bodyText }) => bodyText.includes("Advertiser Brief Planner | PinkQueenPlus Ads"));
+  await check("publisher_profile_coach_available", pages + "/publisher-coach/", 200,
+    ({ bodyText }) => bodyText.includes("Publisher Profile Coach | PinkQueenPlus Ads"));
   await check("public_listing_directory_available", pages + "/listing/", 200,
     ({ bodyText }) => bodyText.includes("Advertising Listing | PinkQueenPlus Ads"));
   await check("trust_page_available", pages + "/trust/", 200,
