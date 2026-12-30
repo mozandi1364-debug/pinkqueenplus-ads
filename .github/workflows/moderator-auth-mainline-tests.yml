@@ -26,8 +26,12 @@ jobs:
       - run: python3 scripts/test_moderator_session_migration.py
       - run: node --check tests/d1-local/worker.mjs
       - run: node --check scripts/test-moderator-d1-local.mjs
+      - run: node --check scripts/test-moderator-login-d1-local.mjs
+      - run: node --check tests/d1-local/moderator-login-worker.mjs
       - name: Install Miniflare for isolated local D1 binding
         run: npm install --no-save --no-package-lock miniflare@4
       - name: Exercise moderator session lifecycle through isolated Miniflare D1
         run: node scripts/test-moderator-d1-local.mjs
+      - name: Exercise full moderator login and MFA lifecycle through isolated Miniflare D1
+        run: node scripts/test-moderator-login-d1-local.mjs
       - run: node --test tests/publisher-human-review.test.mjs tests/publisher-review-submission.test.mjs tests/publisher-review-audit.test.mjs tests/shared-admin-key-review-auth.test.mjs tests/named-moderator-session-auth.test.mjs tests/moderator-session-d1-store.test.mjs tests/moderator-login-service.test.mjs tests/moderator-login-route.test.mjs tests/worker-cors-policy.test.mjs tests/pages-cookie-proxy.test.mjs tests/moderator-session-status-route.test.mjs tests/moderator-admin-route-auth.test.mjs tests/moderator-admin-route-auth-runtime.test.mjs tests/moderator-worker-guard.integration.test.mjs
