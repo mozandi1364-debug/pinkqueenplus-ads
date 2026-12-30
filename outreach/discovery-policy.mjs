@@ -42,7 +42,7 @@ export function evaluateHtmlResponse({ status, contentType = "", declaredBytes =
     if (value !== null && (!Number.isFinite(value) || value < 0)) return { accepted: false, reason: `invalid_${name}_byte_count` };
     if (value !== null && value > DISCOVERY_LIMITS.maxResponseBytes) return { accepted: false, reason: "response_too_large" };
   }
-  if (observedBytes !== null && observedBytes > remainingTickBytes) return { accepted: false, reason: "tick_byte_budget_exceeded" };
+  if ((observedBytes ?? declaredBytes ?? 0) > remainingTickBytes) return { accepted: false, reason: "tick_byte_budget_exceeded" };
   return { accepted: true, reason: null, acceptedBytes: observedBytes ?? declaredBytes ?? 0 };
 }
 export function evaluateRedirect({ fromUrl, toUrl, visitedUrls = [], redirectCount = 0 } = {}) {
