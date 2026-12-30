@@ -61,5 +61,28 @@ for (const viewport of [
       expect(feedbackStyle.background).toBe("rgb(67, 31, 42)");
       expect(feedbackStyle.borderLeftWidth).toBe("4px");
     });
+
+    test("campaign matcher route renders the brief read-only on desktop and mobile", async ({ page }) => {
+      const pageErrors = [];
+      const writeRequests = [];
+      page.on("pageerror", error => pageErrors.push(error.message));
+      const matcherURL = new URL("matching/", baseURL).toString();
+      const matcherOrigin = new URL(matcherURL).origin;
+      page.on("request", request => {
+        if (new URL(request.url()).origin === matcherOrigin &&
+            ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+          writeRequests.push(request.method() + " " + request.url());
+        }
+      });
+      const response = await page.goto(matcherURL, { waitUntil: "domcontentloaded" });
+      expect(response, "matcher route should return a response").not.toBeNull();
+      expect(response.status()).toBeLessThan(400);
+      await expect(page.getByRole("heading", { name: "Find publisher opportunities" })).toBeVisible();
+      await expect(page.locator('#matchForm textarea[name="brief"]')).toHaveAttribute("maxlength", "320");
+      await expect(page.locator("#auth")).toContainText(/Sign in|session may have expired/i);
+      await expect(page.locator("#matchPanel")).toBeHidden();
+      expect(writeRequests).toEqual([]);
+      expect(pageErrors).toEqual([]);
+    });
   });
 }

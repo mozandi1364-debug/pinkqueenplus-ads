@@ -3,8 +3,21 @@ import { encodeBase32, generateTotp, verifyTotp, encryptTotpSecret, decryptTotpS
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
-import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
+import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
+
+export function matchingHardConstraintSql(criteria = {}) {
+  const columns = [["category","category"],["country","country"],["language","language"],["mediaFormat","media_format"]];
+  const clauses = [], values = [];
+  for (const [key, column] of columns) {
+    if (criteria[key]) { clauses.push("LOWER(TRIM("+column+"))=LOWER(TRIM(?))"); values.push(criteria[key]); }
+  }
+  if (criteria.minMonthlyReach > 0) {
+    clauses.push("COALESCE(monthly_reach,0)>=?");
+    values.push(criteria.minMonthlyReach);
+  }
+  return { where: clauses.length ? " AND " + clauses.join(" AND ") : "", values };
+}
 
 export async function semanticVectorsForListings(env, criteria, listings) {
   if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
@@ -27,6 +40,91 @@ export async function semanticVectorsForListings(env, criteria, listings) {
     return vectors;
   } catch {
     console.warn("SEMANTIC_MATCH_INFERENCE_UNAVAILABLE");
+    return null;
+  }
+}
+export async function pruneInactiveVectorizeListings(env) {
+  if (!env.DB || !env.VECTORIZE || typeof env.VECTORIZE.deleteByIds !== "function") return false;
+  try {
+    const indexed = await env.DB.prepare("SELECT i.listing_id,i.vector_id FROM pp_semantic_vector_index i LEFT JOIN pp_listings l ON l.id=i.listing_id AND l.status='active' AND l.owner_verification_status='verified' AND l.availability_status='confirmed' AND l.availability_expires_at IS NOT NULL AND julianday(l.availability_expires_at)>julianday('now') WHERE l.id IS NULL LIMIT 500").all();
+    const stale = (indexed.results || []).filter(item => item.vector_id);
+    for (let offset = 0; offset < stale.length; offset += 100) {
+      const batch = stale.slice(offset, offset + 100);
+      await env.VECTORIZE.deleteByIds(batch.map(item => String(item.vector_id)));
+      await env.DB.batch(batch.map(item => env.DB.prepare(
+        "DELETE FROM pp_semantic_vector_index WHERE listing_id=? AND vector_id=?"
+      ).bind(item.listing_id, item.vector_id)));
+    }
+    return true;
+  } catch {
+    console.warn("VECTORIZE_STALE_VECTOR_CLEANUP_UNAVAILABLE");
+    return false;
+  }
+}
+
+export async function vectorizeSemanticScores(env, listings, vectors) {
+  if (!env.VECTORIZE || !Array.isArray(listings) || !Array.isArray(vectors) ||
+      vectors.length !== listings.length + 1 || !listings.length || listings.length > 30) return null;
+  const records = listings.map((listing, index) => ({
+    id: "listing-" + String(listing.id).slice(0, 56),
+    values: vectors[index + 1],
+    namespace: "approved-listings",
+    metadata: { listingId: String(listing.id), updatedAt: String(listing.updated_at || "") }
+  }));
+  if (records.some(record => !record.id || !Array.isArray(record.values) || record.values.length !== 256)) return null;
+  try {
+    if (typeof env.VECTORIZE.getByIds !== "function") return null;
+    let existing;
+    try {
+      const response = await env.VECTORIZE.getByIds(records.map(record => record.id));
+      existing = Array.isArray(response) ? response : Array.isArray(response?.vectors) ? response.vectors : [];
+    } catch {
+      return null;
+    }
+    const existingById = new Map(existing.map(vector => [vector.id, vector]));
+    const changed = records.filter(record => {
+      const current = existingById.get(record.id);
+      return !current || String(current.metadata?.updatedAt || "") !== record.metadata.updatedAt;
+    });
+    let needsTracking = [];
+    if (env.DB) {
+      if (typeof env.DB.prepare !== "function") return null;
+      try {
+        const placeholders = records.map(() => "?").join(",");
+        const trackedResult = await env.DB.prepare(
+          "SELECT listing_id,vector_id,updated_at FROM pp_semantic_vector_index WHERE listing_id IN (" + placeholders + ")"
+        ).bind(...records.map(record => record.metadata.listingId)).all();
+        const tracked = new Map((trackedResult.results || []).map(row => [String(row.listing_id), row]));
+        needsTracking = records.filter(record => {
+          const row = tracked.get(record.metadata.listingId);
+          return !row || String(row.vector_id) !== record.id || String(row.updated_at || "") !== record.metadata.updatedAt;
+        });
+      } catch {
+        return null;
+      }
+    }
+    if (changed.length) await env.VECTORIZE.upsert(changed);
+    if (needsTracking.length && env.DB?.batch) {
+      await env.DB.batch(needsTracking.map(record => env.DB.prepare(
+        "INSERT INTO pp_semantic_vector_index(listing_id,vector_id,updated_at) VALUES(?,?,?) ON CONFLICT(listing_id) DO UPDATE SET vector_id=excluded.vector_id,updated_at=excluded.updated_at,indexed_at=CURRENT_TIMESTAMP"
+      ).bind(record.metadata.listingId, record.id, record.metadata.updatedAt)));
+    }
+    const result = await env.VECTORIZE.query(vectors[0], {
+      topK: listings.length,
+      namespace: "approved-listings",
+      returnMetadata: "all"
+    });
+    if (!Array.isArray(result?.matches) || !result.matches.length) return null;
+    const byVectorId = new Map(records.map(record => [record.id, String(record.metadata.listingId)]));
+    const scores = new Map();
+    for (const match of result.matches) {
+      const listingId = byVectorId.get(match?.id);
+      const score = Number(match?.score);
+      if (listingId && Number.isFinite(score)) scores.set(listingId, Math.max(0, Math.min(1, score)));
+    }
+    return scores.size ? scores : null;
+  } catch {
+    console.warn("VECTORIZE_MATCH_UNAVAILABLE");
     return null;
   }
 }
@@ -879,8 +977,10 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now') ORDER BY created_at DESC LIMIT 200").all();
-        const matches = (result.results || []).map(listing => {
+        const hard = matchingHardConstraintSql(parsed.criteria);
+        const query = env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now')" + hard.where + " ORDER BY created_at DESC LIMIT 200");
+        const result = hard.values.length ? await query.bind(...hard.values).all() : await query.all();
+        const matches = (result.results || []).filter(listing => matchesHardConstraints(listing, parsed.criteria)).map(listing => {
           const scored = scorePublisherMatch(listing, parsed.criteria);
           return {
             listingId: listing.id,
@@ -925,8 +1025,11 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now') ORDER BY created_at DESC LIMIT 30").all();
-        const listings = result.results || [];
+        const hard = matchingHardConstraintSql(parsed.criteria);
+        const query = env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status,updated_at FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now')" + hard.where + " ORDER BY created_at DESC LIMIT 30");
+        const result = hard.values.length ? await query.bind(...hard.values).all() : await query.all();
+        const listings = (result.results || []).filter(listing => matchesHardConstraints(listing, parsed.criteria));
+        await pruneInactiveVectorizeListings(env);
         if (!listings.length) {
           return response(request, {
             criteria: parsed.criteria,
@@ -939,6 +1042,8 @@ export default {
         }
         const vectors = await semanticVectorsForListings(env, parsed.criteria, listings);
         const semanticAvailable = Array.isArray(vectors);
+        const vectorizeScores = semanticAvailable ? await vectorizeSemanticScores(env, listings, vectors) : null;
+        const vectorizeAvailable = vectorizeScores instanceof Map && vectorizeScores.size > 0;
         const matches = listings.map((listing, index) => {
           const scored = scorePublisherMatch(listing, parsed.criteria);
           let matchScore = scored.score;
@@ -946,7 +1051,10 @@ export default {
           let factors = scored.factors;
           let matchedFactors = scored.matchedFactors;
           if (semanticAvailable) {
-            const similarity = Math.max(0, cosineSimilarity(vectors[0], vectors[index + 1]));
+            const vectorizeScore = vectorizeAvailable ? vectorizeScores.get(String(listing.id)) : null;
+            const similarity = Number.isFinite(vectorizeScore)
+              ? vectorizeScore
+              : Math.max(0, cosineSimilarity(vectors[0], vectors[index + 1]));
             const combined = combineSemanticMatch(scored.score, similarity);
             matchScore = combined.matchScore;
             semanticScore = combined.semanticScore;
@@ -980,8 +1088,11 @@ export default {
         return response(request, {
           criteria: parsed.criteria,
           matches,
-          matchingMode: semanticAvailable ? "multilingual_semantic_plus_explainable_rules" : "explainable_rules_fallback",
+          matchingMode: vectorizeAvailable
+            ? "vectorize_semantic_plus_explainable_rules"
+            : semanticAvailable ? "multilingual_semantic_plus_explainable_rules" : "explainable_rules_fallback",
           semanticAvailable,
+          vectorizeAvailable,
           semanticModel: semanticAvailable ? "@cf/google/embeddinggemma-2" : null,
           reachEstimate: {
             selectedListings: reachCandidates.length,
@@ -991,7 +1102,7 @@ export default {
             basis: "Publisher-declared monthly reach; audiences may overlap and are not deduplicated.",
             disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
           },
-          notice: "Multilingual text similarity is combined with explainable listing criteria. Sensitive audience targeting is excluded. No campaign, payment, contact or ad placement is created."
+          notice: "Multilingual text similarity is combined with explainable listing criteria. Sensitive audience targeting is excluded. No campaign, contact or placement is created."
         });
       }
       if (path === "/api/listings" && request.method === "GET") {
