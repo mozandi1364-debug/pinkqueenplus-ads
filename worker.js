@@ -1282,7 +1282,7 @@ export default {
       if (path === "/api/admin/moderator/session" && request.method === "GET") {
         const moderator = await moderatorSessionFor(request, env);
         return response(request, moderator
-          ? { authenticated: true, role: "moderator", user: { id: actorId, email: moderator.email, displayName: moderator.display_name } }
+          ? { authenticated: true, role: "moderator", user: { id: moderator.id, email: moderator.email, displayName: moderator.display_name } }
           : { authenticated: false });
       }
       if (path === "/api/admin/moderator/logout" && request.method === "POST") {
@@ -1291,7 +1291,7 @@ export default {
           const header = request.headers.get("Cookie") || "";
           const token = header.split(";").map(part => part.trim()).find(part => part.startsWith(MODERATOR_COOKIE_NAME + "="))?.slice(MODERATOR_COOKIE_NAME.length + 1) || "";
           if (/^[a-f0-9]{64}$/i.test(token)) {
-            await env.DB.prepare("UPDATE pp_moderator_sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=? AND user_id=? AND revoked_at IS NULL").bind(await H(token), actorId).run();
+            await env.DB.prepare("UPDATE pp_moderator_sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=? AND user_id=? AND revoked_at IS NULL").bind(await H(token), moderator.id).run();
           }
         }
         return response(request, { success: true });
@@ -1370,8 +1370,8 @@ export default {
         // Internal automation endpoints retain the separate server-only admin key.
         const isModeratorWorkspaceRoute =
           path === "/api/admin/listings" || path === "/api/admin/reports" ||
-          /^\\/api\\/admin\\/listings\\/[a-f0-9]+\\/(verify-owner|verify-metrics|approve|reject)$/.test(path) ||
-          /^\\/api\\/admin\\/reports\\/[a-f0-9]+\\/(review|dismiss)$/.test(path);
+          /^\/api\/admin\/listings\/[a-f0-9]+\/(verify-owner|verify-metrics|approve|reject)$/.test(path) ||
+          /^\/api\/admin\/reports\/[a-f0-9]+\/(review|dismiss)$/.test(path);
         let moderator = null;
         let actorId = "admin-service";
         try {
@@ -1379,7 +1379,7 @@ export default {
           if (isModeratorWorkspaceRoute) {
             moderator = await moderatorSessionFor(request, env);
             if (!moderator) return response(request, { error: "Moderator authentication required." }, 401);
-            actorId = actorId;
+            actorId = moderator.id;
           } else {
             const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
             const supplied = request.headers.get("X-Admin-Key") || "";
