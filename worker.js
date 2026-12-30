@@ -1294,9 +1294,9 @@ export default {
         const isModerationRoute =
           (path === "/api/admin/listings" && request.method === "GET") ||
           (path === "/api/admin/reports" && request.method === "GET") ||
-          (/^\/api\/admin\/users\/[a-f0-9]+\/(?:suspend|restore)$/.test(path) && request.method === "POST") ||
+        const userMatch = path.match(/^\/api\/admin\/users\/([a-f0-9]+)\/(suspend|restore)$/);
           (/^\/api\/admin\/listings\/[a-f0-9]+\/(?:verify-owner|verify-metrics|approve|reject)$/.test(path) && request.method === "POST") ||
-          (/^\/api\/admin\/reports\/[a-f0-9]+\/(?:review|dismiss)$/.test(path) && request.method === "POST");
+        const reportMatch = path.match(/^\/api\/admin\/reports\/([a-f0-9]+)\/(review|dismiss)$/);
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
         const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
         let reviewerIdentity = null;
