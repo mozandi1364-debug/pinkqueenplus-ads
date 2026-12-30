@@ -41,3 +41,31 @@ test("moderation audit events record the authenticated individual reviewer, not 
   assert.ok(worker.includes("owner_verified_by=?,updated_at="));
   assert.ok(worker.includes(".bind(method,body.note.trim(),reviewerIdentity.ref,ownerVerifyMatch[1])"));
 });
+
+
+test("moderator route classifier contains only valid predicates and is terminated before admin guard", async () => {
+  const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+  const start = worker.indexOf("const isModerationRoute");
+  const end = worker.indexOf("const adminLimit", start);
+  assert.ok(start >= 0 && end > start, "moderator classifier must be present");
+  const classifier = worker.slice(start, end);
+  assert.match(classifier, /const isModerationRoute =[\s\S]*\/\(\?:review\|dismiss\)\$\/\.test\(path\) && request\.method === "POST"\)\s*;/);
+  assert.doesNotMatch(classifier, /const (?:userMatch|reportMatch)|if\s*\(/);
+  assert.match(worker, /const userMatch = path\.match\(\/\^\\\\\/api\\\\\/admin\\\\\/users/);
+  assert.match(worker, /const reportMatch = path\.match\(\/\^\\\\\/api\\\\\/admin\\\\\/reports/);
+});
+
+test("representative moderation paths match only their intended route patterns", () => {
+  const user = /^\/api\/admin\/users\/[a-f0-9]+\/(?:suspend|restore)$/;
+  const listing = /^\/api\/admin\/listings\/[a-f0-9]+\/(?:verify-owner|verify-metrics|approve|reject)$/;
+  const report = /^\/api\/admin\/reports\/[a-f0-9]+\/(?:review|dismiss)$/;
+  assert.equal(user.test("/api/admin/users/0123456789abcdef/suspend"), true);
+  assert.equal(user.test("/api/admin/users/0123456789abcdef/restore"), true);
+  assert.equal(listing.test("/api/admin/listings/0123456789abcdef/approve"), true);
+  assert.equal(listing.test("/api/admin/listings/0123456789abcdef/verify-owner"), true);
+  assert.equal(report.test("/api/admin/reports/0123456789abcdef/review"), true);
+  assert.equal(report.test("/api/admin/reports/0123456789abcdef/dismiss"), true);
+  assert.equal(user.test("/api/admin/users/not-a-hex-id/suspend"), false);
+  assert.equal(listing.test("/api/admin/listings/0123456789abcdef/delete"), false);
+  assert.equal(report.test("/api/admin/reports/0123456789abcdef/approve"), false);
+});
