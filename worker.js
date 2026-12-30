@@ -4,7 +4,10 @@ import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
-const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
+import { createModeratorSessionStatusHandler } from "./moderator-session-status-route.mjs";
+import { createModeratorLoginRoute } from "./moderator-login-route.mjs";
+import { createModerationRouteAuthenticator, isNamedModeratorRoute } from "./moderator-admin-route-auth.mjs";
+const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev"]);
 
 export async function semanticVectorsForListings(env, criteria, listings) {
   if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
@@ -1258,17 +1261,48 @@ export default {
         const reviews=await env.DB.prepare("SELECT r.reviewer_id,r.reviewee_id,r.rating,r.review_text,r.created_at,u.display_name reviewer_name FROM pp_campaign_reviews r JOIN pp_users u ON u.id=r.reviewer_id WHERE r.campaign_id=? ORDER BY r.created_at ASC").bind(campaign.id).all();
         return response(request, { campaign,events:events.results,trackingLinks:trackingLinks.results,reviews:reviews.results });
       }
+      if (path === "/api/admin/moderator/login" || path === "/api/admin/moderator/logout") {
+        try {
+          const handleModeratorLogin = createModeratorLoginRoute({
+            db: env.DB,
+            encryptionKey: env.MFA_ENCRYPTION_KEY,
+            allowedOrigin: "https://pinkqueenplus-ads-preview.pages.dev",
+            allowAttempt: req => limited(req, env, "moderator_login", 8)
+          });
+          return await handleModeratorLogin(request);
+        } catch (error) {
+          console.error("MODERATOR_LOGIN_UNAVAILABLE", String(error?.message || error || "unknown").slice(0, 160));
+          return response(request, { error: "Moderator authentication unavailable." }, 503);
+        }
+      }
+      if (path === "/api/admin/moderator/session" && request.method === "GET") {
+        try {
+          const handleStatus = createModeratorSessionStatusHandler({ db: env.DB });
+          return await handleStatus(request);
+        } catch (error) {
+          console.error("MODERATOR_SESSION_STATUS_UNAVAILABLE", String(error?.message || error || "unknown").slice(0, 160));
+          return response(request, { authenticated: false, error: "Moderator authentication unavailable." }, 503);
+        }
+      }
       if (path.startsWith("/api/admin/")) {
         const isGeoImport = path === "/api/admin/hive/geography/units" && request.method === "POST";
         const isDomainImport = path === "/api/admin/hive/domains/import" && request.method === "POST";
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
         const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
+        const isModerationRoute = isNamedModeratorRoute(path, request.method);
+        let reviewerIdentity = null;
         try {
           if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
-          const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
-          if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
-          const supplied = request.headers.get("X-Admin-Key") || "";
-          if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+          if (isModerationRoute) {
+            const authenticateModerator = createModerationRouteAuthenticator({ db: env.DB });
+            reviewerIdentity = await authenticateModerator(request);
+            if (!reviewerIdentity) return response(request, { error: "Named moderator session with recent MFA is required." }, 401);
+          } else {
+            const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+            if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
+            const supplied = request.headers.get("X-Admin-Key") || "";
+            if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+          }
         } catch (error) {
           const detail = String(error?.message || error || "unknown admin guard error").slice(0,240);
           console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
@@ -1328,7 +1362,7 @@ export default {
           const result = await env.DB.prepare("UPDATE pp_users SET status=? WHERE id=?").bind(status,userMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "User not found." }, 404);
           await env.DB.prepare("DELETE FROM pp_sessions WHERE user_id=?").bind(userMatch[1]).run();
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","user."+status,"user",userMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),reviewerIdentity.ref,"user."+status,"user",userMatch[1]).run();
           return response(request, { id: userMatch[1], status, sessionsRevoked: true });
         }
         if (path === "/api/admin/reports" && request.method === "GET") {
@@ -1340,7 +1374,7 @@ export default {
           const status = reportMatch[2] === "review" ? "reviewed" : "dismissed";
           const result = await env.DB.prepare("UPDATE pp_reports SET status=? WHERE id=? AND status='open'").bind(status,reportMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "Open report not found." }, 404);
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","listing.report_"+status,"report",reportMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),reviewerIdentity.ref,"listing.report_"+status,"report",reportMatch[1]).run();
           return response(request, { id: reportMatch[1], status });
         }
         if (path === "/api/admin/listings" && request.method === "GET") {
@@ -1354,13 +1388,13 @@ export default {
           if (!method || !validText(body.note, 1000)) return response(request, { error: "A verification method and review note are required." }, 400);
           const result = await env.DB.prepare("UPDATE pp_listings SET owner_verification_status='verified',owner_verification_method=?,owner_verification_note=?,owner_verified_at=CURRENT_TIMESTAMP,owner_verified_by='moderator-key',updated_at=CURRENT_TIMESTAMP WHERE id=? AND ownership_evidence_url IS NOT NULL AND status IN ('pending','active')").bind(method,body.note.trim(),ownerVerifyMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "Listing not found or no ownership evidence was submitted." }, 404);
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","listing.owner_verified","listing",ownerVerifyMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),reviewerIdentity.ref,"listing.owner_verified","listing",ownerVerifyMatch[1]).run();
           return response(request, { id: ownerVerifyMatch[1], ownerVerificationStatus: "verified", method, notice: "Ownership evidence reviewed and recorded. Listing publication still requires separate moderation approval." });
         }
         const verifyPath = path.split("/");
         if (path.endsWith("/verify-metrics") && request.method === "POST" && verifyPath[4]) {
           const result = await env.DB.prepare("UPDATE pp_listings SET metrics_status='verified',updated_at=CURRENT_TIMESTAMP WHERE id=? AND metrics_evidence_url IS NOT NULL").bind(verifyPath[4]).run();
-          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing.metrics_evidence_verified", "listing", verifyPath[4]).run(); return response(request, { id: verifyPath[4], metricsStatus: "verified" }); }
+          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), reviewerIdentity.ref, "listing.metrics_evidence_verified", "listing", verifyPath[4]).run(); return response(request, { id: verifyPath[4], metricsStatus: "verified" }); }
           return response(request, { error: "Listing not found or no evidence URL was supplied." }, 404);
         }
         const match = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/(approve|reject)$/);
@@ -1374,7 +1408,7 @@ export default {
           const reason = match[2] === "reject" && validText(body.reason, 1000) ? body.reason.trim() : null;
           if (status === "rejected" && !reason) return response(request, { error: "A clear rejection reason is required." }, 400);
           const result = await env.DB.prepare("UPDATE pp_listings SET status=?,rejection_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status, reason, match[1]).run();
-          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status, rejectionReason: reason }); }
+          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), reviewerIdentity.ref, "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status, rejectionReason: reason }); }
           return response(request, { error: "Pending listing not found." }, 404);
         }
       }
