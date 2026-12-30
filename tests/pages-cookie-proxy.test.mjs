@@ -156,6 +156,52 @@ try {
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get("set-cookie") || "", /Max-Age=0/);
 
+
+  // Moderator login and logout must preserve the exact Pages Origin for the
+  // Worker's independent CSRF check; the moderator cookie is forwarded only on logout.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ mfaRequired: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const moderatorLogin = await onRequest({
+    request: new Request(origin + "/api/admin/moderator/login", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "password", email: "moderator@example.invalid", password: "not-a-real-password" })
+    })
+  });
+  assert.equal(moderatorLogin.status, 200);
+  assert.equal(upstreamRequest.init.headers.get("Origin"), origin);
+  assert.equal(upstreamRequest.init.headers.get("Cookie"), null);
+
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ success: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const moderatorLogout = await onRequest({
+    request: new Request(origin + "/api/admin/moderator/logout", {
+      method: "POST",
+      headers: { Origin: origin, Cookie: adminCookie }
+    })
+  });
+  assert.equal(moderatorLogout.status, 200);
+  assert.equal(upstreamRequest.init.headers.get("Origin"), origin);
+  assert.equal(upstreamRequest.init.headers.get("Cookie"), adminCookie);
+
+  // Non-moderator upstream requests still do not receive the browser Origin header.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  await onRequest({
+    request: new Request(origin + "/api/listings", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: "{}"
+    })
+  });
+  assert.equal(upstreamRequest.init.headers.get("Origin"), null);
+
   console.log("PAGES COOKIE SESSION PROXY: PASS");
 } finally {
   globalThis.fetch = originalFetch;
