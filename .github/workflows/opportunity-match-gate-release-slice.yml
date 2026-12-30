@@ -31,6 +31,8 @@ jobs:
       - run: python3 scripts/test_moderator_session_migration.py
       - run: node --check tests/d1-local/worker.mjs
       - run: node --check scripts/test-moderator-d1-local.mjs
+      - run: node --check tests/d1-local/moderator-login-worker.mjs
+      - run: node --check scripts/test-moderator-login-d1-local.mjs
       - name: Install Miniflare for isolated local D1 binding
         run: npm install --no-save --no-package-lock miniflare@4
       - name: Exercise moderator session lifecycle through Miniflare D1 binding
