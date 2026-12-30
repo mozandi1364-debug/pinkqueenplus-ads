@@ -45,7 +45,6 @@ export async function fetchBoundedDiscoveryHtml({
   homepageUrl,
   robotsAllowed,
   crawlDelaySeconds = 0,
-  fetcher = globalThis.fetch,
   requestCount = 0,
   bytesRead = 0,
   elapsedMs = 0,
@@ -53,7 +52,6 @@ export async function fetchBoundedDiscoveryHtml({
   now = Date.now()
 } = {}) {
   if (robotsAllowed !== true) return { ok: false, reason: "robots_permission_required" };
-  if (typeof fetcher !== "function") return { ok: false, reason: "fetch_unavailable" };
   if (!isAllowedDiscoveryUrl(url, homepageUrl)) return { ok: false, reason: "url_not_allowed" };
   const delay = Number(crawlDelaySeconds);
   if (!Number.isFinite(delay) || delay < 0) return { ok: false, reason: "invalid_robots_crawl_delay" };
@@ -87,7 +85,7 @@ export async function fetchBoundedDiscoveryHtml({
     let response;
     requests += 1;
     try {
-      response = await fetcher(currentUrl, {
+      response = await globalThis.fetch(currentUrl, {
         method: "GET",
         redirect: "manual",
         headers: { Accept: "text/html,application/xhtml+xml" },
