@@ -28,6 +28,8 @@ test("moderation actions are explicit and evidence-gated", () => {
   assert.match(html, /verify-owner/);
   assert.match(html, /owner_verification_status/);
   assert.match(html, /Verify ownership/);
+  assert.match(html, /Verify metrics evidence/);
+  assert.match(html, /verify-metrics/);
   assert.match(html, /Approve listing/);
   assert.match(html, /clear rejection reason/i);
   assert.match(html, /Mark reviewed/);
