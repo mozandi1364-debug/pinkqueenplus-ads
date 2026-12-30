@@ -4,6 +4,7 @@ import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
+import { createModeratorSessionStatusHandler } from "./moderator-session-status-route.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
 
 export async function semanticVectorsForListings(env, criteria, listings) {
@@ -1257,6 +1258,15 @@ export default {
         const trackingLinks=await env.DB.prepare("SELECT id,destination_url,click_count,created_at,last_click_at FROM pp_tracking_links WHERE campaign_id=? ORDER BY created_at ASC").bind(campaign.id).all();
         const reviews=await env.DB.prepare("SELECT r.reviewer_id,r.reviewee_id,r.rating,r.review_text,r.created_at,u.display_name reviewer_name FROM pp_campaign_reviews r JOIN pp_users u ON u.id=r.reviewer_id WHERE r.campaign_id=? ORDER BY r.created_at ASC").bind(campaign.id).all();
         return response(request, { campaign,events:events.results,trackingLinks:trackingLinks.results,reviews:reviews.results });
+      }
+      if (path === "/api/admin/moderator/session" && request.method === "GET") {
+        try {
+          const handleStatus = createModeratorSessionStatusHandler({ db: env.DB });
+          return await handleStatus(request);
+        } catch (error) {
+          console.error("MODERATOR_SESSION_STATUS_UNAVAILABLE", String(error?.message || error || "unknown").slice(0,160));
+          return response(request, { authenticated: false, error: "Moderator authentication unavailable." }, 503);
+        }
       }
       if (path.startsWith("/api/admin/")) {
         const isGeoImport = path === "/api/admin/hive/geography/units" && request.method === "POST";
