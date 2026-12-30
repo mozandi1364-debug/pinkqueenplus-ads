@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pinkqueenplus-ads-preview.pages.dev/schemas/publisher-review-audit-event.schema.json",
+  "title": "Publisher Review Audit Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "event_type",
+    "occurred_at",
+    "actor",
+    "target",
+    "outcome",
+    "availability",
+    "note"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pinkqueenplus.audit-event/1.0"
+    },
+    "event_type": {
+      "const": "publisher.opportunity_reviewed"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "ref"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "individual_moderator",
+            "shared_admin_key"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "ref",
+        "source_version"
+      ],
+      "properties": {
+        "type": {
+          "const": "publisher_opportunity"
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "source_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "ownership_review",
+        "moderation_review",
+        "advertiser_contact"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected",
+            "needs_more_evidence"
+          ]
+        },
+        "ownership_review": {
+          "enum": [
+            "approved",
+            "rejected",
+            "pending"
+          ]
+        },
+        "moderation_review": {
+          "enum": [
+            "approved",
+            "rejected",
+            "pending"
+          ]
+        },
+        "advertiser_contact": {
+          "enum": [
+            "authorized",
+            "not_authorized"
+          ]
+        }
+      }
+    },
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confirmed_at",
+        "expires_at"
+      ],
+      "properties": {
+        "confirmed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500
+    }
+  }
+}
