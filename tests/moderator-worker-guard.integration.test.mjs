@@ -99,3 +99,32 @@ test("actual Worker moderation endpoint accepts a fresh server-resolved moderato
   assert.ok(auditInsert, "moderation action should be audited");
   assert.equal(auditInsert.params[1], reviewerRef, "audit actor must be the server-resolved moderator");
 });
+
+test("every named-moderator allow-listed admin route rejects the legacy shared key before route data access", async t => {
+  const routes = [
+    ["GET", "/api/admin/listings"],
+    ["GET", "/api/admin/reports"],
+    ["POST", "/api/admin/users/0123456789abcdef0123456789abcdef/suspend"],
+    ["POST", "/api/admin/users/0123456789abcdef0123456789abcdef/restore"],
+    ["POST", "/api/admin/listings/0123456789abcdef0123456789abcdef/verify-owner"],
+    ["POST", "/api/admin/listings/0123456789abcdef0123456789abcdef/verify-metrics"],
+    ["POST", "/api/admin/listings/0123456789abcdef0123456789abcdef/approve"],
+    ["POST", "/api/admin/listings/0123456789abcdef0123456789abcdef/reject"],
+    ["POST", "/api/admin/reports/0123456789abcdef0123456789abcdef/review"],
+    ["POST", "/api/admin/reports/0123456789abcdef0123456789abcdef/dismiss"]
+  ];
+  for (const [method, path] of routes) {
+    await t.test(method + " " + path, async () => {
+      const mock = makeEnv({ adminKeyHash: "0".repeat(64) });
+      const headers = { "Content-Type": "application/json", "X-Admin-Key": "legacy-shared-key" };
+      const request = new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev" + path, {
+        method, headers, ...(method === "POST" ? { body: JSON.stringify({ method: "website_control", note: "guard test" }) } : {})
+      });
+      const response = await worker.fetch(request, mock.env, {});
+      assert.equal(response.status, 401, path);
+      assert.equal(mock.calls.some(call => call.sql.includes("FROM pp_admin_config")), false, "must not fall back to shared admin key");
+      assert.equal(mock.calls.some(call => call.sql.includes("FROM pp_listings") || call.sql.includes("FROM pp_reports") || call.sql.includes("FROM pp_users")), false, "must stop before protected route data access");
+      assert.equal(mock.writes.length, 0, "must not mutate data without a named moderator session");
+    });
+  }
+});
