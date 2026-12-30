@@ -7,6 +7,7 @@ test("only a short same-origin path allowlist is permitted", () => {
   assert.equal(isAllowedDiscoveryUrl("https://other.example/advertise", "https://www.example.com/"), false);
   assert.equal(isAllowedDiscoveryUrl("https://www.example.com/about?session=x", "https://www.example.com/"), false);
   assert.equal(isAllowedDiscoveryUrl("javascript:alert(1)", "https://www.example.com/"), false);
+  assert.equal(isAllowedDiscoveryUrl("https://www.example.com/ABOUT", "https://www.example.com/"), false);
 });
 test("host normalization rejects unsafe URLs and removes www", () => {
   assert.equal(normalizeDiscoveryHost("https://WWW.Example.com/path"), "example.com");
@@ -26,11 +27,14 @@ test("response policy rejects HTTP errors, non-HTML and oversized pages", () => 
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html", observedBytes: DISCOVERY_LIMITS.maxResponseBytes + 1 }).reason, "response_too_large");
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html", observedBytes: 100, remainingTickBytes: 50 }).reason, "tick_byte_budget_exceeded");
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html", declaredBytes: 100, remainingTickBytes: 50 }).reason, "tick_byte_budget_exceeded");
+  assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html", declaredBytes: 10, remainingTickBytes: Number.NaN }).reason, "invalid_remaining_tick_bytes");
   assert.equal(evaluateHtmlResponse({ status: 200, contentType: "text/html; charset=utf-8", observedBytes: 100 }).accepted, true);
 });
 test("redirect policy blocks cross-origin targets, loops and excess hops", () => {
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://b.example/" }).reason, "cross_origin_redirect_blocked");
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/next", visitedUrls: ["https://a.example/next"] }).reason, "redirect_loop_detected");
+  assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/private" }).reason, "redirect_path_not_allowed");
+  assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/about?token=x" }).reason, "redirect_path_not_allowed");
   assert.equal(evaluateRedirect({ fromUrl: "https://a.example/", toUrl: "https://a.example/next", redirectCount: DISCOVERY_LIMITS.maxRedirects }).reason, "redirect_limit_reached");
 });
 test("batch planner caps domains and skips duplicate or cooling hosts", () => {
@@ -50,4 +54,5 @@ test("request gate requires robots permission and enforces global budgets", () =
   assert.equal(canStartDiscoveryRequest({ robotsAllowed: true, elapsedMs: DISCOVERY_LIMITS.maxElapsedMs }).reason, "tick_time_budget_exhausted");
   assert.equal(canStartDiscoveryRequest({ robotsAllowed: true, hostCooldownUntil: 5000, now: 1000 }).reason, "host_cooldown_active");
   assert.equal(canStartDiscoveryRequest({ robotsAllowed: true, now: 1000 }).allowed, true);
+  assert.equal(canStartDiscoveryRequest({ robotsAllowed: true, requestCount: Number.NaN }).reason, "invalid_request_budget_state");
 });
