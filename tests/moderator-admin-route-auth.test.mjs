@@ -6,8 +6,8 @@ test("listing and report moderation routes require named moderator session with 
   const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
   const guard = worker.slice(worker.indexOf('if (path.startsWith("/api/admin/"))'), worker.indexOf('if (path === "/api/admin/gmail-test"'));
   assert.match(guard, /isModerationRoute/);
-  assert.match(guard, /createD1ModeratorSessionStore\(env\.DB\)/);
-  assert.match(guard, /createNamedModeratorSessionAuthenticator/);
+  assert.match(guard, /createModerationRouteAuthenticator\(\{ db: env\.DB \}\)/);
+  assert.match(guard, /createModerationRouteAuthenticator/);
   assert.match(guard, /authenticateModerator\(request\)/);
   assert.match(guard, /Named moderator session with recent MFA is required/);
   assert.match(guard, /else \{/);
