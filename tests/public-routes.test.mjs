@@ -110,12 +110,19 @@ test("public capability registry covers all required service features without se
   assert.doesNotMatch(JSON.stringify(registry), /token|secret|password_hash|database_id|admin_key/i);
 });
 
-test("public static admin routes contain no moderator console or credential prompt", async () => {
-  for (const path of ["../admin/index.html", "../admin/outreach.html", "../admin/prospects.html", "../admin/hive.html"]) {
+test("public legacy admin routes remain restricted while moderator login is noindex and MFA-gated", async () => {
+  for (const path of ["../admin/outreach.html", "../admin/prospects.html", "../admin/hive.html"]) {
     const page = await read(path);
     assert.match(page, /Restricted workspace/);
     assert.doesNotMatch(page, /<script|Admin key|Moderator console|X-Admin-Key/i);
   }
+  const moderator = await read("../admin/index.html");
+  assert.match(moderator, /name="robots" content="noindex,nofollow"/);
+  assert.match(moderator, /Moderator sign in/);
+  assert.match(moderator, /action:"password"/);
+  assert.match(moderator, /action:"mfa"/);
+  assert.match(moderator, /api\/admin\/moderator\/session/);
+  assert.doesNotMatch(moderator, /localStorage|sessionStorage|X-Admin-Key|Admin key/i);
 });
 
 test("public listing filters are parameterized in the Worker and indexed in D1", async () => {

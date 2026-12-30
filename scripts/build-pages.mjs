@@ -49,6 +49,9 @@ async function copyTree(source, destination, relative = "") {
 }
 
 await copyTree(root, output);
+// Publish only the noindex moderator login workspace; keep legacy admin tools excluded.
+await mkdir(path.join(output, "admin"), { recursive: true });
+await cp(path.join(root, "admin", "index.html"), path.join(output, "admin", "index.html"));
 await generateTrustCapabilityPage(
   path.join(output, "trust", "index.html"),
   path.join(output, "status", "capabilities.json")

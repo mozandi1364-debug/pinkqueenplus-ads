@@ -1,11 +1,29 @@
 const API_ORIGIN = "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const COOKIE_NAME = "__Host-pp_ads_session";
+const MODERATOR_COOKIE_NAME = "__Host-pp_admin_session";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
+const MODERATOR_SESSION_PATTERN = /^[a-f0-9]{64}$/i;
+
+function readCookie(header, name, pattern) {
+  if (typeof header !== "string" || header.length > 8192) return "";
+  let token = null;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0 || part.slice(0, index).trim() !== name) continue;
+    if (token !== null) return "";
+    const value = part.slice(index + 1).trim();
+    if (!pattern.test(value)) return "";
+    token = value;
+  }
+  return token || "";
+}
 
 function readSessionCookie(header) {
-  const part = (header || "").split(";").map(value => value.trim()).find(value => value.startsWith(COOKIE_NAME + "="));
-  const token = part ? part.slice(COOKIE_NAME.length + 1) : "";
-  return /^[a-f0-9]{64}$/i.test(token) ? token : "";
+  return readCookie(header, COOKIE_NAME, /^[a-f0-9]{64}$/i);
+}
+
+function readModeratorSessionCookie(header) {
+  return readCookie(header, MODERATOR_COOKIE_NAME, MODERATOR_SESSION_PATTERN);
 }
 
 function securityHeaders(headers) {
@@ -57,9 +75,18 @@ export async function onRequest({ request }) {
   headers.delete("Authorization");
   const sessionToken = readSessionCookie(request.headers.get("Cookie"));
   if (sessionToken) headers.set("Authorization", "Bearer " + sessionToken);
+  // Forward the distinct moderator cookie only to protected admin API paths.
+  // Never forward the browser's complete Cookie header or expose it to public routes.
+  if (url.pathname.startsWith("/api/admin/")) {
+    const moderatorToken = readModeratorSessionCookie(request.headers.get("Cookie"));
+    if (moderatorToken) headers.set("Cookie", MODERATOR_COOKIE_NAME + "=" + moderatorToken);
+  }
   headers.delete("Host");
   headers.delete("Content-Length");
-  headers.delete("Origin");
+  // The moderator Worker login/logout boundary independently validates this exact origin.
+  // Preserve Origin only for those two endpoints; strip it from all other upstream requests.
+  const isModeratorAuthEndpoint = url.pathname === "/api/admin/moderator/login" || url.pathname === "/api/admin/moderator/logout";
+  if (!isModeratorAuthEndpoint) headers.delete("Origin");
   headers.delete("Sec-Fetch-Site");
 
   const init = { method, headers, redirect: "manual" };
@@ -76,6 +103,22 @@ export async function onRequest({ request }) {
   }
 
   const responseHeaders = securityHeaders(new Headers(upstream.headers));
+  if (url.pathname === "/api/admin/moderator/login" && upstream.ok) {
+    const data = await upstream.json().catch(() => null);
+    if (data && typeof data.token === "string" && /^[a-f0-9]{64}$/i.test(data.token)) {
+      responseHeaders.append("Set-Cookie", MODERATOR_COOKIE_NAME + "=" + data.token + "; Max-Age=" + (8 * 60 * 60) + "; Path=/; Secure; HttpOnly; SameSite=Strict");
+      delete data.token;
+      responseHeaders.delete("Content-Length");
+      responseHeaders.delete("Content-Encoding");
+      return new Response(JSON.stringify(data), { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+    }
+    return new Response(JSON.stringify(data ?? { error: "Invalid moderator authentication response." }), {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders
+    });
+  }
+
   if ((url.pathname === "/api/login" || url.pathname === "/api/auth/verify-email" || url.pathname === "/api/auth/mfa/verify") && upstream.ok) {
     const data = await upstream.json().catch(() => null);
     if (data && typeof data.token === "string" && /^[a-f0-9]{64}$/i.test(data.token)) {
@@ -90,6 +133,10 @@ export async function onRequest({ request }) {
       statusText: upstream.statusText,
       headers: responseHeaders
     });
+  }
+
+  if (url.pathname === "/api/admin/moderator/logout" && upstream.ok) {
+    responseHeaders.append("Set-Cookie", MODERATOR_COOKIE_NAME + "=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict");
   }
 
   if (url.pathname === "/api/logout" && upstream.ok) {
