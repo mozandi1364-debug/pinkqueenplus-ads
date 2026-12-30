@@ -126,10 +126,10 @@ test("public publisher profiles expose and count only confirmed, unexpired listi
   const profileStart = source.indexOf('const publisherProfileMatch');
   const profileEnd = source.indexOf('const trackedRedirectMatch', profileStart);
   const profileRoute = source.slice(profileStart, profileEnd);
-  assert.match(profileRoute, /l\\.availability_status='confirmed'/);
-  assert.match(profileRoute, /l\\.availability_expires_at IS NOT NULL/);
-  assert.match(profileRoute, /julianday\\(l\\.availability_expires_at\\)>julianday\\('now'\\)/);
+  assert.match(profileRoute, /l\.availability_status='confirmed'/);
+  assert.match(profileRoute, /l\.availability_expires_at IS NOT NULL/);
+  assert.match(profileRoute, /julianday\(l\.availability_expires_at\)>julianday\('now'\)/);
   assert.match(profileRoute, /availability_status='confirmed'/);
   assert.match(profileRoute, /availability_expires_at IS NOT NULL/);
-  assert.match(profileRoute, /julianday\\(availability_expires_at\\)>julianday\\('now'\\)/);
+  assert.match(profileRoute, /julianday\(availability_expires_at\)>julianday\('now'\)/);
 });
