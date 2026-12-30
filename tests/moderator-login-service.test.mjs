@@ -48,7 +48,7 @@ test("password phase returns one-time MFA challenge and does not issue a session
   assert.equal(calls[0][1].email, "mod@example.com");
 });
 
-test("successful MFA issues only a Secure HttpOnly SameSite Strict cookie", async () => {
+test("rejects MFA challenges with expiry beyond the five-minute window", async () => {\n  const { handler, calls } = service({ createMfaChallenge: async () => ({ token: challenge, expiresAt: "2026-12-30T12:06:00.000Z" }) });\n  const response = await handler(request({ action: "password", email: "mod@example.com", password: "correct horse battery" }));\n  assert.equal(response.status, 503);\n  assert.equal(calls.some(([kind]) => kind === "session"), false);\n});\n\ntest("successful MFA issues only a Secure HttpOnly SameSite Strict cookie", async () => {
   const { handler, calls } = service();
   const response = await handler(request({ action: "mfa", challenge, code: "123456" }));
   assert.equal(response.status, 200);
@@ -95,7 +95,7 @@ test("rejects future MFA timestamps and never creates session", async () => {
   assert.equal(calls.some(([kind]) => kind === "session"), false);
 });
 
-test("rejects malformed or oversized credentials and MFA input", async () => {
+test("rejects extra browser-supplied identity fields", async () => {\n  const { handler, calls } = service();\n  const response = await handler(request({ action: "password", email: "mod@example.com", password: "correct horse battery", userId: user.id, role: "moderator" }));\n  assert.equal(response.status, 400);\n  assert.equal(calls.length, 0);\n});\n\ntest("rejects malformed or oversized credentials and MFA input", async () => {
   const { handler, calls } = service();
   assert.equal((await handler(request({ action: "password", email: "bad", password: "1234567890" }))).status, 400);
   assert.equal((await handler(request({ action: "password", email: "mod@example.com", password: "x".repeat(129) }))).status, 400);
