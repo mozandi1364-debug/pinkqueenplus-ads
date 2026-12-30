@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("listing and report moderation routes require named moderator session with recent MFA", async () => {
+  const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+  const guard = worker.slice(worker.indexOf('if (path.startsWith("/api/admin/"))'), worker.indexOf('if (path === "/api/admin/gmail-test"'));
+  assert.match(guard, /isModerationRoute/);
+  assert.match(guard, /createD1ModeratorSessionStore\(env\.DB\)/);
+  assert.match(guard, /createNamedModeratorSessionAuthenticator/);
+  assert.match(guard, /authenticateModerator\(request\)/);
+  assert.match(guard, /Named moderator session with recent MFA is required/);
+  assert.match(guard, /else \{/);
+  assert.match(guard, /X-Admin-Key/);
+});
+
+test("every sensitive moderation endpoint is classified for named-session authorization", async () => {
+  const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+  const guardStart = worker.indexOf("const isModerationRoute");
+  const guardEnd = worker.indexOf("const adminLimit", guardStart);
+  const classification = worker.slice(guardStart, guardEnd);
+  for (const route of [
+    'path === "/api/admin/listings"',
+    'path === "/api/admin/reports"',
+    "verify-owner|verify-metrics|approve|reject",
+    "review|dismiss"
+  ]) assert.ok(classification.includes(route), "Missing moderation route class: " + route);
+});
+
+test("moderation audit events record the authenticated individual reviewer, not a shared key label", async () => {
+  const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+  for (const action of ["listing.owner_verified", "listing.metrics_evidence_verified", '"listing." + status', '"listing.report_"+status']) {
+    const index = worker.indexOf(action);
+    assert.ok(index >= 0, "Missing audit action " + action);
+    const snippet = worker.slice(Math.max(0, index - 240), index + 100);
+    assert.match(snippet, /reviewerIdentity\.ref/);
+  }
+  assert.doesNotMatch(worker, /"moderator-key","listing\.(?:owner_verified|metrics_evidence_verified|report_)/);
+});
