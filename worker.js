@@ -606,7 +606,9 @@ async function moderatorSessionFor(request, env) {
 }
 async function hiveAdminAuthorized(request, env) {
   try {
-    return !!(await moderatorSessionFor(request, env));
+    const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+    const supplied = request.headers.get("X-Admin-Key") || "";
+    return !!config && !!supplied && await H(supplied) === config.key_hash;
   } catch (error) {
     console.error("ADMIN_AUTH_CHECK_FAILED", JSON.stringify({ error: String(error?.message || error || "unknown").slice(0,200) }));
     throw error;
@@ -1372,7 +1374,7 @@ export default {
         } catch (error) {
           const detail = String(error?.message || error || "unknown moderator guard error").slice(0,240);
           console.error("MODERATOR_GUARD_FAILED", JSON.stringify({ path, detail }));
-          return response(request, { error: "MODERATOR_GUARD_FAILED" }, 503);
+          return response(request, { error: "ADMIN_GUARD_FAILED" }, 503);
         }
         if (path === "/api/admin/gmail-test" && request.method === "POST") {
           if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) {
