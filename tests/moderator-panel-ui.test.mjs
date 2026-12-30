@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync(new URL("../admin/index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
 
 test("moderator workspace script parses and is a self-contained browser module", () => {
   assert.equal(scripts.length, 1);
@@ -21,7 +21,7 @@ test("moderator workspace uses only the named MFA session endpoints", () => {
     "/api/admin/listings",
     "/api/admin/reports"
   ]) assert.ok(html.includes(route), "missing " + route);
-  assert.doesNotMatch(html, /X-Admin-Key|localStorage|sessionStorage|document\\.cookie/);
+  assert.doesNotMatch(html, /X-Admin-Key|localStorage|sessionStorage|document\.cookie/);
 });
 
 test("moderation actions are explicit and evidence-gated", () => {
