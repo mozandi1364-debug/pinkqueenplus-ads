@@ -37,4 +37,6 @@ test("moderation audit events record the authenticated individual reviewer, not 
     assert.match(snippet, /reviewerIdentity\.ref/);
   }
   assert.doesNotMatch(worker, /"moderator-key","(?:listing\.(?:owner_verified|metrics_evidence_verified|report_)|user\.)/);
+  assert.doesNotMatch(worker, /owner_verified_by='moderator-key'/);
+  assert.match(worker, /owner_verified_by=\\?[^\\n]*reviewerIdentity\\.ref/);
 });
