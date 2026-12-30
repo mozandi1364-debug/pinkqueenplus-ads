@@ -6,9 +6,9 @@ test("moderator login and logout are routed before the shared admin-key guard", 
   const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
   const routeIndex = worker.indexOf('path === "/api/admin/moderator/login"');
   const statusIndex = worker.indexOf('path === "/api/admin/moderator/session"');
-  const sharedGuardIndex = worker.indexOf("hiveAdminAuthorized(request, env)");
-  assert.ok(routeIndex >= 0 && statusIndex >= 0 && sharedGuardIndex >= 0);
-  assert.ok(routeIndex < sharedGuardIndex);
+  const genericAdminGuardIndex = worker.indexOf('if (path.startsWith("/api/admin/"))');
+  assert.ok(routeIndex >= 0 && statusIndex >= 0 && genericAdminGuardIndex >= 0);
+  assert.ok(routeIndex < genericAdminGuardIndex);
   assert.match(worker, /createModeratorLoginRoute\(\{/);
 });
 
