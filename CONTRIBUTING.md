@@ -47,6 +47,6 @@ Do not include unrelated formatting changes or generated files.
 
 ## Licensing
 
-The repository currently has no declared open-source license. A public repository is not automatically licensed for reuse. Please do not assume that submitting a contribution grants broad reuse rights; licensing terms must be clarified by the project maintainer.
+The repository includes an MIT License in the root-level `LICENSE` file. Contributions to this repository are subject to the repository's licensing terms; please review that file before contributing.
 
 Thank you for helping improve the project.
