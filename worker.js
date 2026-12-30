@@ -1294,6 +1294,7 @@ export default {
         const isModerationRoute =
           (path === "/api/admin/listings" && request.method === "GET") ||
           (path === "/api/admin/reports" && request.method === "GET") ||
+          (/^\\/api\\/admin\\/users\\/[a-f0-9]+\\/(?:suspend|restore)$/.test(path) && request.method === "POST") ||
           (/^\\/api\\/admin\\/listings\\/[a-f0-9]+\\/(?:verify-owner|verify-metrics|approve|reject)$/.test(path) && request.method === "POST") ||
           (/^\\/api\\/admin\\/reports\\/[a-f0-9]+\\/(?:review|dismiss)$/.test(path) && request.method === "POST");
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
@@ -1373,7 +1374,7 @@ export default {
           const result = await env.DB.prepare("UPDATE pp_users SET status=? WHERE id=?").bind(status,userMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "User not found." }, 404);
           await env.DB.prepare("DELETE FROM pp_sessions WHERE user_id=?").bind(userMatch[1]).run();
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","user."+status,"user",userMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),reviewerIdentity.ref,"user."+status,"user",userMatch[1]).run();
           return response(request, { id: userMatch[1], status, sessionsRevoked: true });
         }
         if (path === "/api/admin/reports" && request.method === "GET") {
