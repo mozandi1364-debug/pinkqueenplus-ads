@@ -20,6 +20,8 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
     ({ body }) => body?.status === "operational" && body?.database === "connected");
   await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", 403);
   const cacheBust = "?_healthcheck=" + Date.now();
+  await check("public_homepage_available", pages + "/" + cacheBust, 200,
+    ({ bodyText, response }) => (response.headers.get("content-type") || "").includes("text/html") && /<html[\s>]/i.test(bodyText));
   await check("public_admin_route_not_found", pages + "/admin/" + cacheBust, 404);
   await check("malformed_listing_route_not_found", pages + "/listing/not-a-valid-id/" + cacheBust, 404);
   await check("dynamic_sitemap_available", pages + "/sitemap.xml" + cacheBust, 200,
