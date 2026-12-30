@@ -19,7 +19,7 @@ const parseHttpUrl = value => {
     return url;
   } catch { return null; }
 };
-const normalizedPath = path => path === "/" ? "/" : path.replace(/\/+$/, "").toLowerCase();
+const normalizedPath = path => path === "/" ? "/" : path.replace(/\/+$/, "");
 export function normalizeDiscoveryHost(value) {
   const url = parseHttpUrl(value);
   return url ? url.hostname.toLowerCase().replace(/^www\./, "") : null;
@@ -42,6 +42,7 @@ export function evaluateHtmlResponse({ status, contentType = "", declaredBytes =
     if (value !== null && (!Number.isFinite(value) || value < 0)) return { accepted: false, reason: `invalid_${name}_byte_count` };
     if (value !== null && value > DISCOVERY_LIMITS.maxResponseBytes) return { accepted: false, reason: "response_too_large" };
   }
+  if (!Number.isFinite(remainingTickBytes) || remainingTickBytes < 0) return { accepted: false, reason: "invalid_remaining_tick_bytes" };
   if ((observedBytes ?? declaredBytes ?? 0) > remainingTickBytes) return { accepted: false, reason: "tick_byte_budget_exceeded" };
   return { accepted: true, reason: null, acceptedBytes: observedBytes ?? declaredBytes ?? 0 };
 }
@@ -49,6 +50,7 @@ export function evaluateRedirect({ fromUrl, toUrl, visitedUrls = [], redirectCou
   const from = parseHttpUrl(fromUrl), to = parseHttpUrl(toUrl);
   if (!from || !to) return { allowed: false, reason: "invalid_redirect_url" };
   if (from.origin !== to.origin) return { allowed: false, reason: "cross_origin_redirect_blocked" };
+  if (to.search || !DISCOVERY_PATHS.includes(normalizedPath(to.pathname))) return { allowed: false, reason: "redirect_path_not_allowed" };
   if (!Number.isInteger(redirectCount) || redirectCount >= DISCOVERY_LIMITS.maxRedirects) return { allowed: false, reason: "redirect_limit_reached" };
   const target = to.href, visited = new Set(visitedUrls.map(value => parseHttpUrl(value)?.href).filter(Boolean));
   if (visited.has(target) || target === from.href) return { allowed: false, reason: "redirect_loop_detected" };
@@ -72,6 +74,7 @@ export function planDiscoveryBatch(candidates = [], { now = Date.now(), hostCool
 }
 export function canStartDiscoveryRequest({ requestCount = 0, bytesRead = 0, elapsedMs = 0, hostCooldownUntil = 0, now = Date.now(), robotsAllowed } = {}) {
   if (robotsAllowed !== true) return { allowed: false, reason: "robots_permission_required" };
+  if (![requestCount, bytesRead, elapsedMs, hostCooldownUntil, now].every(Number.isFinite) || requestCount < 0 || bytesRead < 0 || elapsedMs < 0) return { allowed: false, reason: "invalid_request_budget_state" };
   if (requestCount >= DISCOVERY_LIMITS.maxRequestsPerTick) return { allowed: false, reason: "request_budget_exhausted" };
   if (bytesRead >= DISCOVERY_LIMITS.maxTotalBytesPerTick) return { allowed: false, reason: "tick_byte_budget_exhausted" };
   if (elapsedMs >= DISCOVERY_LIMITS.maxElapsedMs) return { allowed: false, reason: "tick_time_budget_exhausted" };
