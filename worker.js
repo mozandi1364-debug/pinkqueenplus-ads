@@ -3,8 +3,21 @@ import { encodeBase32, generateTotp, verifyTotp, encryptTotpSecret, decryptTotpS
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
-import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
+import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
+
+export function matchingHardConstraintSql(criteria = {}) {
+  const columns = [["category","category"],["country","country"],["language","language"],["mediaFormat","media_format"]];
+  const clauses = [], values = [];
+  for (const [key, column] of columns) {
+    if (criteria[key]) { clauses.push("LOWER(TRIM("+column+"))=LOWER(TRIM(?))"); values.push(criteria[key]); }
+  }
+  if (criteria.minMonthlyReach > 0) {
+    clauses.push("COALESCE(monthly_reach,0)>=?");
+    values.push(criteria.minMonthlyReach);
+  }
+  return { where: clauses.length ? " AND " + clauses.join(" AND ") : "", values };
+}
 
 export async function semanticVectorsForListings(env, criteria, listings) {
   if (!env.AI || !Array.isArray(listings) || !listings.length || listings.length > 30) return null;
@@ -879,8 +892,10 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now') ORDER BY created_at DESC LIMIT 200").all();
-        const matches = (result.results || []).map(listing => {
+        const hard = matchingHardConstraintSql(parsed.criteria);
+        const query = env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now')" + hard.where + " ORDER BY created_at DESC LIMIT 200");
+        const result = hard.values.length ? await query.bind(...hard.values).all() : await query.all();
+        const matches = (result.results || []).filter(listing => matchesHardConstraints(listing, parsed.criteria)).map(listing => {
           const scored = scorePublisherMatch(listing, parsed.criteria);
           return {
             listingId: listing.id,
@@ -925,8 +940,10 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now') ORDER BY created_at DESC LIMIT 30").all();
-        const listings = result.results || [];
+        const hard = matchingHardConstraintSql(parsed.criteria);
+        const query = env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now')" + hard.where + " ORDER BY created_at DESC LIMIT 30");
+        const result = hard.values.length ? await query.bind(...hard.values).all() : await query.all();
+        const listings = (result.results || []).filter(listing => matchesHardConstraints(listing, parsed.criteria));
         if (!listings.length) {
           return response(request, {
             criteria: parsed.criteria,
