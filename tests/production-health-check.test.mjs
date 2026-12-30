@@ -10,7 +10,7 @@ test("production monitor passes only when homepage, health, auth boundary and pu
   const fetcher = async url => {
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "connected" });
     if (url.endsWith("/api/admin/listings")) return response(403, { error: "forbidden" });
-    if (url.includes("/?_healthcheck=")) return response(200, "<!doctype html><html><body>PinkQueenPlus Ads</body></html>", "text/html; charset=utf-8");
+    if (url.startsWith("https://pages.test/?_healthcheck=")) return response(200, "<!doctype html><html><body>PinkQueenPlus Ads</body></html>", "text/html; charset=utf-8");
     if (url.includes("/admin/?")) return response(404);
     if (url.includes("/listing/")) return response(404);
     if (url.includes("/sitemap.xml?")) return response(200, "<urlset></urlset>", "application/xml");
@@ -27,7 +27,7 @@ test("production monitor fails closed when database health or admin protection r
   const fetcher = async url => {
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "disconnected" });
     if (url.endsWith("/api/admin/listings")) return response(200, { listings: [] });
-    if (url.includes("/?_healthcheck=")) return response(200, "<html>home</html>", "text/html");
+    if (url.startsWith("https://pages.test/?_healthcheck=")) return response(200, "<html>home</html>", "text/html");
     if (url.includes("/admin/?")) return response(404);
     if (url.includes("/listing/")) return response(404);
     if (url.includes("/sitemap.xml?")) return response(200, "<urlset></urlset>", "application/xml");
@@ -43,7 +43,7 @@ test("production monitor treats a root-only 403 as an outage even when subroutes
   const fetcher = async url => {
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "connected" });
     if (url.endsWith("/api/admin/listings")) return response(403, { error: "forbidden" });
-    if (url.includes("/?_healthcheck=")) return response(403, "Cloudflare access denied", "text/html");
+    if (url.startsWith("https://pages.test/?_healthcheck=")) return response(403, "Cloudflare access denied", "text/html");
     if (url.includes("/admin/?")) return response(404);
     if (url.includes("/listing/")) return response(404);
     if (url.includes("/sitemap.xml?")) return response(200, "<urlset></urlset>", "application/xml");
