@@ -76,7 +76,7 @@ const routeEnd = worker.indexOf('if (path === "/api/listings" && request.method 
 assert.ok(routeStart >= 0 && routeEnd > routeStart, "Advertiser matching preview route must be registered before public listings.");
 const route = worker.slice(routeStart, routeEnd);
 assert.ok(route.includes('["advertiser","both"].includes(user.role)'), "Only advertiser and both roles may preview matches.");
-assert.ok(route.includes("WHERE status='active'"), "Matching must use active public listings only.");
+assert.ok(route.includes("WHERE status='active'") && route.includes("owner_verification_status='verified'") && route.includes("availability_status='confirmed'") && route.includes("julianday(availability_expires_at)>julianday('now')"), "Matching must require active, owner-verified, publisher-confirmed and unexpired listings.");
 assert.ok(route.includes("validateMatchCriteria(body)"), "Route must validate advertiser criteria before querying listings.");
 assert.ok(!/\b(?:INSERT|UPDATE|DELETE)\b/i.test(route), "Matching preview must remain read-only.");
 
@@ -87,10 +87,14 @@ assert.ok(semanticRouteStart >= 0 && semanticRouteEnd > semanticRouteStart, "Mul
 const semanticRoute = worker.slice(semanticRouteStart, semanticRouteEnd);
 assert.ok(semanticRoute.includes('["advertiser","both"].includes(user.role)'), "Semantic previews must be restricted to advertiser roles.");
 assert.ok(semanticRoute.includes("WHERE status='active'") && semanticRoute.includes("LIMIT 30"), "Semantic matching must only read a bounded set of active public listings.");
+assert.ok(semanticRoute.includes("owner_verification_status='verified'") && semanticRoute.includes("availability_status='confirmed'") && semanticRoute.includes("julianday(availability_expires_at)>julianday('now')"), "Semantic matching must require owner-verified, publisher-confirmed and unexpired listings.");
 assert.ok(semanticRoute.includes("semanticVectorsForListings") && semanticRoute.includes("explainable_rules_fallback"), "Semantic matching must retain a deterministic fallback.");
 assert.ok(semanticRoute.includes("No sample or fabricated listings"), "Empty inventory must not be filled with fabricated listings.");
 assert.ok(!/INSERT INTO pp_listings|UPDATE pp_listings|DELETE FROM pp_listings/i.test(semanticRoute), "Semantic matching must never create or modify listings.");
 
+
+assert.ok(worker.includes("l.owner_verification_status='verified'") && worker.includes("l.availability_status='confirmed'") && worker.includes("julianday(l.availability_expires_at)>julianday('now')"), "Public listing directory and detail pages must exclude unverified or expired inventory.");
+assert.ok(worker.includes("availability_status='confirmed'") && worker.includes("julianday(availability_expires_at)>julianday('now')"), "Publisher profile counts and listings must use currently confirmed availability.");
 
 const semanticQuery = semanticQueryText({
   category: "Technology",
