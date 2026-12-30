@@ -84,7 +84,7 @@ assert.ok(route.includes("validateMatchCriteria(body)"), "Route must validate ad
 assert.ok(!/\b(?:INSERT|UPDATE|DELETE)\b/i.test(route), "Matching preview must remain read-only.");
 
 assert.ok(route.includes("audiences may overlap") && route.includes("not a promise"), "Reach estimate must carry overlap and no-guarantee caveats.");
-assert.doesNotMatch(route, /\\b(?:price|pricing|payment|payments|commission|fee|wallet|escrow|withdrawal|budget|eur|usd)\\b/i, "Public matching responses must not expose monetary terminology.");
+assert.doesNotMatch(route, /(?:price|pricing|payment|payments|commission|fee|wallet|escrow|withdrawal|budget|eur|usd)/i, "Public matching responses must not expose monetary terminology.");
 const semanticRouteStart = worker.indexOf('if (path === "/api/matching/semantic-preview" && request.method === "POST")');
 const semanticRouteEnd = worker.indexOf('if (path === "/api/listings" && request.method === "GET")', semanticRouteStart);
 assert.ok(semanticRouteStart >= 0 && semanticRouteEnd > semanticRouteStart, "Multilingual semantic matching route must be registered before public listings.");
@@ -96,7 +96,7 @@ assert.ok(semanticRoute.includes("availability_status='confirmed'") && semanticR
 assert.ok(semanticRoute.includes("FROM pp_listings"), "Semantic matching must read only marketplace listing records.");
 assert.ok(semanticRoute.includes("semanticVectorsForListings") && semanticRoute.includes("explainable_rules_fallback"), "Semantic matching must retain a deterministic fallback.");
 assert.ok(semanticRoute.includes("No sample or fabricated listings"), "Empty inventory must not be filled with fabricated listings.");
-assert.doesNotMatch(semanticRoute, /\\b(?:price|pricing|payment|payments|commission|fee|wallet|escrow|withdrawal|budget|eur|usd)\\b/i, "Semantic matching responses must not expose monetary terminology.");
+assert.doesNotMatch(semanticRoute, /(?:price|pricing|payment|payments|commission|fee|wallet|escrow|withdrawal|budget|eur|usd)/i, "Semantic matching responses must not expose monetary terminology.");
 assert.ok(!/INSERT INTO pp_listings|UPDATE pp_listings|DELETE FROM pp_listings/i.test(semanticRoute), "Semantic matching must never create or modify listings.");
 
 
