@@ -83,7 +83,10 @@ export async function onRequest({ request }) {
   }
   headers.delete("Host");
   headers.delete("Content-Length");
-  headers.delete("Origin");
+  // The moderator Worker login/logout boundary independently validates this exact origin.
+  // Preserve Origin only for those two endpoints; strip it from all other upstream requests.
+  const isModeratorAuthEndpoint = url.pathname === "/api/admin/moderator/login" || url.pathname === "/api/admin/moderator/logout";
+  if (!isModeratorAuthEndpoint) headers.delete("Origin");
   headers.delete("Sec-Fetch-Site");
 
   const init = { method, headers, redirect: "manual" };
