@@ -66,7 +66,7 @@ test("only an explicitly approved and consented opportunity can pass the matchin
     evidence: { ownershipReview: "approved", monthlyReach: { verification: "not_verified" } },
     opportunity: { ...opportunity.opportunity, availability: { status: "confirmed" } },
     controls: { advertiserContact: "authorized", automatedPublication: false },
-    marketplacePolicy: { freeMarketplace: true, onlinePayments: false, commissions: false }
+    collaboration: { mode: "direct_between_parties", platformRole: "discovery_and_matching_only" }
   };
   const result = evaluateOpportunityEligibility(approved);
   assert.equal(result.eligible, true);

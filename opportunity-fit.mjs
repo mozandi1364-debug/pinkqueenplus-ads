@@ -23,10 +23,9 @@ export function evaluateOpportunityEligibility(opportunity) {
   if (opportunity.opportunity?.availability?.status !== "confirmed") reasons.push("The publisher has not confirmed current availability.");
   if (opportunity.controls?.advertiserContact !== "authorized") reasons.push("The publisher has not authorized advertiser contact.");
   if (opportunity.controls?.automatedPublication !== false) reasons.push("Automated publication must remain disabled.");
-  if (opportunity.marketplacePolicy?.freeMarketplace !== true ||
-      opportunity.marketplacePolicy?.onlinePayments !== false ||
-      opportunity.marketplacePolicy?.commissions !== false) {
-    reasons.push("The opportunity does not satisfy the free-marketplace policy.");
+  if (opportunity.collaboration?.mode !== "direct_between_parties" ||
+      opportunity.collaboration?.platformRole !== "discovery_and_matching_only") {
+    reasons.push("The platform role must remain limited to discovery and matching, with collaboration decided directly by the parties.");
   }
   return { eligible: reasons.length === 0, reasons };
 }
