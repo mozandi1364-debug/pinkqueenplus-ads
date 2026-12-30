@@ -22,6 +22,8 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
   await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", [401, 403]);
   const cacheBust = "?_healthcheck=" + Date.now();
   await check("public_admin_route_not_found", pages + "/admin/" + cacheBust, 404);
+  await check("public_homepage_available", pages + "/" + cacheBust, 200,
+    ({ bodyText }) => /<title>[^<]*PinkQueenPlus Ads/i.test(bodyText));
   await check("public_listing_directory_available", pages + "/listing/", 200,
     ({ bodyText }) => bodyText.includes("Advertising Listing | PinkQueenPlus Ads"));
   await check("trust_page_available", pages + "/trust/", 200,

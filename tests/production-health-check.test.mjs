@@ -11,6 +11,7 @@ test("production monitor passes only when health, auth boundary and public route
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "connected" });
     if (url.endsWith("/api/admin/listings")) return response(401, { error: "unauthorized" });
     if (url.includes("/admin/?")) return response(404);
+    if (url.startsWith("https://pages.test/?_healthcheck=")) return new Response("<title>PinkQueenPlus Ads</title>", { status: 200 });
     if (url.endsWith("/listing/")) return new Response("<title>Advertising Listing | PinkQueenPlus Ads</title>", { status: 200 });
     if (url.endsWith("/trust/")) return new Response("<h2>Published capability status</h2>", { status: 200 });
     if (url.endsWith("/status/")) return new Response("<h1>Service status</h1>", { status: 200 });
@@ -21,7 +22,7 @@ test("production monitor passes only when health, auth boundary and public route
   };
   const result = await runProductionChecks(fetcher, { worker: "https://worker.test", pages: "https://pages.test" });
   assert.equal(result.ok, true);
-  assert.equal(result.checks.length, 9);
+  assert.equal(result.checks.length, 10);
   assert.ok(result.checks.every(item => item.ok));
 });
 
@@ -30,6 +31,7 @@ test("production monitor fails closed when database health, admin protection or 
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "disconnected" });
     if (url.endsWith("/api/admin/listings")) return response(200, { listings: [] });
     if (url.includes("/admin/?")) return response(404);
+    if (url.startsWith("https://pages.test/?_healthcheck=")) return response(403, { error: "homepage blocked" });
     if (url.endsWith("/listing/")) return response(404);
     if (url.endsWith("/trust/")) return response(404);
     if (url.endsWith("/status/")) return response(404);
@@ -39,7 +41,7 @@ test("production monitor fails closed when database health, admin protection or 
   };
   const result = await runProductionChecks(fetcher, { worker: "https://worker.test", pages: "https://pages.test" });
   assert.equal(result.ok, false);
-  assert.equal(result.checks.filter(item => !item.ok).length, 5);
+  assert.equal(result.checks.filter(item => !item.ok).length, 6);
 });
 
 
@@ -48,6 +50,7 @@ test("production monitor also accepts 403 for an unauthenticated admin boundary"
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "connected" });
     if (url.endsWith("/api/admin/listings")) return response(403, { error: "forbidden" });
     if (url.includes("/admin/?")) return response(404);
+    if (url.startsWith("https://pages.test/?_healthcheck=")) return new Response("<title>PinkQueenPlus Ads</title>", { status: 200 });
     if (url.endsWith("/listing/")) return new Response("<title>Advertising Listing | PinkQueenPlus Ads</title>", { status: 200 });
     if (url.endsWith("/trust/")) return new Response("<h2>Published capability status</h2>", { status: 200 });
     if (url.endsWith("/status/")) return new Response("<h1>Service status</h1>", { status: 200 });
