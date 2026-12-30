@@ -879,7 +879,7 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 200").all();
+        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,audience_description,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now') ORDER BY created_at DESC LIMIT 200").all();
         const matches = (result.results || []).map(listing => {
           const scored = scorePublisherMatch(listing, parsed.criteria);
           return {
@@ -925,7 +925,7 @@ export default {
         const body = await jsonBody(request);
         const parsed = validateMatchCriteria(body);
         if (!parsed.ok) return response(request, { error: parsed.error }, 400);
-        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' ORDER BY created_at DESC LIMIT 30").all();
+        const result = await env.DB.prepare("SELECT id,title,description,category,country,city,media_format,language,monthly_reach,metrics_status FROM pp_listings WHERE status='active' AND owner_verification_status='verified' AND availability_status='confirmed' AND availability_expires_at IS NOT NULL AND julianday(availability_expires_at)>julianday('now') ORDER BY created_at DESC LIMIT 30").all();
         const listings = result.results || [];
         if (!listings.length) {
           return response(request, {
