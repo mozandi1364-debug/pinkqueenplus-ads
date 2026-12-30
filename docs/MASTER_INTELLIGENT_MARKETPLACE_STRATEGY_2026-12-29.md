@@ -44,7 +44,8 @@ PinkQueenPlus Ads به تبلیغ‌دهندگان کمک می‌کند هدف �
 - Abuse Report ID: `0fb076978af4b8a3`
 - Mitigation ID: `62b2c293-937d-4403-8eb9-f3474aa162f9`
 - نوع محدودیت: `phishing_interstitial`
-- وضعیت آخرین بررسی: build و deploy جدید Cloudflare Pages موفق شد و آزمون‌های read-only برای `/listing/`، `/trust/`، `/status/` و sitemap پاسخ مورد انتظار دادند؛ اما ریشهٔ دامنهٔ canonical پس از deploy جدید مستقلاً تأیید نشده است. گزارش قبلی HTTP 403 و phishing interstitial هنوز به‌صورت رسمی رفع‌شده اعلام نشده است.
+- آخرین آزمون root-specific در production monitor، روی commit `0c5b498bdb98931c73cec8e320ac50ebe1f48974`، پاسخ ریشهٔ canonical را HTTP 403 ثبت کرد. همان اجرا `/listing/`، `/trust/`، `/status/`، `/status/capabilities.json` و `/sitemap.xml` را موفق و Worker health/database را HTTP 200 تأیید کرد.
+- incident خودکار GitHub: issue #385؛ تا وقتی root خودش HTTP 200 ندهد باز بماند. این خطا با phishing interstitial ثبت‌شده سازگار است، نه با خرابی API یا صفحات فرعی.
 - سهمیهٔ appeal قبلاً به سقف رسیده بود؛ appeal دیگری ارسال نشود.
 - از دامنهٔ جایگزین برای دور زدن محدودیت استفاده نشود.
 - build/deploy موفق، سلامت API یا پاسخ‌دادن صفحات دیگر، اثبات دسترسی عمومی صفحهٔ اصلی نیست.
@@ -52,13 +53,14 @@ PinkQueenPlus Ads به تبلیغ‌دهندگان کمک می‌کند هدف �
 **شرط رفع مانع:** فقط پس از تغییر رسمی وضعیت mitigation از سوی Cloudflare و تأیید دسترسی عادی دامنهٔ اصلی، این مورد بسته شود.
 
 ### 3.2 قابلیت‌های هوشمند و شاخه‌ها
-- AI Campaign Brief Matcher در PR شمارهٔ 378 با commit ادغام `cf6080fa4bd200512cc43621af1190db05a27de1` وارد main شد. CI نهایی روی head پیش از ادغام 144 تست موفق و 18 بررسی موفق/صفر شکست داشت؛ یک import حجیم عمداً اجرا نشد. نقص مسیر پروفایل ناشر نیز با آزمون رگرسیون اصلاح شد.
-- Migration `20261229_publisher_availability_lifecycle.sql` در D1 تولیدی اعمال و با خواندن مجدد ستون‌ها و index تأیید شد. جدول `pp_listings` در زمان بررسی صفر ردیف داشت.
-- Worker `pinkqueenplus-ads-api` به version 106 با 100% ترافیک روی deployment `0702d236-e70b-4694-99cd-eaf87c0c15b9` منتقل شد؛ bindingهای AI، D1، Vectorize و سه secret حفظ شدند.
-- ساخت و deploy Cloudflare Pages و GitHub Pages روی commit ادغام‌شده موفق شدند؛ این موفقیت به‌تنهایی رفع interstitial یا دسترسی root را ثابت نمی‌کند.
-- Advertiser Planner در PR شمارهٔ 379 و Publisher Profile Coach در PR شمارهٔ 380 همچنان جداگانه نگهداری می‌شوند؛ وضعیت ادغام/انتشار آن‌ها باید جداگانه بازبینی شود.
-- Advertiser Planner در PR شمارهٔ 379 و Publisher Profile Coach در PR شمارهٔ 380 به‌صورت جداگانه نگهداری می‌شوند؛ تا زمان ادغام و انتشار مجاز، قابلیت زندهٔ تولیدی محسوب نمی‌شوند.
-- هیچ‌یک از این موارد نباید به‌عنوان قابلیت زندهٔ تولیدی معرفی شوند.
+- AI Campaign Brief Matcher در PR #378 با commit `cf6080fa4bd200512cc43621af1190db05a27de1` ادغام شد؛ 144 تست CI و 18 بررسی موفق، بدون شکست. یک import حجیم عمداً Skip شد و اجرا نشد.
+- Migration `20261229_publisher_availability_lifecycle.sql` در D1 تولیدی اعمال شد؛ ستون‌ها و index دوباره خوانده و تأیید شدند. جدول `pp_listings` در بررسی read-only صفر ردیف داشت.
+- Worker `pinkqueenplus-ads-api` روی version 106 و 100% ترافیک فعال است؛ deployment `0702d236-e70b-4694-99cd-eaf87c0c15b9`. Bindingهای AI، D1، Vectorize و سه secret حفظ شدند.
+- Advertiser Planner در PR #379 (merge commit `09feba30f706867e35c0f22c3464b036e6866d48`) و Publisher Profile Coach در PR #380 (merge commit `72072dd89e48f13f0ca32ee21fea69d8ee1f8bee`) ادغام شدند. هر دو ابزار در مرورگر محلی draft می‌سازند؛ داده‌ها را به سرور ارسال/ذخیره نمی‌کنند، مدل مولد AI را فراخوانی نمی‌کنند و پیام یا آگهی منتشر نمی‌کنند.
+- خروجی ساختاریافتهٔ ناشر فقط مدل همکاری مستقیم دو طرف و نقش پلتفرم در کشف/تطبیق را بیان می‌کند؛ فیلدها و اصطلاحات پولی/پرداختی از آن حذف شده‌اند. آزمون‌های ابزار تبلیغ‌دهنده و ناشر نیز نبود قیمت و اصطلاحات مالی را بررسی می‌کنند.
+- PR #382 اصلاح پاسخ مجاز 401/403 پایش را ادغام کرد؛ monitor incident کاذب را پس از پاسخ موفق بست. PR #384 آزمون root-specific را افزود؛ نتیجهٔ واقعی آن اکنون در issue #385 ثبت است.
+- Cloudflare Pages و GitHub Pages روی commit `72072dd89e48f13f0ca32ee21fea69d8ee1f8bee` و سپس Cloudflare Pages روی `0c5b498bdb98931c73cec8e320ac50ebe1f48974` با موفقیت deploy شدند؛ اما deploy موفق، 403 ریشه را رفع نکرده است.
+- این ابزارهای draft قابل استفاده‌اند، اما به‌دلیل نبود listing واقعی و تأییدشده، بازار هنوز موجودی ناشر قابل تطبیق ندارد.
 
 ### 3.3 احراز هویت مدیر بررسی‌کننده
 - کار روی شاخهٔ `work/publisher-review-audit-20261230` انجام شده است.
@@ -179,10 +181,12 @@ PinkQueenPlus Ads به تبلیغ‌دهندگان کمک می‌کند هدف �
 - اسکریپت‌های محدود و فقط‌خواندنی تحقیق ناشر، کنترل robots، محدودیت درخواست و تست‌های ایمنی؛ این‌ها موجودی تأییدشده ایجاد نمی‌کنند.
 - تست محلی Miniflare برای ساخت/حل/لغو نشست Moderator؛ CI شمارهٔ 52780040416 موفق بود.
 - تست CI شاخهٔ Moderator شامل 93 تست و آزمون Miniflare؛ run شمارهٔ 52781179987 موفق بود. این موفقیت انتشار تولیدی نیست.
-- نمونه‌های محلی Publisher Coach و Advertiser Planner و تست‌های شاخه‌ای آن‌ها؛ این موارد قابلیت زندهٔ تولیدی نیستند.
-- PR #378 ادغام شد؛ 144 تست CI موفق، 18 بررسی موفق و یک import حجیم Skip شد. D1 availability migration اعمال شد و Worker version 106 با 100% ترافیک فعال است؛ شناسه‌ها در بخش 3.2 ثبت شده‌اند.
-- پاسخ عمومی API دیگر aliasهای legacy قیمت‌گذاری را برنمی‌گرداند و پروفایل عمومی ناشر فقط listingهای تأییدشده و منقضی‌نشده را می‌شمارد/نمایش می‌دهد.
-- Cloudflare Pages preview و GitHub Pages deployment برای commit `cf6080fa4bd200512cc43621af1190db05a27de1` موفق بودند؛ دسترسی root canonical هنوز اثبات نشده است.
+- PR #378 ادغام شد؛ 144 تست CI موفق و 18 بررسی موفق. D1 availability migration اعمال شد و Worker version 106 با 100% ترافیک فعال است.
+- PR #379 Advertiser Brief Planner و PR #380 Publisher Profile Coach ادغام شدند؛ هر دو صفحهٔ عمومی در Pages build موجودند، اما پردازش brief/profile در مرورگر و به‌صورت draft محلی است.
+- PR #382 پایش مرز احراز هویت را اصلاح کرد؛ 401 و 403 هر دو رد دسترسی معتبرند.
+- PR #383 سند مرجع را با وضعیت انتشار همگام کرد و PR #384 پایش root صفحهٔ اصلی را اضافه کرد.
+- پاسخ عمومی API دیگر aliasهای legacy قیمت‌گذاری را برنمی‌گرداند؛ پروفایل عمومی ناشر فقط listingهای تأییدشده و منقضی‌نشده را نمایش/می‌شمارد.
+- deployهای Cloudflare Pages و GitHub Pages موفق‌اند، اما root canonical همچنان HTTP 403 می‌دهد و issue #385 باز است.
 - اسناد تحقیق منطقه‌ای ناشران؛ آن‌ها prospect هستند، نه opt-in یا inventory.
 
 ## 6. معیارهای قطعی تکمیل هر کار
