@@ -7,7 +7,7 @@ import { validateMatchCriteria, scorePublisherMatch, semanticQueryText, semantic
 import { createModeratorSessionStatusHandler } from "./moderator-session-status-route.mjs";
 import { createModeratorLoginRoute } from "./moderator-login-route.mjs";
 import { createNamedModeratorSessionAuthenticator } from "./named-moderator-session-auth.mjs";
-import { createD1ModeratorSessionStore } from "./moderator-session-d1-store.mjs";
+import { createModerationRouteAuthenticator } from "./moderator-admin-route-auth.mjs";
 const ALLOWED_ORIGINS = new Set([
   "https://mozandi1364-debug.github.io",
   "https://pinkqueenplus-ads-preview.pages.dev"
@@ -1303,10 +1303,7 @@ export default {
         try {
           if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
           if (isModerationRoute) {
-            const sessions = createD1ModeratorSessionStore(env.DB);
-            const authenticateModerator = createNamedModeratorSessionAuthenticator({
-              resolveSession: tokenHash => sessions.resolve(tokenHash)
-            });
+            const authenticateModerator = createModerationRouteAuthenticator({ db: env.DB });
             reviewerIdentity = await authenticateModerator(request);
             if (!reviewerIdentity) return response(request, { error: "Named moderator session with recent MFA is required." }, 401);
           } else {
