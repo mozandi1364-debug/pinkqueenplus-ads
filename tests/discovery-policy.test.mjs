@@ -18,6 +18,10 @@ test("hostname guard rejects IP literals and local or internal names", () => {
 test("URL parser rejects IP-literal and nonstandard-port targets", () => {
   assert.equal(isAllowedDiscoveryUrl("http://127.0.0.1/", "http://127.0.0.1/"), false);
   assert.equal(isAllowedDiscoveryUrl("http://[::1]/", "http://[::1]/"), false);
+  // WHATWG URL canonicalizes legacy numeric IPv4 forms; all must remain blocked.
+  for (const host of ["2130706433", "0177.0.0.1", "0x7f000001", "0x7f.0.0.1"]) {
+    assert.equal(isAllowedDiscoveryUrl(`http://${host}/`, `http://${host}/`), false, host);
+  }
   assert.equal(isAllowedDiscoveryUrl("https://publisher.example:8443/", "https://publisher.example:8443/"), false);
 });
 test("host normalization rejects unsafe URLs and removes www", () => {
