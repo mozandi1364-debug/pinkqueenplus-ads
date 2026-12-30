@@ -110,11 +110,18 @@ test("public capability registry covers all required service features without se
   assert.doesNotMatch(JSON.stringify(registry), /token|secret|password_hash|database_id|admin_key/i);
 });
 
-test("public static admin routes contain no moderator console or credential prompt", async () => {
-  for (const path of ["../admin/index.html", "../admin/outreach.html", "../admin/prospects.html", "../admin/hive.html"]) {
+test("moderator workspace is MFA-gated and legacy admin pages remain restricted", async () => {
+  const moderator = await read("../admin/index.html");
+  assert.match(moderator, /Secure moderator workspace/);
+  assert.match(moderator, /\/api\/admin\/moderator\/session/);
+  assert.match(moderator, /\/api\/admin\/moderator\/login/);
+  assert.match(moderator, /\/api\/admin\/moderator\/logout/);
+  assert.match(moderator, /one-time-code/);
+  assert.doesNotMatch(moderator, /X-Admin-Key|localStorage|sessionStorage|document\\.cookie/i);
+  for (const path of ["../admin/outreach.html", "../admin/prospects.html", "../admin/hive.html"]) {
     const page = await read(path);
     assert.match(page, /Restricted workspace/);
-    assert.doesNotMatch(page, /<script|Admin key|Moderator console|X-Admin-Key/i);
+    assert.doesNotMatch(page, /<script|X-Admin-Key/i);
   }
 });
 
