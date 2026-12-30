@@ -59,7 +59,7 @@ function parseRobotsGroups(text) {
 export function evaluateRobotsResponse({ status, contentType = "text/plain", body = "", bytes = null, redirected = false, sameOrigin = true } = {}) {
   if (redirected && sameOrigin !== true) return { allowed: false, reason: "robots_cross_origin_redirect_blocked" };
   if (!Number.isInteger(status) || status < 200 || status >= 300) return { allowed: false, reason: "robots_fetch_not_successful" };
-  if (!/^text\\/plain(?:\\s*;|$)/i.test(String(contentType).trim())) return { allowed: false, reason: "robots_content_type_invalid" };
+  if (!/^text\/plain(?:\s*;|$)/i.test(String(contentType).trim())) return { allowed: false, reason: "robots_content_type_invalid" };
   const measured = bytes === null ? new TextEncoder().encode(String(body)).byteLength : Number(bytes);
   if (!Number.isFinite(measured) || measured < 0) return { allowed: false, reason: "robots_byte_count_invalid" };
   if (measured > ROBOTS_LIMITS.maxBytes) return { allowed: false, reason: "robots_file_too_large" };
