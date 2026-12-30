@@ -28,3 +28,8 @@ test("moderator route does not create moderator grants or accept browser role fi
   assert.doesNotMatch(route, /INSERT\s+INTO\s+pp_moderator_access/i);
   assert.doesNotMatch(route, /body\.role|body\.userId/);
 });
+
+test("logout handling is scoped to the explicit logout endpoint", async () => {
+  const route = await readFile(new URL("../moderator-login-route.mjs", import.meta.url), "utf8");
+  assert.match(route, /pathname\.endsWith\("\/logout"\) && \(request\.method === "DELETE" \|\| request\.method === "POST"\)/);
+});
