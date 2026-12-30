@@ -3,9 +3,10 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
-const url = process.env.SMOKE_URL || "https://mozandi1364-debug.github.io/pinkqueenplus-ads/";
+const url = process.env.SMOKE_URL || "https://pinkqueenplus-ads-preview.pages.dev/";
 const api = process.env.HIVE_API_URL || "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const adminKey = process.env.HIVE_ADMIN_KEY;
+const persistEvidence = process.env.HIVE_PERSIST_EVIDENCE === "true";
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const results = [];
@@ -166,7 +167,7 @@ const factors = [
 ];
 
 console.log(JSON.stringify({ url, results, failures, factors }, null, 2));
-if (adminKey && adminKey !== "skip") {
+if (persistEvidence && adminKey && adminKey !== "skip") {
   const response = await fetch(api + "/api/admin/hive/quality/evidence", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
@@ -176,6 +177,6 @@ if (adminKey && adminKey !== "skip") {
   if (!response.ok || !body.success) throw new Error("Could not persist browser evidence: HTTP " + response.status + " " + JSON.stringify(body));
   console.log(JSON.stringify({ persisted: true, ...body }));
 } else {
-  console.log("Evidence persistence skipped for pull_request event; the authenticated production write runs after merge via workflow_dispatch or the daily schedule.");
+  console.log("Evidence persistence skipped; production D1 writes require explicit workflow_dispatch input persist_evidence=true.");
 }
 if (failures.length) process.exitCode = 1;
