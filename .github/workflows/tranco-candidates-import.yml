@@ -5,11 +5,6 @@ on:
       - "scripts/import-tranco-candidates.mjs"
       - "worker.js"
       - ".github/workflows/tranco-candidates-import.yml"
-  push:
-    branches: [main]
-    paths:
-      - "scripts/import-tranco-candidates.mjs"
-      - ".github/workflows/tranco-candidates-import.yml"
   workflow_dispatch:
     inputs:
       max_domains:
@@ -32,7 +27,7 @@ jobs:
       - name: Check importer syntax
         run: node --check scripts/import-tranco-candidates.mjs
   import:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 30
