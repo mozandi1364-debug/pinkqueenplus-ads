@@ -43,6 +43,9 @@ test("crawl-delay is returned as a cooldown and malformed delay fails closed", (
 test("response gate rejects unsuccessful, redirected cross-origin, wrong MIME, and oversized responses", () => {
   assert.equal(evaluateRobotsResponse({ status: 404, body: "User-agent: *" }).allowed, false);
   assert.equal(evaluateRobotsResponse({ status: 200, redirected: true, sameOrigin: false, body: "User-agent: *" }).allowed, false);
+  assert.equal(evaluateRobotsResponse({ status: 200, redirectCount: ROBOTS_LIMITS.maxRedirects, body: "User-agent: *" }).allowed, true);
+  assert.equal(evaluateRobotsResponse({ status: 200, redirectCount: ROBOTS_LIMITS.maxRedirects + 1, body: "User-agent: *" }).reason, "robots_redirect_limit_exceeded");
+  assert.equal(evaluateRobotsResponse({ status: 200, redirectCount: -1, body: "User-agent: *" }).allowed, false);
   assert.equal(evaluateRobotsResponse({ status: 200, contentType: "application/json", body: "{}" }).allowed, false);
   assert.equal(evaluateRobotsResponse({ status: 200, body: "x", bytes: ROBOTS_LIMITS.maxBytes + 1 }).allowed, false);
 });
