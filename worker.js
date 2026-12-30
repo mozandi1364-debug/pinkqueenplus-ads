@@ -1016,7 +1016,7 @@ export default {
             basis: "Publisher-declared monthly reach; audiences may overlap and are not deduplicated.",
             disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
           },
-          notice: "Explainable contextual matching only. No campaign, payment, contact or ad placement is created."
+          notice: "Explainable contextual matching preview only; it does not create campaigns, contacts or placements."
         });
       }
       if (path === "/api/matching/semantic-preview" && request.method === "POST") {
@@ -1104,7 +1104,7 @@ export default {
             basis: "Publisher-declared monthly reach; audiences may overlap and are not deduplicated.",
             disclaimer: "This is a planning estimate, not a promise of impressions, clicks, visits, sales or results."
           },
-          notice: "Multilingual text similarity is combined with explainable listing criteria. Sensitive audience targeting is excluded. No campaign, payment, contact or ad placement is created."
+          notice: "Multilingual text similarity is combined with explainable listing criteria. Sensitive audience targeting is excluded. This preview does not create campaigns, contacts or placements."
         });
       }
       if (path === "/api/listings" && request.method === "GET") {
