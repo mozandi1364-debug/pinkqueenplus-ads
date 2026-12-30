@@ -1,6 +1,7 @@
 # First 20 Publisher Prospects — Research Queue
 
 **Prepared:** 2026-12-25  
+**Source recheck:** 2026-12-31 (read-only; 19 official pages show advertising/partnership information, 1 remains unqualified).
 **Purpose:** Human-reviewed acquisition prospects for the first 20 genuine publisher listings.
 
 > Important: These are verified public publisher/media properties with public advertising, sponsorship, or partnership information. They are **not marketplace listings**, not confirmed PinkQueenPlus partners, and not evidence that they consent to be listed. No outreach has been sent. Do not copy their details into the public marketplace or claim them as partners. Invite each publisher to submit its own listing or obtain explicit written permission first.
@@ -25,8 +26,16 @@
 | 16 | International Living | International lifestyle, travel, relocation and real estate readership | advertising@internationalliving.com | https://internationalliving.com/advertise-with-us/ |
 | 17 | C Magazine | Contemporary art and criticism; advertising and media kit | ads@cmagazine.com | https://cmagazine.com/opportunities/advertise |
 | 18 | Welp Magazine | Business and strategy publication; advertising enquiries | editor@welpmagazine.com | https://welpmagazine.com/contact-us/ |
-| 19 | Dispatch Media / Dispatch | Independent newsletter publication; newsletter sponsorship | editor@dispatch-media.com | https://dispatch-media.com/about/ |
-| 20 | Seen & Heard | Health-focused independent media; audio, video, article and partnership formats | corey@healthyprojectmedia.com | https://www.seenandheard.media/partner-with-us |
+| 19 | Dispatch Media / Dispatch | Independent newsletter publication; newsletter | Not collected for outreach | https://dispatch-media.com/about/ (About page only; advertising route not verified) |
+| 20 | Seen & Heard Media | Independent media, podcasts and newsletters; brand partnerships, sponsored thought leadership, podcast and newsletter sponsorship | Not collected for outreach | https://www.seenandheard.media/partner-with-us |
+
+## 2026-12-31 source status
+
+- **19/20** supplied official pages were reachable and visibly described advertising, sponsorship, partnership or media-kit opportunities at the latest read-only check.
+- **Dispatch Media** remains `needs_review`: its supplied About page describes the publication and newsletter but does not establish advertising inventory. The likely `/advertise/`, `/sponsor/` and `/partnerships/` paths tested during this check returned 404.
+- **INCLUDED NEWS** was rechecked directly and currently serves an official advertising page describing display, section-aligned and labelled sponsored-content opportunities. An earlier check recorded an expired-domain notice; the latest successful page fetch supersedes that older observation for reachability only. This does not establish available inventory or advertising interest.
+- These are research prospects only. None has opted in, submitted a PinkQueenPlus listing, passed marketplace moderation or confirmed a current available placement. No traffic or audience claims were independently verified.
+- No messages, emails, forms, account creation or marketplace writes occurred.
 
 ## Qualification rules before any listing is created
 
