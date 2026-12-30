@@ -114,11 +114,18 @@ try {
   assert.equal(recoveryPasswordStep.response.status, 200);
   const recoveryStep = await request("/login", { body: { action: "mfa", challenge: recoveryPasswordStep.payload.challenge, code: recoveryCode } });
   assert.equal(recoveryStep.response.status, 200, "unused recovery code should authenticate once");
+  const recoveryCookie = (recoveryStep.response.headers.get("set-cookie") || "").split(";")[0];
+  const recoveryStatus = await request("/status", { method: "GET", cookie: recoveryCookie });
+  assert.equal(recoveryStatus.response.status, 200, "recovery-code session should initially be valid");
   const recoveryReplay = await request("/login", { body: { action: "mfa", challenge: recoveryPasswordStep.payload.challenge, code: recoveryCode } });
   assert.equal(recoveryReplay.response.status, 401, "used recovery code/challenge must not be reusable");
 
+  await db.prepare("UPDATE pp_moderator_access SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(userId).run();
+  const afterGrantRevocation = await request("/status", { method: "GET", cookie: recoveryCookie });
+  assert.equal(afterGrantRevocation.response.status, 401, "revoking moderator grant must invalidate existing sessions immediately");
+
   console.log("MODERATOR LOGIN MINIFLARE D1 END-TO-END: PASS");
-  console.log("Password gate, explicit grant, Origin, TOTP, HttpOnly cookie, status, replay rejection, logout, and one-use recovery code: PASS");
+  console.log("Password gate, explicit grant, Origin, TOTP, HttpOnly cookie, status, replay rejection, logout, one-use recovery code, and immediate grant revocation: PASS");
 } finally {
   await mf.dispose();
 }
