@@ -4,7 +4,7 @@ import { createModeratorSessionStatusHandler } from "../moderator-session-status
 
 const now = Date.parse("2026-12-30T12:00:00.000Z");
 const token = "A".repeat(43);
-const hash = "a".repeat(64);
+const hash = "0f007385b6f9d4b7eeb2748605afe1a984a0a3bfa3f014d09e2a784ce9e5cd1a";
 
 function fakeDb(row) {
   return {
