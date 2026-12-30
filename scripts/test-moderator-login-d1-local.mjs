@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { Miniflare } from "miniflare";
 import { encryptTotpSecret, generateTotp } from "../auth/totp.mjs";
 
@@ -34,15 +35,18 @@ async function request(path, { method = "POST", body, cookie, requestOrigin = or
 }
 try {
   const db = await mf.getD1Database("DB");
-  const schema = [
-    "CREATE TABLE pp_users (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,display_name TEXT NOT NULL,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,status TEXT NOT NULL,email_verified_at TEXT)",
-    "CREATE TABLE pp_user_mfa (user_id TEXT PRIMARY KEY REFERENCES pp_users(id),secret_ciphertext TEXT,enabled_at TEXT,last_counter INTEGER NOT NULL DEFAULT -1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-    "CREATE TABLE pp_moderator_access (user_id TEXT PRIMARY KEY REFERENCES pp_users(id),granted_by TEXT NOT NULL,granted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,revoked_at TEXT)",
-    "CREATE TABLE pp_moderator_sessions (token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES pp_users(id),created_at TEXT NOT NULL,expires_at TEXT NOT NULL,mfa_verified_at TEXT NOT NULL,revoked_at TEXT,created_ip_hash TEXT,user_agent_hash TEXT)",
-    "CREATE TABLE pp_mfa_challenges (challenge_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES pp_users(id),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-    "CREATE TABLE pp_mfa_recovery_codes (code_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES pp_users(id),used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
-  ];
-  for (const sql of schema) await db.prepare(sql).run();
+  // Build the minimal pre-existing account table, then apply the exact repository
+  // migrations in production order instead of duplicating their schemas in this test.
+  await db.prepare("CREATE TABLE pp_users (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,display_name TEXT NOT NULL,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,status TEXT NOT NULL)").run();
+  for (const migrationPath of [
+    "../migrations/20261225_auth_email_verification_password_reset.sql",
+    "../migrations/20261225_auth_totp_mfa.sql",
+    "../migrations/20261230_moderator_sessions.sql"
+  ]) {
+    const sql = await readFile(new URL(migrationPath, import.meta.url), "utf8");
+    const statements = sql.replace(/^\\s*--.*$/gm, "").split(";").map(statement => statement.trim()).filter(Boolean);
+    for (const statement of statements) await db.prepare(statement).run();
+  }
   const now = new Date().toISOString();
   const encryptedSecret = await encryptTotpSecret(secret, encryptionKey);
   const passwordHash = await derivePassword(password, salt);
