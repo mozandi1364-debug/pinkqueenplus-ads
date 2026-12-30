@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DISCOVERY_LIMITS, evaluateHtmlResponse, evaluateRedirect, evaluateRobotsPolicy, isAllowedDiscoveryUrl, normalizeDiscoveryHost, planDiscoveryBatch, canStartDiscoveryRequest } from "../outreach/discovery-policy.mjs";
+import { DISCOVERY_LIMITS, evaluateDiscoveryHostname, evaluateHtmlResponse, evaluateRedirect, evaluateRobotsPolicy, isAllowedDiscoveryUrl, normalizeDiscoveryHost, planDiscoveryBatch, canStartDiscoveryRequest } from "../outreach/discovery-policy.mjs";
 test("only a short same-origin path allowlist is permitted", () => {
   assert.equal(isAllowedDiscoveryUrl("https://www.example.com/advertise/", "https://www.example.com/"), true);
   assert.equal(isAllowedDiscoveryUrl("https://www.example.com/private", "https://www.example.com/"), false);
@@ -8,6 +8,17 @@ test("only a short same-origin path allowlist is permitted", () => {
   assert.equal(isAllowedDiscoveryUrl("https://www.example.com/about?session=x", "https://www.example.com/"), false);
   assert.equal(isAllowedDiscoveryUrl("javascript:alert(1)", "https://www.example.com/"), false);
   assert.equal(isAllowedDiscoveryUrl("https://www.example.com/ABOUT", "https://www.example.com/"), false);
+});
+test("hostname guard rejects IP literals and local or internal names", () => {
+  for (const host of ["127.0.0.1", "169.254.169.254", "localhost", "printer.local", "service.internal", "router.lan", "metadata.home.arpa", "singlelabel"]) {
+    assert.equal(evaluateDiscoveryHostname(host).allowed, false, host);
+  }
+  assert.equal(evaluateDiscoveryHostname("publisher.example").allowed, true);
+});
+test("URL parser rejects IP-literal and nonstandard-port targets", () => {
+  assert.equal(isAllowedDiscoveryUrl("http://127.0.0.1/", "http://127.0.0.1/"), false);
+  assert.equal(isAllowedDiscoveryUrl("http://[::1]/", "http://[::1]/"), false);
+  assert.equal(isAllowedDiscoveryUrl("https://publisher.example:8443/", "https://publisher.example:8443/"), false);
 });
 test("host normalization rejects unsafe URLs and removes www", () => {
   assert.equal(normalizeDiscoveryHost("https://WWW.Example.com/path"), "example.com");
