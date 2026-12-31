@@ -179,7 +179,7 @@ test("semantic matching is optional, multilingual, transparent and accurately in
   assert.match(privacy, /EmbeddingGemma 2/);
   assert.match(privacy, /zero data retention/);
   assert.match(privacy, /Sensitive audience targeting is not supported/);
-  assert.match(trust, /strict daily free inference budget/);
+  assert.match(trust, /bounded daily inference budget/);
   assert.match(trust, /falls back to the explainable rules-based score/);
 });
 
