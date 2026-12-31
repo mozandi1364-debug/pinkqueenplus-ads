@@ -12,7 +12,7 @@ export async function createCandidateDomainChallenge({
 } = {}) {
   if (enabled !== true) return { ok: false, status: 404, error: "feature_disabled" };
   if (!db || typeof db.prepare !== "function") return { ok: false, status: 503, error: "staging_database_unavailable" };
-  if (typeof candidateId !== "string" || !/^[a-f0-9-]{8,80}$/i.test(candidateId)) {
+  if (typeof candidateId !== "string" || !/^[a-z0-9_-]{8,100}$/i.test(candidateId)) {
     return { ok: false, status: 400, error: "invalid_candidate_id" };
   }
 
