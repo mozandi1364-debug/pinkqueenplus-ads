@@ -1395,7 +1395,7 @@ export default {
           path === "/api/admin/listings" || path === "/api/admin/reports" ||
           /^\/api\/admin\/listings\/[a-f0-9]+\/(verify-owner|verify-metrics|approve|reject)$/.test(path) ||
           /^\/api\/admin\/reports\/[a-f0-9]+\/(review|dismiss)$/.test(path) ||
-          /^\/api\/admin\/publisher-candidates\/[a-zA-Z0-9_-]{8,100}\/domain-challenge$/.test(path);
+          /^\/api\/admin\/publisher-candidates\/[a-zA-Z0-9_-]{8,100}\/domain-challenge(?:\/[a-f0-9]{32}\/verify)?$/.test(path);
         let moderator = null;
         let actorId = "admin-service";
         try {
