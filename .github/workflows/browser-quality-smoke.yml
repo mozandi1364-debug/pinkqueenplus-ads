@@ -54,6 +54,8 @@ jobs:
         run: node --test tests/publisher-verifier-attestation.test.mjs
       - name: Test offline publisher domain challenges
         run: node --test tests/publisher-domain-challenge.test.mjs tests/publisher-domain-challenge-d1.test.mjs
+      - name: Validate domain challenge migration against SQLite
+        run: python3 tests/publisher-domain-challenge-migration.test.py
       - name: Validate branded 404 page
         run: |
           python3 - <<'PY'
