@@ -1,6 +1,6 @@
 import unittest
 from scripts.ai_publisher_discovery import (
-    normalize_domain, parse_robots, robots_allowed, same_origin_url, evidence_is_present
+    normalize_domain, parse_robots, robots_allowed, same_origin_url, evidence_is_present, extraction_schema
 )
 
 
@@ -22,6 +22,13 @@ class DiscoveryHelpersTest(unittest.TestCase):
         self.assertTrue(same_origin_url("https://example.com/advertise", origin))
         self.assertFalse(same_origin_url("https://evil.example/advertise", origin))
         self.assertFalse(same_origin_url("http://example.com/advertise", origin))
+
+    def test_extraction_schema_has_no_monetary_fields(self):
+        schema = extraction_schema()
+        self.assertNotIn("pricing", schema["properties"])
+        self.assertNotIn("budget", schema["properties"])
+        self.assertNotIn("currency", schema["properties"])
+        self.assertFalse(schema.get("additionalProperties", True))
 
     def test_evidence_requires_exact_nontrivial_quote(self):
         text = "Our magazine offers sponsored newsletters for industry advertisers."
