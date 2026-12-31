@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { after, before, test } from "node:test";
+import { isRestrictedPreviewHostname } from "../scripts/preview-host-guard.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let outputDir;
@@ -18,12 +19,25 @@ before(async () => {
     env: { ...process.env, PAGES_OUTPUT_DIR: outputDir }
   });
   assert.equal(build.status, 0, `Pages build failed:\n${build.stdout}\n${build.stderr}`);
+  await writeFile(path.join(outputDir, "package.json"), JSON.stringify({ type: "module" }));
   const workerUrl = pathToFileURL(path.join(outputDir, "_worker.js")).href;
   pagesWorker = (await import(workerUrl)).default;
 });
 
 after(async () => {
   if (outputDir) await rm(outputDir, { recursive: true, force: true });
+});
+
+
+test("hostname predicate matches only the Preview project and its subdomains", () => {
+  assert.equal(isRestrictedPreviewHostname("pinkqueenplus-ads-preview.pages.dev"), true);
+  assert.equal(isRestrictedPreviewHostname("preview-abc.pinkqueenplus-ads-preview.pages.dev"), true);
+  assert.equal(isRestrictedPreviewHostname("PINKQUEENPLUS-ADS-PREVIEW.PAGES.DEV"), true);
+  assert.equal(isRestrictedPreviewHostname("pinkqueenplus-ads-preview.pages.dev."), true);
+  assert.equal(isRestrictedPreviewHostname("pinkqueenplus-ads-global.pages.dev"), false);
+  assert.equal(isRestrictedPreviewHostname("not-pinkqueenplus-ads-preview.pages.dev"), false);
+  assert.equal(isRestrictedPreviewHostname("pinkqueenplus-ads-preview.pages.dev.attacker.test"), false);
+  assert.equal(isRestrictedPreviewHostname(null), false);
 });
 
 async function request(hostname) {
