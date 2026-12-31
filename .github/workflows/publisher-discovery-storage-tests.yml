@@ -1,6 +1,6 @@
 name: Publisher discovery storage tests
 # Keep this workflow branch-isolated; it never deploys or accesses remote D1.
-# Report output redacts contact details; regression tests verify the redaction against the correct persisted observation.
+# Report output redacts contact details; regression tests verify the redaction against the correct persisted observation and validated redaction patterns.
 on:
   push:
     branches:
