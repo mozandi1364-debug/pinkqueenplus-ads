@@ -6,15 +6,15 @@ const PATHS = ["/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/a
 const DEFAULTS = Object.freeze({ maxDomains: 25, maxRequests: 175, maxBytes: 512_000, robotsMaxBytes: 128_000, timeoutMs: 8_000, delayMs: 1_000, userAgent: "PinkQueenPlusResearchBot/0.1 (+https://mozandi1364-debug.github.io/pinkqueenplus-ads/)" });
 
 function validDomain(value) {
-  const domain = String(value || "").trim().toLowerCase().replace(/^https?:\\/\\//, "").split(/[/?#]/)[0].replace(/^www\\./, "");
-  if (!domain || domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain)) return null;
+  const domain = String(value || "").trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0].replace(/^www\./, "");
+  if (!domain || domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) return null;
   return domain;
 }
 
 function selectRobotsGroups(text, agent) {
   const groups = [];
   let group = null;
-  for (const raw of String(text || "").split(/\\r?\\n/)) {
+  for (const raw of String(text || "").split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim();
     if (!line || !line.includes(":")) continue;
     const i = line.indexOf(":");
@@ -73,16 +73,16 @@ async function readLimited(response, maxBytes) {
 }
 
 function htmlEvidence(html, pageUrl) {
-  const title = (html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title\\s*>/i)?.[1] || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim().slice(0, 180);
-  const description = (html.match(/<meta\\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1] || "").replace(/&amp;/g, "&").slice(0, 300);
-  const visibleText = String(html).replace(/<script\\b[\\s\\S]*?<\\/script\\s*>/gi, " ").replace(/<style\\b[\\s\\S]*?<\\/style\\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").slice(0, 12_000);
-  const isLikelyErrorPage = /(?:^|\\b)(?:404|page not found|not found|page unavailable|access denied|request blocked)(?:\\b|$)/i.test(title) ||
+  const title = (html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1] || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 180);
+  const description = (html.match(/<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1] || "").replace(/&amp;/g, "&").slice(0, 300);
+  const visibleText = String(html).replace(/<script\b[\s\S]*?<\/script\s*>/gi, " ").replace(/<style\b[\s\S]*?<\/style\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 12_000);
+  const isLikelyErrorPage = /(?:^|\b)(?:404|page not found|not found|page unavailable|access denied|request blocked)(?:\b|$)/i.test(title) ||
     /(?:the page you (?:requested|are looking for) (?:was|could not be) found|we can.t find that page|this page does not exist)/i.test(visibleText);
   if (isLikelyErrorPage) return { title, description, adLinks: [], signals: [], isLikelyErrorPage: true };
   const adLinks = [];
-  for (const match of html.matchAll(/<a\\b[^>]*href=["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a\\s*>/gi)) {
+  for (const match of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)) {
     const href = match[1].trim();
-    const label = match[2].replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 100);
+    const label = match[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
     if (!/(advertis|media.?kit|sponsor|partnership|rate.?card)/i.test(href + " " + label)) continue;
     try {
       const url = new URL(href, pageUrl);
@@ -98,8 +98,8 @@ function htmlEvidence(html, pageUrl) {
 function samePublisherOrigin(candidate, origin) {
   try {
     const a = new URL(candidate), b = new URL(origin);
-    const hostA = a.hostname.replace(/^www\\./, "");
-    const hostB = b.hostname.replace(/^www\\./, "");
+    const hostA = a.hostname.replace(/^www\./, "");
+    const hostB = b.hostname.replace(/^www\./, "");
     return a.protocol === "https:" && b.protocol === "https:" && hostA === hostB && (!a.port || a.port === "443");
   } catch { return false; }
 }
@@ -132,7 +132,7 @@ async function requestSameOrigin(url, origin, options, state) {
     }
     if (response.status < 200 || response.status >= 300) return { blocked: "http_status", status: response.status };
     const type = response.headers.get("content-type") || "";
-    if (!(options.allowText && /text\\/plain/i.test(type)) && !/text\\/html|application\\/xhtml\\+xml/i.test(type)) return { blocked: "non_html_content_type", status: response.status };
+    if (!(options.allowText && /text\/plain/i.test(type)) && !/text\/html|application\/xhtml\+xml/i.test(type)) return { blocked: "non_html_content_type", status: response.status };
     try { return { status: response.status, finalUrl: current.href, html: await readLimited(response, options.maxBytes) }; }
     catch (error) { return { blocked: error.message === "response_too_large" ? "response_too_large" : "body_read_error", status: response.status }; }
   }
@@ -178,7 +178,7 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
 async function main() {
   const file = process.argv[2];
   if (!file) throw new Error("Usage: node scripts/probe-publisher-sites.mjs domains.txt (one domain per line)");
-  const input = (await readFile(file, "utf8")).split(/\\r?\\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));
+  const input = (await readFile(file, "utf8")).split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));
   const report = await probePublisherDomains(input);
   for (const result of report.results) console.log(JSON.stringify(result));
   console.error(JSON.stringify({ summary: { domainsProcessed: report.domainsProcessed, requestsMade: report.requestsMade, requestBudget: report.requestBudget, candidateSignals: report.results.filter(x => x.candidateAdvertisingEvidence).length } }));
