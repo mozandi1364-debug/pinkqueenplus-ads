@@ -5,6 +5,8 @@ on:
     paths:
       - "scripts/safe_publisher_transport.py"
       - "tests/test_safe_publisher_transport.py"
+      - "scripts/publisher_discovery_pipeline.py"
+      - "tests/test_publisher_discovery_pipeline.py"
       - ".github/workflows/safe-publisher-transport-tests.yml"
   push:
     branches:
@@ -26,4 +28,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run offline transport tests only
-        run: python -m unittest discover -s tests -p "test_safe_publisher_transport.py" -v
+        run: |
+          python -m pip install -r requirements-publisher-discovery.txt
+          python -m unittest discover -s tests -p "test_safe_publisher_transport.py" -v
+          python -m unittest discover -s tests -p "test_publisher_discovery_pipeline.py" -v
