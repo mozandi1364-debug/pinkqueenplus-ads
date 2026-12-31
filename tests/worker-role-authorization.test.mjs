@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker from "../worker.js";
+import worker, { authActionLink } from "../worker.js";
 
 const token = "a".repeat(64);
 const listing = {
@@ -153,4 +153,29 @@ test("PBKDF2 iterations stay within Cloudflare Web Crypto's 100,000-iteration li
   const match = source.match(/iterations:\s*(\d+)/);
   assert.ok(match, "PBKDF2 iteration setting must be explicit");
   assert.ok(Number(match[1]) <= 100000, "Cloudflare Workers rejects PBKDF2 counts above 100,000");
+});
+
+
+test("verification and password-reset emails link to the active global Pages hostname", () => {
+  const verification = authActionLink("verify-token", "verify_email");
+  const reset = authActionLink("reset-token", "password_reset");
+  assert.equal(verification, "https://pinkqueenplus-ads-global.pages.dev/?verify=verify-token#account");
+  assert.equal(reset, "https://pinkqueenplus-ads-global.pages.dev/?reset=reset-token#account");
+  assert.ok(!verification.includes("pinkqueenplus-ads-preview.pages.dev"));
+  assert.ok(!reset.includes("pinkqueenplus-ads-preview.pages.dev"));
+});
+
+test("global Pages origin is allowed for moderator CORS preflight while hostile origins remain rejected", async () => {
+  const allowed = await worker.fetch(new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/admin/moderator/login", {
+    method: "OPTIONS",
+    headers: { Origin: "https://pinkqueenplus-ads-global.pages.dev" }
+  }), {}, {});
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://pinkqueenplus-ads-global.pages.dev");
+
+  const hostile = await worker.fetch(new Request("https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/admin/moderator/login", {
+    method: "OPTIONS",
+    headers: { Origin: "https://hostile.example" }
+  }), {}, {});
+  assert.equal(hostile.status, 403);
 });
