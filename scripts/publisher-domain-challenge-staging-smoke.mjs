@@ -6,7 +6,7 @@ if (healthBody.status !== "ok" || healthBody.database !== "connected") {
   throw new Error("staging health response did not confirm database connectivity");
 }
 const target = new URL(
-  "/api/admin/publisher-candidates/invalid-candidate/domain-challenge/invalid-challenge/verify",
+  "/api/admin/publisher-candidates/invalid-candidate/domain-challenge/0123456789abcdef0123456789abcdef/verify",
   base
 );
 const response = await fetch(target, {
