@@ -87,15 +87,15 @@ def evidence_is_present(quote: str, source_text: str) -> bool:
     return len(quote) >= 12 and quote.casefold() in source.casefold()
 
 
-def ollama_extract(text: str, page_url: str, model: str, ollama_url: str) -> dict:
-    schema = {
+def extraction_schema() -> dict:
+    """Structured output schema deliberately excludes every monetary field."""
+    return {
         "type": "object",
         "properties": {
             "publisher_name": {"type": "string"},
             "publisher_type": {"type": "string"},
             "has_advertising_offer": {"type": "boolean"},
             "advertising_products": {"type": "array", "items": {"type": "string"}},
-            "pricing": {"type": "array", "items": {"type": "string"}},
             "audience": {"type": "array", "items": {"type": "string"}},
             "countries": {"type": "array", "items": {"type": "string"}},
             "languages": {"type": "array", "items": {"type": "string"}},
@@ -103,11 +103,21 @@ def ollama_extract(text: str, page_url: str, model: str, ollama_url: str) -> dic
             "evidence_quotes": {"type": "array", "items": {"type": "string"}},
             "confidence": {"type": "number"}
         },
-        "required": ["publisher_name", "publisher_type", "has_advertising_offer", "advertising_products", "pricing", "audience", "countries", "languages", "official_advertising_urls", "evidence_quotes", "confidence"]
+        "required": [
+            "publisher_name", "publisher_type", "has_advertising_offer",
+            "advertising_products", "audience", "countries", "languages",
+            "official_advertising_urls", "evidence_quotes", "confidence"
+        ],
+        "additionalProperties": False
     }
+
+
+def ollama_extract(text: str, page_url: str, model: str, ollama_url: str) -> dict:
+    schema = extraction_schema()
     prompt = (
         "Extract only facts explicitly supported by this public publisher page. "
-        "Do not guess missing prices, audience sizes, geography, languages, or inventory. "
+        "Do not guess missing audience sizes, geography, languages, or inventory. "
+        "Never extract, infer, store, or return monetary amounts, prices, rates, budgets, or currencies. "
         "A publisher is a media owner (news site, magazine, newsletter, podcast, creator, etc.). "
         "A real advertising offer requires an explicit ad, sponsorship, media-kit, or rate-card offer. "
         "Do not extract personal names, email addresses, or phone numbers. "
@@ -211,7 +221,7 @@ async def discover(domains: list[str], args) -> list[dict]:
                         "publisher_type": extracted.get("publisher_type", ""),
                         "has_advertising_offer": bool(extracted.get("has_advertising_offer")),
                         "advertising_products": extracted.get("advertising_products", []),
-                        "pricing": extracted.get("pricing", []), "audience": extracted.get("audience", []),
+                        "audience": extracted.get("audience", []),
                         "countries": extracted.get("countries", []), "languages": extracted.get("languages", []),
                         "official_advertising_urls": sorted(set(ad_urls)),
                         "evidence_quotes": verified_quotes, "unverified_quote_count": len(quotes) - len(verified_quotes),
