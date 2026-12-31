@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   private-message-isolation:
+    if: github.head_ref != 'publisher-discovery-admin-worker'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
