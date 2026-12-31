@@ -21,3 +21,5 @@ jobs:
         run: npm install --no-save --ignore-scripts --no-audit --no-fund parse5@8.1.1
       - name: Run offline evidence extraction tests
         run: node --test tests/publisher-evidence-extractor.test.mjs
+
+# Keep this isolated POC independent from production dependency installation.
