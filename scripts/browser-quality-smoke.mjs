@@ -16,7 +16,13 @@ try {
     { name: "mobile", width: 375, height: 812 },
     { name: "desktop", width: 1365, height: 768 }
   ]) {
-    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    // axe-core is injected only as test instrumentation. Bypass CSP in this isolated
+    // Playwright context so the audit can run without changing the site's CSP headers.
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      bypassCSP: true
+    });
+    const page = await context.newPage();
     const pageErrors = [];
     const failedRequests = [];
     page.on("pageerror", error => pageErrors.push(error.message));
@@ -99,7 +105,7 @@ try {
     if (audit.horizontalOverflow) failures.push(`${viewport.name}: horizontal page overflow detected`);
     if (pageErrors.length) failures.push(`${viewport.name}: browser errors: ${pageErrors.join("; ")}`);
     results.push({ viewport: viewport.name, ...audit, keyboard, pageErrors, failedRequests });
-    await page.close();
+    await context.close();
   }
 } finally {
   await browser.close();
