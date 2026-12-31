@@ -6,6 +6,7 @@ import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { publisherDiscoveryAdminReportResponse } from "./lib/publisher-discovery-admin-route.mjs";
 import { createCandidateDomainChallenge } from "./outreach/publisher-domain-challenge-route.mjs";
+import { verifyCandidateDomainChallenge } from "./outreach/publisher-domain-challenge-route.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev", "https://pinkqueenplus-ads-global.pages.dev"]);
 
 export function matchingHardConstraintSql(criteria = {}) {
@@ -1434,6 +1435,31 @@ export default {
               reason: String(error?.message || error || "unknown").slice(0, 120)
             }));
             return response(request, { error: "DOMAIN_CHALLENGE_UNAVAILABLE" }, 503);
+          }
+        }
+        const domainVerifyMatch = path.match(/^\/api\/admin\/publisher-candidates\/([a-zA-Z0-9_-]{8,100})\/domain-challenge\/([a-f0-9]{32})\/verify$/);
+        if (domainVerifyMatch && request.method === "POST") {
+          if (env.PUBLISHER_DOMAIN_CHALLENGE_TEST_MODE !== "enabled") {
+            return response(request, { error: "Not found." }, 404);
+          }
+          if (!env.PUBLISHER_DOMAIN_CHALLENGE_DB) {
+            return response(request, { error: "STAGING_CHALLENGE_DATABASE_NOT_CONFIGURED" }, 503);
+          }
+          try {
+            const result = await verifyCandidateDomainChallenge({
+              db: env.PUBLISHER_DOMAIN_CHALLENGE_DB,
+              candidateId: domainVerifyMatch[1],
+              challengeId: domainVerifyMatch[2],
+              enabled: true
+            });
+            return response(request, result.ok
+              ? { verified: true, method: result.verification.method, verifiedAt: result.verification.verifiedAt }
+              : { verified: false, error: result.error }, result.status);
+          } catch (error) {
+            console.error("PUBLISHER_DOMAIN_CHALLENGE_VERIFY_FAILED", JSON.stringify({
+              reason: String(error?.message || error || "unknown").slice(0, 120)
+            }));
+            return response(request, { error: "DOMAIN_CHALLENGE_VERIFICATION_UNAVAILABLE" }, 503);
           }
         }
         if (path === "/api/admin/publisher-discovery/report" && request.method === "GET") {
