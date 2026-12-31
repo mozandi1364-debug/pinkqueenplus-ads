@@ -73,3 +73,15 @@ test('duplicate observation reports no insert while preserving host state update
 test('rejects databases without atomic batch support', async () => {
   await assert.rejects(() => persistDiscoveryObservation({ prepare() {} }, valid), /batch/);
 });
+
+test('accepts normalized retry outcomes and validates persisted cooldown timestamps', () => {
+  for (const failureReason of ['http_4xx', 'http_5xx', 'rate_limited']) {
+    assert.equal(prepareDiscoveryObservation({ ...valid, failureReason }).failureReason, failureReason);
+  }
+  assert.throws(() => prepareDiscoveryObservation({
+    ...valid, nextAllowedAt: '2026-12-30T00:00:00Z'
+  }), /no earlier than observedAt/);
+  assert.equal(prepareDiscoveryObservation({
+    ...valid, nextAllowedAt: '2026-12-31T03:00:02Z'
+  }).nextAllowedAt, '2026-12-31T03:00:02.000Z');
+});
