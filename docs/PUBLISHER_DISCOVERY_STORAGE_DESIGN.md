@@ -1,6 +1,6 @@
 # Publisher discovery storage design
 
-Status: isolated implementation branch for issue #407. The additive migration, local persistence adapter, bounded retry planner, read-only report module, and a read-only admin route adapter are implemented and covered by isolated tests. The Worker route is wired only on this branch, inside the existing X-Admin-Key guard. The migration has only been exercised against temporary local SQLite test databases; it has NOT been applied to remote D1, deployed, or enabled in production.
+Status: isolated implementation branch for issue #407. The additive migration, local persistence adapter, bounded retry planner, read-only report module, and a read-only admin route adapter are implemented and covered by isolated tests. The adapter is not wired into worker.js; no Worker integration is included in this issue's pilot scope. The migration has only been exercised against temporary local SQLite test databases; it has NOT been applied to remote D1, deployed, or enabled in production.
 
 ## Guardrails
 - Read-only public-site inspection only; no messages, email/contact harvesting, account creation, or marketplace listing creation.
@@ -76,18 +76,17 @@ Suggested index: (next_allowed_at, updated_at) for bounded eligible-host selecti
 6. Return persisted-row counts from D1 results; never infer counters from attempted requests or in-memory arrays.
 
 ## Admin-only read-only report
-The branch-only route is `GET /api/admin/publisher-discovery/report?limit=100`. It is inserted inside the existing `/api/admin/*` handler after the server-side X-Admin-Key hash check and the existing admin rate limiter. The route adapter sets a trusted administrator principal only after that guard has passed; no client-supplied role is trusted. It caps the page size at 200, returns `Cache-Control: no-store, private`, and fails closed with 503 while the migration is absent. It must:
+The prepared route adapter in `lib/publisher-discovery-admin-route.mjs` is not wired into the Worker in this pilot. A future `GET /api/admin/publisher-discovery/report?limit=100` endpoint must be inserted inside the existing `/api/admin/*` handler only after the server-side X-Admin-Key hash check and existing admin rate limiter. Only then may the adapter set a trusted administrator principal; no client-supplied role may be trusted. The adapter caps page size at 200, returns `Cache-Control: no-store, private`, and fails closed with 503 while the migration is absent. The future endpoint must:
 - Require an authenticated administrator on every request; deny by default if role/session validation is missing.
 - Return bounded aggregate counts with precise semantics: tracked host-attempt counter (capped at 100 per host), successful HTTP observations, candidate ad/media-kit links, links attached to human-reviewed verified_source observations, repeated host+URL observations across separate runs (not duplicate writes), robots blocks, HTTP blocks, timeouts, other failures, candidate signals, and pending human reviews.
 - Derive all counts from persisted observation rows and run metadata, not from client-supplied values.
 - Avoid exposing host-level evidence to non-admin users. If an admin evidence view is later added, show source URL, observed timestamp, HTTP status, and bounded excerpt together.
 - Be read-only (GET only), paginated, bounded, and protected against cache leakage. No public listing of discovered prospects.
 
-## Route and production release boundary
-- The branch-only Worker route delegates to `lib/publisher-discovery-admin-route.mjs` after the existing admin-key guard.
-- The route accepts GET only, validates a 1..200 limit, sets private no-store caching, and returns a generic 503 when the migration is not present.
-- Route adapter tests cover successful empty output, invalid-limit rejection before DB access, and fail-closed behavior when tables are absent.
-- This does not make the route live: the branch is not merged, the Worker is not deployed, and the remote D1 migration is not applied.
+## Route adapter and production release boundary
+- A standalone route adapter exists and is not imported by `worker.js` in this issue's pilot.
+- Adapter tests cover successful empty output, invalid-limit rejection before DB access, private no-store caching, and fail-closed behavior when tables are absent.
+- No Worker integration, production deployment, remote D1 migration, or scheduled crawling is included.
 
 ## Acceptance tests required before implementation approval
 - Migration applies cleanly to an empty local D1 database and to a copy of the current schema.
