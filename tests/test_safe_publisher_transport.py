@@ -1,5 +1,6 @@
 import unittest
-from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied
+from unittest.mock import patch
+from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied, _PinnedHTTPSConnection
 
 class FakeResponse:
     def __init__(self, status=200, headers=None, body=b"ok"):
@@ -150,6 +151,32 @@ class SafePublisherTransportTests(unittest.TestCase):
         page = client.fetch_page("https://publisher.example/advertise", policy)
         self.assertEqual(page["status"], 200)
         self.assertEqual(len(calls), 2)
+
+
+    def test_real_connection_dials_the_validated_ip_and_uses_hostname_for_tls(self):
+        class RawSocket:
+            def close(self): pass
+        class TLSContext:
+            def __init__(self): self.server_name = None
+            def wrap_socket(self, raw, server_hostname):
+                self.server_name = server_hostname
+                return raw
+        connection = _PinnedHTTPSConnection("publisher.example", "93.184.216.34", 443, 5)
+        context = TLSContext()
+        connection._context = context
+        with patch("scripts.safe_publisher_transport.socket.create_connection", return_value=RawSocket()) as dial:
+            connection.connect()
+        dial.assert_called_once_with(("93.184.216.34", 443), 5)
+        self.assertEqual(context.server_name, "publisher.example")
+        connection.close()
+
+    def test_dns_resolution_failure_is_denied(self):
+        def broken_resolver(host):
+            raise OSError("temporary DNS failure")
+        client = PinnedHTTPSClient(resolver=broken_resolver)
+        with self.assertRaises(TransportDenied) as error:
+            client.fetch("https://publisher.example/")
+        self.assertEqual(error.exception.reason, "dns_resolution_failed")
 
 if __name__ == "__main__":
     unittest.main()
