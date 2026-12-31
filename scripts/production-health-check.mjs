@@ -23,7 +23,8 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
   const cacheBust = "?_healthcheck=" + Date.now();
   await check("public_homepage_available", pages + "/" + cacheBust, 200,
     ({ bodyText, response }) => (response.headers.get("content-type") || "").includes("text/html") && /<html[\s>]/i.test(bodyText));
-  await check("public_admin_route_not_found", pages + "/admin/" + cacheBust, 404);
+  await check("public_admin_placeholder_is_noindex", pages + "/admin/" + cacheBust, 200,
+    ({ bodyText, response }) => (response.headers.get("content-type") || "").includes("text/html") && /<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i.test(bodyText) && /Restricted workspace/i.test(bodyText) && !/<form\b/i.test(bodyText));
   await check("malformed_listing_route_not_found", pages + "/listing/not-a-valid-id/" + cacheBust, 404);
   await check("dynamic_sitemap_available", pages + "/sitemap.xml" + cacheBust, 200,
     ({ bodyText, response }) => (response.headers.get("content-type") || "").includes("application/xml") && bodyText.includes("<urlset"));
