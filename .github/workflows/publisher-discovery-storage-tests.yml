@@ -11,7 +11,6 @@ on:
       - 'tests/publisher-discovery-storage*.test.mjs'
       - 'tests/publisher-discovery-retry.test.mjs'
       - 'tests/publisher-discovery-storage-sqlite.test.mjs'
-      - 'tests/publisher-discovery-admin-report.test.mjs'
       - '.github/workflows/publisher-discovery-storage-tests.yml'
   workflow_dispatch:
 permissions:
