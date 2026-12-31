@@ -203,3 +203,17 @@ class SafePublisherTransportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_dns_resolution_is_wall_clock_bounded(self):
+        import time
+        from scripts.safe_publisher_transport import _bounded_getaddrinfo
+        def slow_resolver(*args, **kwargs):
+            time.sleep(0.25)
+            return []
+        started = time.monotonic()
+        with self.assertRaises(TransportDenied) as error:
+            _bounded_getaddrinfo("publisher.example", 443, timeout=0.05, resolver=slow_resolver)
+        elapsed = time.monotonic() - started
+        self.assertEqual(error.exception.reason, "dns_resolution_timeout")
+        self.assertLess(elapsed, 0.20)
+
