@@ -105,6 +105,7 @@ export async function verifyVerifierAttestation(token, {
     if (claims.sub !== candidateId || claims.hostname !== normalizeHostname(hostname)) {
       return { valid: false, reason: "candidate_binding_mismatch" };
     }
+    if (!Number.isSafeInteger(now) || now < 0) return { valid: false, reason: "invalid_verifier_clock" };
     const nowSeconds = Math.floor(now / 1000);
     if (!Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) ||
         claims.iat > nowSeconds || claims.exp <= nowSeconds || claims.exp - claims.iat > 900) {
