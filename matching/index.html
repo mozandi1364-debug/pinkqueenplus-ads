@@ -96,7 +96,7 @@
       const useSemantic=form.get("semantic")==="on";
       const data=await req(useSemantic?"/api/matching/semantic-preview":"/api/matching/preview",{method:"POST",body:JSON.stringify(criteria)});
       const mode=data.matchingMode==="multilingual_semantic_plus_explainable_rules"?"Multilingual semantic + explainable rules":data.matchingMode==="explainable_rules_fallback"?"Rules-only fallback":data.matchingMode==="no_inventory"?"No active inventory":useSemantic?"Semantic mode unavailable":"Explainable rules";
-      $("matchStatus").textContent=data.matches.length+" active publisher match(es) returned · "+mode.
+      $("matchStatus").textContent=data.matches.length+" active publisher match(es) returned · "+mode;
       const reach=data.reachEstimate||{};
       $("reachPanel").classList.remove("hidden");$("reachPanel").replaceChildren(
         node("h2","","Estimated combined monthly reach"),
