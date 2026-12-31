@@ -325,15 +325,20 @@ def export_results(db, jsonl_path, csv_path):
         writer=csv.DictWriter(f,fieldnames=fields); writer.writeheader()
         for row in rows: writer.writerow({k:row[k] for k in fields})
 
-def main():
+def build_parser():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("seeds",type=Path); p.add_argument("--db",type=Path,default=Path("publisher-discovery.sqlite3"))
     p.add_argument("--jsonl",type=Path,default=Path("publisher-prospects.jsonl")); p.add_argument("--csv",type=Path,default=Path("publisher-prospects.csv"))
     p.add_argument("--limit",type=int,default=10); p.add_argument("--delay",type=float,default=1.0); p.add_argument("--timeout",type=int,default=20)
     p.add_argument("--max-pages-per-domain",type=int,default=len(PATHS)); p.add_argument("--ollama-timeout",type=int,default=120)
     p.add_argument("--max-retries",type=int,default=2); p.add_argument("--model",default="qwen2.5:3b")
-    p.add_argument("--ollama-url",default="http://127.0.0.1:11434"); p.add_argument("--no-ai",action="store_true",help="crawl and measure only; does not create prospect records")
-    args=p.parse_args()
+    p.add_argument("--ollama-url",default="http://127.0.0.1:11434"); p.add_argument("--use-local-ai",action="store_true",help="opt in to local Ollama extraction; deterministic extraction is the default")
+    return p
+
+
+def main(argv=None):
+    p=build_parser()
+    args=p.parse_args(argv)
     if args.limit<1 or args.max_pages_per_domain<1 or args.delay<0 or args.max_retries<0 or args.timeout<1 or args.ollama_timeout<1: p.error("limit and max-pages-per-domain must be positive; delay/retries cannot be negative")
     db=init_db(args.db); ingestion=ingest(db,args.seeds)
     counters={k:0 for k in ["robots_fetched","robots_not_found","robots_disallowed","http_requests","pages_fetched","page_not_found","page_errors","ai_errors","invalid_or_unsupported_facts","duplicate_records","evidence_quotes","prospects_added"]}
@@ -364,7 +369,7 @@ def main():
       "total_unique_prospects":db.execute("SELECT COUNT(*) FROM results").fetchone()[0],
       "domains_per_minute":round(processed/elapsed*60,2),"metrics":counters,
       "outputs":{"database":str(args.db),"jsonl":str(args.jsonl),"csv":str(args.csv)},
-      "mode":"deterministic_no_ai" if args.no_ai else "local_ollama",
+      "mode":"deterministic_no_ai" if not args.use_local_ai else "local_ollama",
       "inventory_status":"prospects_only; no confirmed available inventory"}
     print(json.dumps(summary,ensure_ascii=False,indent=2)); db.close()
 
