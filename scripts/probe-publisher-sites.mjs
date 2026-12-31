@@ -83,7 +83,7 @@ function samePublisherOrigin(candidate, origin) {
   try {
     const a = new URL(candidate), b = new URL(origin);
     const hostA = a.hostname.replace(/^www\./, "");
-    const hostB = b.hostname.replace(/^www\\./, "");
+    const hostB = b.hostname.replace(/^www\./, "");
     return a.protocol === "https:" && b.protocol === "https:" && hostA === hostB && (!a.port || a.port === "443");
   } catch { return false; }
 }
@@ -99,7 +99,18 @@ async function requestSameOrigin(url, origin, options, state) {
     let response;
     try {
       response = await options.fetchImpl(current.href, { method: "GET", redirect: "manual", headers: { "User-Agent": options.userAgent, "Accept": "text/html,text/plain;q=0.8,*/*;q=0.1" }, signal: AbortSignal.timeout(options.timeoutMs) });
-    } catch (error) { return { blocked: error?.name === "TimeoutError" ? "timeout" : "network_error" }; }
+    } catch (error) {
+      const cause = error?.cause || {};
+      const diagnostic = {
+        name: String(error?.name || "Error").slice(0, 80),
+        code: String(cause?.code || error?.code || "").slice(0, 80) || null,
+        message: String(error?.message || "Fetch failed").slice(0, 180)
+      };
+      return {
+        blocked: error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network_error",
+        networkDiagnostic: diagnostic
+      };
+    }
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location");
       if (!location) return { blocked: "redirect_without_location", status: response.status };
@@ -140,7 +151,7 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
       pages.push({ path, status: "fetched", httpStatus: page.status, finalUrl: page.finalUrl, ...evidence });
     }
     const adPages = pages.filter(p => p.status === "fetched" && (p.adLinks.length || p.signals.includes("advertising_language")));
-    results.push({ domain, observedAt: new Date().toISOString(), robotsStatus, robotsFailureReason: robotsResponse.blocked || null, robotsHttpStatus: robotsResponse.status || null, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
+    results.push({ domain, observedAt: new Date().toISOString(), robotsStatus, robotsFailureReason: robotsResponse.blocked || null, robotsNetworkDiagnostic: robotsResponse.networkDiagnostic || null, robotsHttpStatus: robotsResponse.status || null, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
     if (state.requests >= options.maxRequests) break;
   }
   return { success: true, inputCount: (inputDomains || []).length, domainsProcessed: results.length, requestsMade: state.requests, requestBudget: options.maxRequests, results };
