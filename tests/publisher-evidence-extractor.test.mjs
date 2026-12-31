@@ -68,7 +68,7 @@ test("cross-origin first-party assertion fails closed", () => {
 test("unknown provenance cannot create publisher or inventory evidence", () => {
   const result = extractPublisherEvidence({
     ...metadata, sourceRelationship: "unknown",
-    html: "<p>Media kit and newsletter sponsorship</p></body></html>"
+    html: "<!doctype html><html><head></head><body><p>Media kit and newsletter sponsorship</p></body></html>"
   });
   assert.equal(result.evidenceClass, "none");
   assert.equal(result.reason, "first_party_provenance_required");
