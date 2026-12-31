@@ -32,7 +32,11 @@ test("issues and verifies a server HMAC attestation with candidate binding", asy
 test("rejects modified token signatures", async () => {
   const key = await setup();
   const token = await issueVerifierAttestation(payload, { ...base, key });
-  const changed = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+  const parts = token.split(".");
+  const signature = parts[2];
+  const first = signature[0];
+  parts[2] = (first === "A" ? "B" : "A") + signature.slice(1);
+  const changed = parts.join(".");
   const result = await verifyVerifierAttestation(changed, {
     key, issuer: base.issuer, audience: base.audience, candidateId: payload.candidateId,
     hostname: "publisher.example", now, consumeJti: async () => true, cryptoProvider
@@ -88,4 +92,14 @@ test("rejects weak signing secrets and malformed hostnames", async () => {
 test("requires a bounded attestation lifetime", async () => {
   const key = await setup();
   await assert.rejects(() => issueVerifierAttestation(payload, { ...base, key, ttlSeconds: 3600 }));
+});
+
+test("rejects invalid verifier clock input", async () => {
+  const key = await setup();
+  const token = await issueVerifierAttestation(payload, { ...base, key });
+  const result = await verifyVerifierAttestation(token, {
+    key, issuer: base.issuer, audience: base.audience, candidateId: payload.candidateId,
+    hostname: "publisher.example", now: Number.NaN, consumeJti: async () => true, cryptoProvider
+  });
+  assert.equal(result.valid, false);
 });
