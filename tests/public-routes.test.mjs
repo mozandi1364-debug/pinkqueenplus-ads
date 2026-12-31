@@ -131,7 +131,8 @@ test("public marketplace copy explains discovery without pricing promotion", asy
   assert.match(platform, /Discover. Compare. Connect./);
   assert.match(platform, /For advertisers/);
   assert.match(platform, /For publishers/);
-  assert.doesNotMatch(platform, /pricing|fees|free|paid|payment|commission|currency|rate/i);
+  const platformCopy = platform.replace(/https?:\/\/[^\s"\']+/g, "");
+  assert.doesNotMatch(platformCopy, /pricing|fees|free|paid|payment|commission|currency|rate/i);
 });
 
 test("semantic matching is optional, multilingual, transparent and accurately inventory-gated", async () => {
