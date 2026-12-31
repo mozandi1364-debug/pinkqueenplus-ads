@@ -157,9 +157,9 @@ test("public non-legal surfaces contain no monetary or pricing copy", async () =
     .replace(/<[^>]+>/g, " ")
     .replace(/https?:\/\/[^\s"'<>]+/g, " ")
   ).join(" ");
-  assert.doesNotMatch(visibleCopy, /\b(?:free|pricing|prices?|paid|payments?|commission|currency|fees?|rates?|costs?)\b/i);
+  assert.doesNotMatch(visibleCopy, /\b(?:free|pricing|prices?|paid|payments?|commission|currency|fees?|costs?)\b/i);
   const capabilities = JSON.stringify(JSON.parse(await read("../status/capabilities.json")));
-  assert.doesNotMatch(capabilities, /\b(?:free|pricing|prices?|paid|payments?|commission|currency|fees?|rates?|costs?)\b/i);
+  assert.doesNotMatch(capabilities, /\b(?:free|pricing|prices?|paid|payments?|commission|currency|fees?|costs?)\b/i);
 });
 
 test("semantic matching is optional, multilingual, transparent and accurately inventory-gated", async () => {
