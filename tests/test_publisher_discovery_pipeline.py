@@ -71,3 +71,43 @@ class PipelineTests(unittest.TestCase):
             db.close()
 
 if __name__=="__main__": unittest.main()
+
+    def test_pricing_is_not_an_allowed_extraction_field(self):
+        from scripts.publisher_discovery_pipeline import FIELDS
+        self.assertNotIn("pricing", FIELDS)
+        with self.assertRaises(Exception):
+            validate_extraction({
+                "facts": [{"field": "pricing", "value": "$500", "evidence_quote": "Pricing starts at $500 per placement"}],
+                "confidence": 0.9
+            }, "Pricing starts at $500 per placement")
+
+    def test_deterministic_extractor_creates_review_candidate_from_exact_evidence(self):
+        from scripts.publisher_discovery_pipeline import deterministic_extract
+        source = "Advertise with us through sponsored newsletters for our readers."
+        result = deterministic_extract(
+            source,
+            "https://example.com/about",
+            ["https://example.com/advertise"],
+            "https://example.com"
+        )
+        self.assertIsNotNone(result)
+        self.assertEqual(result["status"], "prospect_needs_human_review")
+        self.assertEqual(result["advertising_url"], "https://example.com/advertise")
+        self.assertTrue(result["evidence_quotes"])
+        self.assertNotIn("pricing", result)
+
+    def test_deterministic_extractor_rejects_missing_exact_ad_evidence_or_official_url(self):
+        from scripts.publisher_discovery_pipeline import deterministic_extract
+        self.assertIsNone(deterministic_extract(
+            "We are a publication for everyone.",
+            "https://example.com/about",
+            ["https://example.com/advertise"],
+            "https://example.com"
+        ))
+        self.assertIsNone(deterministic_extract(
+            "Advertise with us through sponsored newsletters.",
+            "https://example.com/about",
+            ["https://evil.example/advertise"],
+            "https://example.com"
+        ))
+
