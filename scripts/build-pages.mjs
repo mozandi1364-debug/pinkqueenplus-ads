@@ -36,6 +36,7 @@ async function copyTree(source, destination, relative = "") {
     if (textExtensions.has(path.extname(entry.name).toLowerCase())) {
       let text = await readFile(from, "utf8");
       text = text
+        .replaceAll("https://pinkqueenplus-ads-preview.pages.dev", siteUrl)
         .replaceAll("https://mozandi1364-debug.github.io/pinkqueenplus-ads", siteUrl)
         .replaceAll("https://mozandi1364-debug.github.io", siteUrl)
         .replaceAll("/pinkqueenplus-ads/", "/")
