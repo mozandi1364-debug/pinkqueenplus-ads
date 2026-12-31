@@ -1,0 +1,23 @@
+name: Publisher evidence extractor POC
+on:
+  pull_request:
+    paths:
+      - "outreach/publisher-evidence-extractor.mjs"
+      - "tests/publisher-evidence-extractor.test.mjs"
+      - "tests/fixtures/publisher-evidence/**"
+      - ".github/workflows/publisher-evidence-poc.yml"
+permissions:
+  contents: read
+jobs:
+  offline-extractor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned parser for isolated test job only
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund parse5@8.1.1
+      - name: Run offline evidence extraction tests
+        run: node --test tests/publisher-evidence-extractor.test.mjs
