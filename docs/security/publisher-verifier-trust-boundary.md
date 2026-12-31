@@ -55,6 +55,10 @@ If a later workflow needs to pass verifier results between services, issue a sho
 
 The signing key must be a Cloudflare Worker secret, never client-visible. Consumers must verify the signature, issuer, audience, expiry, candidate/hostname binding, and replay state. A signed result means the verifier performed its defined checks; it still does not equal human approval or confirmed advertising inventory.
 
+### Offline cryptographic prototype
+
+The branch now contains `outreach/publisher-verifier-attestation.mjs`, an isolated HMAC-SHA-256 token primitive using Web Crypto, with strict issuer/audience/candidate/hostname/time binding and a required atomic `consumeJti` callback. The caller must supply server-verified claims; this module does not perform domain or registry verification. The signing key is supplied as a non-exportable `CryptoKey` and is not stored in source. This is an offline prototype only: no Worker secret, D1/KV replay store, endpoint, DNS operation, or production integration has been created. The dedicated tests are wired into Browser quality smoke CI.
+
 ## Required tests before any integration
 
 - forged client booleans and copied challenge strings are rejected;
