@@ -239,3 +239,13 @@ test("Pages preview origin is accepted only for the moderator authentication flo
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{authenticated:false});
 });
+
+
+test("moderator ownership verification records the authenticated moderator id, not a shared placeholder", () => {
+  const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  const update = source.match(/UPDATE pp_listings SET owner_verification_status='verified'[\\s\\S]*?WHERE id=\\? AND ownership_evidence_url IS NOT NULL/);
+  assert.ok(update, "owner verification update must exist");
+  assert.match(update[0], /owner_verified_by=\\?/);
+  assert.doesNotMatch(update[0], /owner_verified_by='moderator-key'/);
+  assert.match(update[0], /\\.bind\\(method,body\\.note\\.trim\\(\\),actorId,ownerVerifyMatch\\[1\\]\\)/);
+});
