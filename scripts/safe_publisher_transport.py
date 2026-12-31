@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Fail-closed, DNS-pinned HTTPS transport for local publisher research."""
+from __future__ import annotations
+import http.client
+import ipaddress
+import socket
+import ssl
+from urllib.parse import urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
+
+BOT_TOKEN = "PinkQueenPlusResearchBot"
+REDIRECT_STATUSES = {301, 302, 303, 307, 308}
+
+class TransportDenied(RuntimeError):
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Dial a validated IP while retaining hostname TLS certificate verification."""
+    def __init__(self, host, address, port, timeout):
+        super().__init__(host=host, port=port, timeout=timeout, context=ssl.create_default_context())
+        self.validated_address = address
+    def connect(self):
+        raw = socket.create_connection((self.validated_address, self.port), self.timeout)
+        try:
+            self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+        except Exception:
+            raw.close()
+            raise
+
+def _resolve_public_addresses(host):
+    try:
+        records = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        addresses = sorted({record[4][0] for record in records})
+    except (OSError, ValueError) as exc:
+        raise TransportDenied("dns_resolution_failed") from exc
+    if not addresses:
+        raise TransportDenied("dns_resolution_empty")
+    try:
+        if any(not ipaddress.ip_address(address).is_global for address in addresses):
+            raise TransportDenied("destination_not_public")
+    except ValueError as exc:
+        raise TransportDenied("dns_address_invalid") from exc
+    return addresses
+
+def _parse_https_url(url):
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except (TypeError, ValueError) as exc:
+        raise TransportDenied("url_invalid") from exc
+    if parsed.scheme.lower() != "https" or not parsed.hostname:
+        raise TransportDenied("https_required")
+    if parsed.username is not None or parsed.password is not None:
+        raise TransportDenied("url_credentials_forbidden")
+    if port not in (None, 443):
+        raise TransportDenied("nonstandard_port_forbidden")
+    host = parsed.hostname.rstrip(".").lower()
+    if not host or any(ch.isspace() for ch in host):
+        raise TransportDenied("hostname_invalid")
+    path = parsed.path or "/"
+    if parsed.query:
+        path += "?" + parsed.query
+    return parsed, host, path
+
+def _origin(parsed):
+    return ("https", (parsed.hostname or "").rstrip(".").lower(), parsed.port or 443)
+
+class PinnedHTTPSClient:
+    def __init__(self, resolver=None, connection_factory=None, timeout=8, max_bytes=1_500_000, max_redirects=3):
+        self.resolver = resolver or _resolve_public_addresses
+        self.connection_factory = connection_factory or (
+            lambda host, ip, port, timeout: _PinnedHTTPSConnection(host, ip, port, timeout)
+        )
+        self.timeout, self.max_bytes, self.max_redirects = timeout, max_bytes, max_redirects
+
+    def fetch(self, url, *, max_bytes=None, expected_content_types=None):
+        parsed, _, _ = _parse_https_url(url)
+        expected_origin = _origin(parsed)
+        current = url
+        redirects = 0
+        limit = self.max_bytes if max_bytes is None else max_bytes
+        while True:
+            current_parsed, host, path = _parse_https_url(current)
+            if _origin(current_parsed) != expected_origin:
+                raise TransportDenied("cross_origin_redirect_blocked")
+            addresses = self.resolver(host)
+            if not addresses:
+                raise TransportDenied("dns_resolution_empty")
+            try:
+                if any(not ipaddress.ip_address(address).is_global for address in addresses):
+                    raise TransportDenied("destination_not_public")
+            except ValueError as exc:
+                raise TransportDenied("dns_address_invalid") from exc
+            connection = self.connection_factory(host, addresses[0], 443, self.timeout)
+            try:
+                connection.request("GET", path, headers={
+                    "Host": host, "User-Agent": BOT_TOKEN + "/1.0",
+                    "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9",
+                    "Connection": "close",
+                })
+                response = connection.getresponse()
+                status = response.status
+                content_type = response.getheader("Content-Type", "")
+                location = response.getheader("Location")
+                if status in REDIRECT_STATUSES:
+                    if not location:
+                        raise TransportDenied("redirect_without_location")
+                    if redirects >= self.max_redirects:
+                        raise TransportDenied("redirect_limit_exceeded")
+                    next_url = urljoin(current, location)
+                    next_parsed, _, _ = _parse_https_url(next_url)
+                    if _origin(next_parsed) != expected_origin:
+                        raise TransportDenied("cross_origin_redirect_blocked")
+                    current = next_url
+                    redirects += 1
+                    continue
+                if expected_content_types and not any(
+                    content_type.split(";", 1)[0].strip().lower() == item.lower()
+                    for item in expected_content_types
+                ):
+                    raise TransportDenied("content_type_invalid")
+                length = response.getheader("Content-Length")
+                if length is not None:
+                    try:
+                        if int(length) > limit:
+                            raise TransportDenied("response_too_large")
+                    except ValueError as exc:
+                        raise TransportDenied("content_length_invalid") from exc
+                chunks, total = [], 0
+                while True:
+                    chunk = response.read(min(65536, limit + 1 - total))
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > limit:
+                        raise TransportDenied("response_too_large")
+                    chunks.append(chunk)
+                return {"status": status, "content_type": content_type,
+                        "body": b"".join(chunks), "url": current, "redirects": redirects}
+            finally:
+                connection.close()
+
+    def fetch_robots(self, origin):
+        parsed, _, _ = _parse_https_url(origin)
+        canonical = "https://" + parsed.hostname.rstrip(".").lower()
+        result = self.fetch(canonical + "/robots.txt", max_bytes=64 * 1024,
+                            expected_content_types=["text/plain"])
+        if not 200 <= result["status"] < 300:
+            raise TransportDenied("robots_http_status_denied")
+        body = result["body"].decode("utf-8-sig", "replace")
+        if not any(line.split("#", 1)[0].strip().lower().startswith("user-agent:")
+                   for line in body.splitlines()):
+            raise TransportDenied("robots_policy_missing")
+        parser = RobotFileParser()
+        parser.set_url(canonical + "/robots.txt")
+        parser.parse(body.splitlines())
+        return {"allowed": True, "origin": canonical, "body": body,
+                "parser": parser, "crawl_delay": parser.crawl_delay(BOT_TOKEN) or 0}
+
+    def fetch_page(self, url, robots_policy):
+        if not isinstance(robots_policy, dict) or robots_policy.get("allowed") is not True:
+            raise TransportDenied("robots_policy_required")
+        parsed, _, _ = _parse_https_url(url)
+        if _origin(parsed) != _origin(urlsplit(robots_policy["origin"])):
+            raise TransportDenied("cross_origin_page_blocked")
+        if not robots_policy["parser"].can_fetch(BOT_TOKEN, url):
+            raise TransportDenied("robots_path_disallowed")
+        result = self.fetch(url, expected_content_types=["text/html", "application/xhtml+xml"])
+        if not 200 <= result["status"] < 300:
+            raise TransportDenied("page_http_status_denied")
+        return result
