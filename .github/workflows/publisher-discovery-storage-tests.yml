@@ -29,4 +29,4 @@ jobs:
           node --check lib/publisher-discovery-storage.mjs
           node --check lib/publisher-discovery-retry.mjs
       - name: Run storage, retry, and SQLite integration tests
-        run: node --experimental-sqlite --test tests/publisher-discovery-storage-schema.test.mjs tests/publisher-discovery-storage.test.mjs tests/publisher-discovery-retry.test.mjs tests/publisher-discovery-storage-sqlite.test.mjs
+        run: node --experimental-sqlite --test tests/publisher-discovery-storage-schema.test.mjs tests/publisher-discovery-storage.test.mjs tests/publisher-discovery-retry.test.mjs tests/publisher-discovery-storage-sqlite.test.mjs tests/publisher-discovery-retry-storage.integration.test.mjs
