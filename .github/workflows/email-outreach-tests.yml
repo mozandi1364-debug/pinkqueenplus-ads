@@ -6,6 +6,8 @@ on:
       - "outreach/**"
       - "worker.js"
       - "migrations/*email_outreach*"
+      - "migrations/*rate_limits*"
+      - "tests/test_rate_limit_migration.py"
       - "admin/outreach.html"
       - "admin/index.html"
       - "tests/email-outreach-specialists.test.mjs"
@@ -48,5 +50,5 @@ jobs:
         run: node --test tests/email-outreach-specialists.test.mjs tests/robots-policy.test.mjs tests/publisher-domain-proof-resolver.test.mjs tests/publisher-domain-challenge-verification-route.test.mjs tests/publisher-domain-challenge.test.mjs
       - name: Validate admin UI script and safety labels
         run: node --test tests/check-outreach-ui.test.mjs
-      - name: Validate additive D1 migration
-        run: python tests/test_email_outreach_migration.py
+      - name: Validate additive D1 migrations
+        run: python tests/test_email_outreach_migration.py && python tests/test_rate_limit_migration.py
