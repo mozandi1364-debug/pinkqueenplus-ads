@@ -1,0 +1,52 @@
+name: Publisher discovery storage tests
+# Keep this workflow branch-isolated; it never deploys or accesses remote D1.
+# Report output redacts contact details; regression tests verify the redaction against the correct persisted observation and validated redaction patterns.
+on:
+  push:
+    branches:
+      - publisher-discovery-storage-design
+    paths:
+      - 'lib/publisher-discovery-storage.mjs'
+      - 'lib/publisher-discovery-retry.mjs'
+      - 'lib/publisher-discovery-admin-report.mjs'
+      - 'lib/publisher-discovery-admin-route.mjs'
+      - 'lib/publisher-discovery-retention.mjs'
+      - 'migrations/20261231_publisher_discovery_observations.sql'
+      - 'tests/publisher-discovery-storage*.test.mjs'
+      - 'tests/publisher-discovery-retry*.test.mjs'
+      - 'tests/publisher-discovery-admin-report.test.mjs'
+      - 'tests/publisher-discovery-admin-route.test.mjs'
+      - 'tests/publisher-discovery-retention.test.mjs'
+      - '.github/workflows/publisher-discovery-storage-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storage-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: |
+          node --check lib/publisher-discovery-storage.mjs
+          node --check lib/publisher-discovery-retry.mjs
+          node --check lib/publisher-discovery-admin-report.mjs
+          node --check lib/publisher-discovery-admin-route.mjs
+          node --check lib/publisher-discovery-retention.mjs
+      - name: Run storage, retry, SQLite, and admin report tests
+        run: >-
+          node --experimental-sqlite --test
+          tests/publisher-discovery-storage-schema.test.mjs
+          tests/publisher-discovery-storage.test.mjs
+          tests/publisher-discovery-retry.test.mjs
+          tests/publisher-discovery-storage-sqlite.test.mjs
+          tests/publisher-discovery-retry-storage.integration.test.mjs
+          tests/publisher-discovery-admin-report.test.mjs
+          tests/publisher-discovery-admin-route.test.mjs
+          tests/publisher-discovery-retention.test.mjs
