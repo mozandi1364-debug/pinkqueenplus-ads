@@ -43,3 +43,29 @@ test("per-run domain and request caps are enforced", async () => {
   assert.equal(report.requestsMade, 2);
   assert.equal(calls, 2);
 });
+
+
+test("apex to www and back redirects remain within the same publisher", async () => {
+  const seen = [];
+  const fetchImpl = async url => {
+    seen.push(url);
+    if (url === "https://example.com/robots.txt") return new Response(null, { status: 302, headers: { location: "https://www.example.com/robots.txt" } });
+    if (url === "https://www.example.com/robots.txt") return new Response(null, { status: 302, headers: { location: "https://example.com/robots-final.txt" } });
+    if (url.endsWith("/robots-final.txt")) return new Response("User-agent: *\\nDisallow: /", { status: 200, headers: { "content-type": "text/plain" } });
+    throw new Error("Unexpected request " + url);
+  };
+  const report = await probePublisherDomains(["example.com"], { maxRequests: 3, delayMs: 0, fetchImpl });
+  assert.equal(report.requestsMade, 3);
+  assert.ok(seen.includes("https://www.example.com/robots.txt"));
+  assert.equal(report.results[0].robotsStatus, "fetched");
+});
+
+test("redirect to a different host is blocked", async () => {
+  const fetchImpl = async url => url.endsWith("/robots.txt")
+    ? new Response(null, { status: 302, headers: { location: "https://unrelated.example/robots.txt" } })
+    : new Response("should not be fetched", { status: 200, headers: { "content-type": "text/html" } });
+  const report = await probePublisherDomains(["example.com"], { maxRequests: 2, delayMs: 0, fetchImpl });
+  assert.equal(report.requestsMade, 1);
+  assert.equal(report.results[0].robotsStatus, "unavailable");
+  assert.equal(report.results[0].robotsFailureReason, "cross_origin_redirect");
+});
