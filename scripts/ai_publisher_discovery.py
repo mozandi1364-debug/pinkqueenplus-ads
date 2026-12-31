@@ -17,7 +17,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse, urljoin, urldefrag
-from scripts.monetary_safety import contains_monetary_data, sanitize_extracted_text_fields
+try:
+    from scripts.monetary_safety import contains_monetary_data, sanitize_extracted_text_fields
+except ModuleNotFoundError as exc:
+    if exc.name != "scripts":
+        raise
+    from monetary_safety import contains_monetary_data, sanitize_extracted_text_fields
 
 AD_PATHS = ("/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/sponsor", "/partnerships", "/about")
 AD_TERMS = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partnership|newsletter|podcast", re.I)
