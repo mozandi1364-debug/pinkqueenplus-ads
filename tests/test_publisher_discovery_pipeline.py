@@ -2,7 +2,7 @@ import tempfile, unittest
 from unittest.mock import patch
 from pathlib import Path
 from scripts.publisher_discovery_pipeline import (
-    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence, safe_get
+    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence, safe_get, build_parser
 )
 
 class PipelineTests(unittest.TestCase):
@@ -69,6 +69,10 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(second,{"seeds_added":0,"duplicate_seeds":2,"invalid_seeds":1})
             self.assertEqual(db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],1)
             db.close()
+
+    def test_deterministic_mode_is_default_and_local_ai_requires_opt_in(self):
+        self.assertFalse(build_parser().parse_args(["seeds.txt"]).use_local_ai)
+        self.assertTrue(build_parser().parse_args(["seeds.txt", "--use-local-ai"]).use_local_ai)
 
     def test_pricing_is_not_an_allowed_extraction_field(self):
         from scripts.publisher_discovery_pipeline import FIELDS
