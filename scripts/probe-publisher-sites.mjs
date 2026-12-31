@@ -6,31 +6,43 @@ const PATHS = ["/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/a
 const DEFAULTS = Object.freeze({ maxDomains: 25, maxRequests: 175, maxBytes: 512_000, robotsMaxBytes: 128_000, timeoutMs: 8_000, delayMs: 1_000, userAgent: "PinkQueenPlusResearchBot/0.1 (+https://mozandi1364-debug.github.io/pinkqueenplus-ads/)" });
 
 function validDomain(value) {
-  const domain = String(value || "").trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0].replace(/^www\./, "");
-  if (!domain || domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) return null;
+  const domain = String(value || "").trim().toLowerCase().replace(/^https?:\\/\\//, "").split(/[/?#]/)[0].replace(/^www\\./, "");
+  if (!domain || domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain)) return null;
   return domain;
 }
 
-export function parseRobots(text, agent = "PinkQueenPlusResearchBot") {
+function selectRobotsGroups(text, agent) {
   const groups = [];
   let group = null;
-  for (const raw of String(text || "").split(/\r?\n/)) {
+  for (const raw of String(text || "").split(/\\r?\\n/)) {
     const line = raw.replace(/#.*/, "").trim();
     if (!line || !line.includes(":")) continue;
     const i = line.indexOf(":");
     const key = line.slice(0, i).trim().toLowerCase();
     const value = line.slice(i + 1).trim();
     if (key === "user-agent") {
-      if (!group || group.hasRules) { group = { agents: [], rules: [], hasRules: false }; groups.push(group); }
+      if (!group || group.hasRules) { group = { agents: [], rules: [], crawlDelays: [], hasRules: false }; groups.push(group); }
       group.agents.push(value.toLowerCase());
     } else if ((key === "allow" || key === "disallow") && group) {
       group.hasRules = true;
       if (value) group.rules.push({ allow: key === "allow", path: value });
+    } else if (key === "crawl-delay" && group) {
+      group.hasRules = true;
+      const seconds = Number(value);
+      if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 120) group.crawlDelays.push(seconds);
     }
   }
   const exact = groups.filter(g => g.agents.some(a => a === agent.toLowerCase()));
-  const selected = exact.length ? exact : groups.filter(g => g.agents.includes("*"));
-  return selected.flatMap(g => g.rules);
+  return exact.length ? exact : groups.filter(g => g.agents.includes("*"));
+}
+
+export function parseRobots(text, agent = "PinkQueenPlusResearchBot") {
+  return selectRobotsGroups(text, agent).flatMap(g => g.rules);
+}
+
+export function parseCrawlDelay(text, agent = "PinkQueenPlusResearchBot") {
+  const delays = selectRobotsGroups(text, agent).flatMap(g => g.crawlDelays);
+  return delays.length ? Math.max(...delays) : 0;
 }
 
 export function robotsAllows(rules, pathname) {
@@ -61,12 +73,16 @@ async function readLimited(response, maxBytes) {
 }
 
 function htmlEvidence(html, pageUrl) {
-  const title = (html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1] || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 180);
-  const description = (html.match(/<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1] || "").replace(/&amp;/g, "&").slice(0, 300);
+  const title = (html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title\\s*>/i)?.[1] || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim().slice(0, 180);
+  const description = (html.match(/<meta\\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1] || "").replace(/&amp;/g, "&").slice(0, 300);
+  const visibleText = String(html).replace(/<script\\b[\\s\\S]*?<\\/script\\s*>/gi, " ").replace(/<style\\b[\\s\\S]*?<\\/style\\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").slice(0, 12_000);
+  const isLikelyErrorPage = /(?:^|\\b)(?:404|page not found|not found|page unavailable|access denied|request blocked)(?:\\b|$)/i.test(title) ||
+    /(?:the page you (?:requested|are looking for) (?:was|could not be) found|we can.t find that page|this page does not exist)/i.test(visibleText);
+  if (isLikelyErrorPage) return { title, description, adLinks: [], signals: [], isLikelyErrorPage: true };
   const adLinks = [];
-  for (const match of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)) {
+  for (const match of html.matchAll(/<a\\b[^>]*href=["']([^"'#]+)["'][^>]*>([\\s\\S]*?)<\\/a\\s*>/gi)) {
     const href = match[1].trim();
-    const label = match[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+    const label = match[2].replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 100);
     if (!/(advertis|media.?kit|sponsor|partnership|rate.?card)/i.test(href + " " + label)) continue;
     try {
       const url = new URL(href, pageUrl);
@@ -76,14 +92,14 @@ function htmlEvidence(html, pageUrl) {
   const signals = [];
   if (/(advertis|media.?kit|sponsor|rate.?card|partner with us)/i.test(html)) signals.push("advertising_language");
   if (/(publisher|magazine|journal|news|newsletter|podcast|creator|media company)/i.test(title + " " + description)) signals.push("media_identity_language");
-  return { title, description, adLinks: [...new Map(adLinks.map(x => [x.url, x])).values()].slice(0, 20), signals };
+  return { title, description, adLinks: [...new Map(adLinks.map(x => [x.url, x])).values()].slice(0, 20), signals, isLikelyErrorPage: false };
 }
 
 function samePublisherOrigin(candidate, origin) {
   try {
     const a = new URL(candidate), b = new URL(origin);
-    const hostA = a.hostname.replace(/^www\./, "");
-    const hostB = b.hostname.replace(/^www\./, "");
+    const hostA = a.hostname.replace(/^www\\./, "");
+    const hostB = b.hostname.replace(/^www\\./, "");
     return a.protocol === "https:" && b.protocol === "https:" && hostA === hostB && (!a.port || a.port === "443");
   } catch { return false; }
 }
@@ -106,10 +122,7 @@ async function requestSameOrigin(url, origin, options, state) {
         code: String(cause?.code || error?.code || "").slice(0, 80) || null,
         message: String(error?.message || "Fetch failed").slice(0, 180)
       };
-      return {
-        blocked: error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network_error",
-        networkDiagnostic: diagnostic
-      };
+      return { blocked: error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network_error", networkDiagnostic: diagnostic };
     }
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location");
@@ -119,7 +132,7 @@ async function requestSameOrigin(url, origin, options, state) {
     }
     if (response.status < 200 || response.status >= 300) return { blocked: "http_status", status: response.status };
     const type = response.headers.get("content-type") || "";
-    if (!(options.allowText && /text\/plain/i.test(type)) && !/text\/html|application\/xhtml\+xml/i.test(type)) return { blocked: "non_html_content_type", status: response.status };
+    if (!(options.allowText && /text\\/plain/i.test(type)) && !/text\\/html|application\\/xhtml\\+xml/i.test(type)) return { blocked: "non_html_content_type", status: response.status };
     try { return { status: response.status, finalUrl: current.href, html: await readLimited(response, options.maxBytes) }; }
     catch (error) { return { blocked: error.message === "response_too_large" ? "response_too_large" : "body_read_error", status: response.status }; }
   }
@@ -134,25 +147,29 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
   const results = [];
   for (const domain of domains) {
     const origin = "https://" + domain;
-    const robotsUrl = origin + "/robots.txt";
-    const robotsResponse = await requestSameOrigin(robotsUrl, origin, { ...options, maxBytes: options.robotsMaxBytes, allowText: true }, state);
+    const robotsResponse = await requestSameOrigin(origin + "/robots.txt", origin, { ...options, maxBytes: options.robotsMaxBytes, allowText: true }, state);
     let rules = [];
     let robotsStatus = "unavailable";
-    if (robotsResponse.html !== undefined) { rules = parseRobots(robotsResponse.html); robotsStatus = "fetched"; }
-    else if (robotsResponse.status === 404) robotsStatus = "not_found";
+    let crawlDelaySeconds = 0;
+    if (robotsResponse.html !== undefined) {
+      rules = parseRobots(robotsResponse.html);
+      crawlDelaySeconds = parseCrawlDelay(robotsResponse.html);
+      robotsStatus = "fetched";
+    } else if (robotsResponse.status === 404) robotsStatus = "not_found";
     else if (robotsResponse.blocked === "http_status" && [401, 403].includes(robotsResponse.status)) robotsStatus = "denied";
     else robotsStatus = "unavailable";
+    const pageOptions = { ...options, delayMs: Math.max(options.delayMs, crawlDelaySeconds * 1000) };
     const pages = [];
     for (const path of PATHS) {
       if (robotsStatus === "unavailable" || robotsStatus === "denied") { pages.push({ path, status: "blocked", reason: "robots_unavailable_or_denied" }); continue; }
       if (!robotsAllows(rules, path)) { pages.push({ path, status: "blocked", reason: "robots_disallow" }); continue; }
-      const page = await requestSameOrigin(origin + path, origin, options, state);
+      const page = await requestSameOrigin(origin + path, origin, pageOptions, state);
       if (page.html === undefined) { pages.push({ path, status: "blocked", reason: page.blocked, httpStatus: page.status || null }); continue; }
       const evidence = htmlEvidence(page.html, page.finalUrl);
       pages.push({ path, status: "fetched", httpStatus: page.status, finalUrl: page.finalUrl, ...evidence });
     }
-    const adPages = pages.filter(p => p.status === "fetched" && (p.adLinks.length || p.signals.includes("advertising_language")));
-    results.push({ domain, observedAt: new Date().toISOString(), robotsStatus, robotsFailureReason: robotsResponse.blocked || null, robotsNetworkDiagnostic: robotsResponse.networkDiagnostic || null, robotsHttpStatus: robotsResponse.status || null, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
+    const adPages = pages.filter(p => p.status === "fetched" && !p.isLikelyErrorPage && (p.adLinks.length || p.signals.includes("advertising_language")));
+    results.push({ domain, observedAt: new Date().toISOString(), robotsStatus, crawlDelaySeconds, robotsFailureReason: robotsResponse.blocked || null, robotsNetworkDiagnostic: robotsResponse.networkDiagnostic || null, robotsHttpStatus: robotsResponse.status || null, pages, candidateAdvertisingEvidence: adPages.length > 0, reviewStatus: adPages.length ? "needs_human_review" : "no_advertising_signal_found", note: "Research signal only; not a verified publisher or confirmed ad inventory. No contact details collected." });
     if (state.requests >= options.maxRequests) break;
   }
   return { success: true, inputCount: (inputDomains || []).length, domainsProcessed: results.length, requestsMade: state.requests, requestBudget: options.maxRequests, results };
@@ -161,7 +178,7 @@ export async function probePublisherDomains(inputDomains, overrides = {}) {
 async function main() {
   const file = process.argv[2];
   if (!file) throw new Error("Usage: node scripts/probe-publisher-sites.mjs domains.txt (one domain per line)");
-  const input = (await readFile(file, "utf8")).split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));
+  const input = (await readFile(file, "utf8")).split(/\\r?\\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));
   const report = await probePublisherDomains(input);
   for (const result of report.results) console.log(JSON.stringify(result));
   console.error(JSON.stringify({ summary: { domainsProcessed: report.domainsProcessed, requestsMade: report.requestsMade, requestBudget: report.requestBudget, candidateSignals: report.results.filter(x => x.candidateAdvertisingEvidence).length } }));
