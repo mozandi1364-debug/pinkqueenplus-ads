@@ -50,6 +50,8 @@ jobs:
         run: node --test tests/publisher-provenance-gate.test.mjs
       - name: Test offline publisher candidate review bridge
         run: node --test tests/publisher-candidate-review-bridge.test.mjs
+      - name: Test signed publisher verifier attestations
+        run: node --test tests/publisher-verifier-attestation.test.mjs
       - name: Validate branded 404 page
         run: |
           python3 - <<'PY'
