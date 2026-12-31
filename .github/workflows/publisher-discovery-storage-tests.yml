@@ -1,0 +1,26 @@
+name: Publisher discovery storage tests
+on:
+  push:
+    branches:
+      - publisher-discovery-storage-design
+    paths:
+      - 'lib/publisher-discovery-storage.mjs'
+      - 'migrations/20261231_publisher_discovery_observations.sql'
+      - 'tests/publisher-discovery-storage*.test.mjs'
+      - '.github/workflows/publisher-discovery-storage-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  storage-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check lib/publisher-discovery-storage.mjs
+      - name: Run offline storage tests
+        run: node --test tests/publisher-discovery-storage-schema.test.mjs tests/publisher-discovery-storage.test.mjs
