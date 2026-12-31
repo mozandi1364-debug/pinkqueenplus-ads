@@ -1,6 +1,8 @@
 name: Publisher discovery pilot tests
 
 on:
+  push:
+    branches: [publisher-discovery-pilot]
   pull_request:
     paths:
       - "scripts/probe-publisher-sites.mjs"
