@@ -23,7 +23,7 @@ BOT = "PinkQueenPlusResearchBot"
 USER_AGENT = BOT + "/1.0 (+https://github.com/mozandi1364-debug/pinkqueenplus-ads)"
 PATHS = ("/advertise", "/advertising", "/media-kit", "/mediakit", "/sponsor", "/partnerships", "/")
 TERMS = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partnership|newsletter|podcast|digital.?edition", re.I)
-FIELDS = {"publisher_name", "publisher_type", "advertising_product", "pricing", "audience", "country", "language", "format"}
+FIELDS = {"publisher_name", "publisher_type", "advertising_product", "audience", "country", "language", "format"}
 
 def utcnow():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -94,6 +94,40 @@ def official_ad_urls(page_url, links, origin):
     if same_origin(page_url,origin) and TERMS.search(urlparse(page_url).path):
         urls.add(urldefrag(page_url).url)
     return sorted(urls)
+
+
+
+def deterministic_extract(page_text, page_url, links, origin):
+    """Return a review-only candidate from explicit page wording and official same-origin links."""
+    ad_urls = official_ad_urls(page_url, links, origin)
+    if not ad_urls:
+        return None
+    normalized = " ".join((page_text or "").split())
+    patterns = (
+        re.compile(r"\badvertis(?:e|ing)\s+with\s+us\b", re.I),
+        re.compile(r"\b(?:sponsored|sponsorship)\s+(?:newsletter|podcast|content|article|video|post|edition)s?\b", re.I),
+        re.compile(r"\b(?:newsletter|podcast|magazine|publication)\s+sponsorships?\b", re.I),
+        re.compile(r"\b(?:advertising|sponsorship)\s+(?:opportunities|options|solutions|packages)\b", re.I),
+    )
+    quotes = []
+    for pattern in patterns:
+        for match in pattern.finditer(normalized):
+            quote = match.group(0).strip()
+            if evidence_present(quote, normalized) and quote.casefold() not in {q.casefold() for q in quotes}:
+                quotes.append(quote)
+    if not quotes:
+        return None
+    facts = [
+        {"field": "advertising_product", "value": quote, "evidence_quote": quote}
+        for quote in quotes[:5]
+    ]
+    return {
+        "status": "prospect_needs_human_review",
+        "advertising_url": ad_urls[0],
+        "evidence_quotes": quotes[:5],
+        "facts": facts,
+    }
+
 
 def init_db(path):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -245,15 +279,20 @@ def process_domain(db, domain, args, counters):
     candidate_count=0
     for page_url,page_text,links,digest in pages:
         if not TERMS.search(page_text) and not links: continue
-        if args.no_ai: continue
-        try:
-            extracted=ollama_extract(page_text,page_url,args.model,args.ollama_url,args.ollama_timeout)
-        except Exception as exc:
-            counters["ai_errors"]+=1
-            raise RuntimeError("ollama_error:"+type(exc).__name__) from exc
-        facts,rejected=validate_extraction(extracted,page_text)
-        counters["invalid_or_unsupported_facts"]+=rejected
         verified_urls=official_ad_urls(page_url,links,origin)
+        if args.no_ai:
+            extracted=deterministic_extract(page_text,page_url,links,origin)
+            if not extracted:
+                continue
+            facts=extracted["facts"]
+        else:
+            try:
+                extracted=ollama_extract(page_text,page_url,args.model,args.ollama_url,args.ollama_timeout)
+            except Exception as exc:
+                counters["ai_errors"]+=1
+                raise RuntimeError("ollama_error:"+type(exc).__name__) from exc
+            facts,rejected=validate_extraction(extracted,page_text)
+            counters["invalid_or_unsupported_facts"]+=rejected
         if not verified_urls or not any(f["field"] in ("advertising_product","format") for f in facts):
             continue
         for ad_url in verified_urls:
@@ -325,7 +364,7 @@ def main():
       "total_unique_prospects":db.execute("SELECT COUNT(*) FROM results").fetchone()[0],
       "domains_per_minute":round(processed/elapsed*60,2),"metrics":counters,
       "outputs":{"database":str(args.db),"jsonl":str(args.jsonl),"csv":str(args.csv)},
-      "mode":"crawl_only_no_ai" if args.no_ai else "local_ollama",
+      "mode":"deterministic_no_ai" if args.no_ai else "local_ollama",
       "inventory_status":"prospects_only; no confirmed available inventory"}
     print(json.dumps(summary,ensure_ascii=False,indent=2)); db.close()
 
