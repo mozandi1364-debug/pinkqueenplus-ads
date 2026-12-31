@@ -32,7 +32,7 @@ class PipelineTests(unittest.TestCase):
         source="Our publication offers sponsored newsletters to industry readers."
         obj={"facts":[
             {"field":"advertising_product","value":"Sponsored newsletters","evidence_quote":"offers sponsored newsletters to industry readers"},
-            {"field":"pricing","value":"$500","evidence_quote":"Pricing starts at $500 per placement"}],
+            {"field":"audience","value":"Industry readers","evidence_quote":"This unsupported quote is not on the source"}],
             "confidence":0.9}
         facts,rejected=validate_extraction(obj,source)
         self.assertEqual(len(facts),1)
@@ -69,8 +69,6 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(second,{"seeds_added":0,"duplicate_seeds":2,"invalid_seeds":1})
             self.assertEqual(db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],1)
             db.close()
-
-if __name__=="__main__": unittest.main()
 
     def test_pricing_is_not_an_allowed_extraction_field(self):
         from scripts.publisher_discovery_pipeline import FIELDS
@@ -111,3 +109,5 @@ if __name__=="__main__": unittest.main()
             "https://example.com"
         ))
 
+if __name__ == "__main__":
+    unittest.main()
