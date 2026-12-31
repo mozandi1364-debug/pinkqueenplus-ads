@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { addSitemapLastmod, gitLastmod } from "./sitemap.mjs";
+import { previewHostGuardSource } from "./preview-host-guard.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.resolve(root, process.env.PAGES_OUTPUT_DIR || "dist");
@@ -61,10 +62,22 @@ try {
 }
 const functionSource = await readFile(path.join(root, "functions", "api", "[[path]].js"), "utf8");
 const makePagesWorker = csp => functionSource + `
+\n${previewHostGuardSource}
 \nconst CSP = ${JSON.stringify(csp)};
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (isRestrictedPreviewHostname(url.hostname)) {
+      return new Response("Preview deployment is restricted.", {
+        status: 403,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    }
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, ctx });
     }
