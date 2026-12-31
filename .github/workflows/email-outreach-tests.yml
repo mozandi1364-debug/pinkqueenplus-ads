@@ -16,6 +16,7 @@ on:
       - "tests/publisher-domain-proof-resolver.test.mjs"
       - "tests/publisher-domain-challenge-verification-route.test.mjs"
       - "tests/publisher-domain-challenge.test.mjs"
+      - "tests/publisher-domain-challenge-worker-config.test.mjs"
       - ".github/workflows/email-outreach-tests.yml"
   push:
     branches:
@@ -47,7 +48,7 @@ jobs:
       - name: Check Worker and specialist module syntax
         run: node --check worker.js && node --check outreach/email-specialists.mjs && node --check outreach/robots-policy.mjs && node --check outreach/publisher-domain-challenge-route.mjs && node --check outreach/publisher-domain-proof-resolver.mjs
       - name: Run outreach specialist tests
-        run: node --test tests/email-outreach-specialists.test.mjs tests/robots-policy.test.mjs tests/publisher-domain-proof-resolver.test.mjs tests/publisher-domain-challenge-verification-route.test.mjs tests/publisher-domain-challenge.test.mjs
+        run: node --test tests/email-outreach-specialists.test.mjs tests/robots-policy.test.mjs tests/publisher-domain-proof-resolver.test.mjs tests/publisher-domain-challenge-verification-route.test.mjs tests/publisher-domain-challenge.test.mjs tests/publisher-domain-challenge-worker-config.test.mjs
       - name: Validate admin UI script and safety labels
         run: node --test tests/check-outreach-ui.test.mjs
       - name: Validate additive D1 migrations
