@@ -4,6 +4,7 @@ const proxySource = readFileSync(new URL("../functions/api/[[path]].js", import.
 const { onRequest } = await import("data:text/javascript;base64," + Buffer.from(proxySource).toString("base64"));
 
 const origin = "https://pinkqueenplus-ads-global.pages.dev";
+const stagingApiOrigin = "https://pinkqueenplus-ads-staging.mo-zandi1364.workers.dev";
 const token = "a".repeat(64);
 const originalFetch = globalThis.fetch;
 
@@ -47,6 +48,7 @@ try {
     });
   };
   const mfaVerify = await onRequest({
+    env: { PP_ADS_API_ORIGIN: stagingApiOrigin },
     request: new Request(origin + "/api/auth/mfa/verify", {
       method: "POST",
       headers: { Origin: origin, "Content-Type": "application/json" },
@@ -59,7 +61,25 @@ try {
   assert.match(mfaVerify.headers.get("set-cookie") || "", /__Host-pp_ads_session=/);
   assert.match(mfaVerify.headers.get("set-cookie") || "", /HttpOnly/);
   assert.doesNotMatch(JSON.stringify(mfaBody), new RegExp(token));
-  assert.equal(upstreamRequest.url, "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/auth/mfa/verify");
+  assert.equal(upstreamRequest.url, stagingApiOrigin + "/api/auth/mfa/verify");
+
+  // Without an environment override, production retains its established API origin.
+  globalThis.fetch = async (url, init) => {
+    upstreamRequest = { url: String(url), init };
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  await onRequest({ request: new Request(origin + "/api/health") });
+  assert.equal(upstreamRequest.url, "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/health");
+
+  // Invalid or non-HTTPS API origins fail closed without contacting an upstream.
+  let invalidOriginReachedUpstream = false;
+  globalThis.fetch = async () => { invalidOriginReachedUpstream = true; return new Response("unexpected"); };
+  const invalidOrigin = await onRequest({
+    env: { PP_ADS_API_ORIGIN: "http://attacker.example" },
+    request: new Request(origin + "/api/health")
+  });
+  assert.equal(invalidOrigin.status, 503);
+  assert.equal(invalidOriginReachedUpstream, false);
 
   // The proxy must ignore a browser-supplied Authorization header and derive
   // the upstream bearer credential only from the HttpOnly cookie.
