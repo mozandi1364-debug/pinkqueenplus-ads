@@ -142,6 +142,8 @@ test("public non-legal surfaces contain no monetary or pricing copy", async () =
     "../listing/index.html",
     "../publishers/index.html",
     "../publisher-opportunities/index.html",
+    "../matching/index.html",
+    "../messages/index.html",
     "../advertisers/index.html",
     "../about/index.html",
     "../trust/index.html",
