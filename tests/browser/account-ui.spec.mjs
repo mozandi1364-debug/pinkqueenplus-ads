@@ -61,5 +61,23 @@ for (const viewport of [
       expect(feedbackStyle.background).toBe("rgb(67, 31, 42)");
       expect(feedbackStyle.borderLeftWidth).toBe("4px");
     });
+    test("publisher matcher page loads without browser errors and exposes bounded criteria", async ({ page }) => {
+      const pageErrors = [];
+      const writeRequests = [];
+      page.on("pageerror", error => pageErrors.push(error.message));
+      page.on("request", request => {
+        if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) writeRequests.push(request.method() + " " + request.url());
+      });
+      const response = await page.goto(new URL("matching/", baseURL).href, { waitUntil: "domcontentloaded" });
+      expect(response).not.toBeNull();
+      expect(response.status()).toBeLessThan(400);
+      await expect(page.getByRole("heading", { name: "Find publisher opportunities" })).toBeVisible();
+      await expect(page.locator('#matchForm input[name="keywords"]')).toHaveAttribute("maxlength", "320");
+      await expect(page.locator("#auth")).toContainText(/Sign in|session may have expired/i);
+      await expect(page.locator("#matchPanel")).toBeHidden();
+      expect(pageErrors).toEqual([]);
+      expect(writeRequests).toEqual([]);
+    });
+
   });
 }
