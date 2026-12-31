@@ -2,7 +2,7 @@
 // Bounded, read-only publisher-site probe. No contact harvesting or writes to marketplace data.
 import { readFile } from "node:fs/promises";
 
-const PATHS = ["/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/about"];
+const PATHS = ["/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/about", "/contact"];
 const DEFAULTS = Object.freeze({ maxDomains: 25, maxRequests: 175, maxBytes: 512_000, robotsMaxBytes: 128_000, timeoutMs: 8_000, delayMs: 1_000, userAgent: "PinkQueenPlusResearchBot/0.1 (+https://mozandi1364-debug.github.io/pinkqueenplus-ads/)" });
 
 function validDomain(value) {
