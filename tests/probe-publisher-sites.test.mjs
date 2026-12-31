@@ -72,9 +72,9 @@ test("redirect to a different host is blocked", async () => {
 
 
 test("robots Crawl-delay is parsed for the matching user-agent", () => {
-  const robots = "User-agent: *\\nCrawl-delay: 2\\nDisallow: /private\\nUser-agent: PinkQueenPlusResearchBot\\nCrawl-delay: 4.5\\nAllow: /";
+  const robots = ["User-agent: *", "Crawl-delay: 2", "Disallow: /private", "User-agent: PinkQueenPlusResearchBot", "Crawl-delay: 4.5", "Allow: /"].join("\n");
   assert.equal(parseCrawlDelay(robots), 4.5);
-  assert.equal(parseCrawlDelay("User-agent: *\\nCrawl-delay: 999"), 0);
+  assert.equal(parseCrawlDelay(["User-agent: *", "Crawl-delay: 999"].join("\n")), 0);
 });
 
 test("soft 404 pages containing advertising words do not become candidate evidence", async () => {
