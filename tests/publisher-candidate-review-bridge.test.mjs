@@ -33,12 +33,13 @@ const base = {
   now
 };
 
-test("positive provenance makes only publisher review eligible, never inventory approval", () => {
+test("caller-supplied positive assertions cannot authorize publisher review", () => {
   const result = evaluatePublisherCandidate(base);
-  assert.equal(result.publisherReviewStatus, "human_review_required");
+  assert.equal(result.publisherReviewStatus, "verification_pending");
   assert.equal(result.inventoryStatus, "candidate_only");
-  assert.equal(result.eligibleForPublisherReview, true);
+  assert.equal(result.eligibleForPublisherReview, false);
   assert.equal(result.eligibleForInventoryApproval, false);
+  assert.ok(result.reasons.includes("provenance_assertions_not_authenticated_by_trusted_verifier"));
 });
 
 test("extractor output alone cannot pass provenance review", () => {
@@ -55,6 +56,7 @@ test("identity-only evidence cannot become advertising inventory", () => {
   });
   assert.equal(result.inventoryStatus, "candidate_only");
   assert.equal(result.eligibleForInventoryApproval, false);
+  assert.equal(result.eligibleForPublisherReview, false);
 });
 
 test("third-party or mismatched extractor source fails closed", () => {
