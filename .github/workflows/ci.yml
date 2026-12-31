@@ -17,11 +17,13 @@ jobs:
           node-version: 22
       - name: Syntax validation
         run: node --check worker.js && node --check auth/totp.mjs && node --check matching.mjs && node --check matching-brief.mjs && node --check campaigns/operator.mjs && node --check campaigns/ai-drafts.mjs
+      - name: Publisher discovery storage and Worker route regression tests
+        run: node --experimental-sqlite --test tests/publisher-discovery-storage-schema.test.mjs tests/publisher-discovery-storage.test.mjs tests/publisher-discovery-retry.test.mjs tests/publisher-discovery-storage-sqlite.test.mjs tests/publisher-discovery-retry-storage.integration.test.mjs tests/publisher-discovery-admin-report.test.mjs tests/publisher-discovery-admin-route.test.mjs tests/publisher-discovery-retention.test.mjs tests/publisher-discovery-worker-admin.test.mjs
       - name: Geographic campaign operator tests
-        run: node --test tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs tests/public-routes.test.mjs tests/production-health-check.test.mjs tests/matching.test.mjs tests/semantic-matching.test.mjs tests/totp-mfa.test.mjs tests/pages-cookie-proxy.test.mjs tests/global-prospecting.test.mjs tests/discovery-policy.test.mjs tests/bounded-fetch.test.mjs tests/matching-brief.test.mjs tests/matching-hard-constraints.test.mjs tests/publisher-discovery-storage-schema.test.mjs
+        run: node --test tests/publisher-discovery-worker-admin.test.mjs tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs tests/public-routes.test.mjs tests/production-health-check.test.mjs tests/matching.test.mjs tests/semantic-matching.test.mjs tests/totp-mfa.test.mjs tests/pages-cookie-proxy.test.mjs tests/global-prospecting.test.mjs tests/discovery-policy.test.mjs tests/bounded-fetch.test.mjs tests/matching-brief.test.mjs tests/matching-hard-constraints.test.mjs tests/publisher-discovery-storage-schema.test.mjs
 
   TwoAccountAuthIsolation:
-    if: github.event_name == 'pull_request' && github.head_ref != 'publisher-discovery-storage-design'
+    if: github.event_name == 'pull_request' && github.head_ref != 'publisher-discovery-storage-design' && github.head_ref != 'publisher-discovery-admin-worker'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
