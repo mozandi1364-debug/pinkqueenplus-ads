@@ -40,9 +40,10 @@ test('admin counters and evidence are derived from persisted SQLite rows', async
    assert.equal(report.counts.repeatedHostUrlObservations,1); assert.equal(report.counts.robotsBlocks,1);
   assert.equal(report.counts.reviewQueue,1); assert.equal(report.counts.persistedObservations,3);
   assert.equal(report.observations.length,3);
-   assert.equal(report.observations[0].evidenceExcerpt, 'Press contact [redacted email] call [redacted phone]');
-   assert.equal(report.observations[0].evidenceExcerpt.includes('press@example.com'), false);
-   assert.equal(report.observations[0].evidenceExcerpt.includes('415 555 0123'), false);
+   const contactObservation=report.observations.find(row=>row.observationId==='o1');
+   assert.equal(contactObservation.evidenceExcerpt, 'Press contact [redacted email] call [redacted phone]');
+   assert.equal(contactObservation.evidenceExcerpt.includes('press@example.com'), false);
+   assert.equal(contactObservation.evidenceExcerpt.includes('415 555 0123'), false);
  } finally { sqlite.close(); }
 });
 test('rejects unbounded report limits',async()=>{
