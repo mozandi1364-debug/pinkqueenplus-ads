@@ -20,7 +20,9 @@ const accounts = [
 const tokens = [];
 try {
   for (const account of accounts) {
+    console.log(JSON.stringify({ stage: "register_test_account", email: account.email }));
     const registered = await call("/api/register", { method: "POST", body: account });
+    console.log(JSON.stringify({ stage: "register_result", email: account.email, status: registered.status, error: registered.body?.error || null }));
     assert.equal(registered.status, 201, JSON.stringify(registered.body));
     const issued = await call("/__test/issue-auth-token", { method: "POST", body: { email: account.email, purpose: "verify_email" } });
     assert.equal(issued.status, 200, JSON.stringify(issued.body));
