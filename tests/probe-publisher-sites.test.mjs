@@ -101,3 +101,45 @@ test("publisher evidence includes canonical URL, site identity, sector hints and
   assert.match(home.evidenceExcerpt, /advertising and sponsorship/i);
   assert.ok(home.evidenceExcerpt.length <= 240);
 });
+
+test("redirect loops stop after the bounded redirect hop limit", async () => {
+  let calls = 0;
+  const fetchImpl = async url => {
+    calls++;
+    return new Response(null, { status: 302, headers: { location: url } });
+  };
+  const report = await probePublisherDomains(["loop.example"], { maxRequests: 20, delayMs: 0, fetchImpl });
+  assert.equal(calls, 4);
+  assert.equal(report.requestsMade, 4);
+  assert.equal(report.results[0].robotsFailureReason, "too_many_redirects");
+});
+
+test("fetch timeouts are classified and do not trigger page requests", async () => {
+  const fetchImpl = async () => {
+    const error = new Error("The operation timed out");
+    error.name = "TimeoutError";
+    throw error;
+  };
+  const report = await probePublisherDomains(["timeout.example"], { maxRequests: 7, delayMs: 0, fetchImpl });
+  assert.equal(report.requestsMade, 1);
+  assert.equal(report.results[0].robotsFailureReason, "timeout");
+  assert.equal(report.results[0].robotsNetworkDiagnostic.name, "TimeoutError");
+});
+
+test("oversized response bodies are cancelled and excluded from evidence", async () => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(16));
+      controller.enqueue(new Uint8Array(16));
+    },
+    cancel() { cancelled = true; }
+  });
+  const fetchImpl = async url => url.endsWith("/robots.txt")
+    ? new Response("User-agent: *\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } })
+    : new Response(body, { status: 200, headers: { "content-type": "text/html" } });
+  const report = await probePublisherDomains(["large.example"], { maxRequests: 7, maxBytes: 20, delayMs: 0, fetchImpl });
+  assert.equal(cancelled, true);
+  assert.equal(report.results[0].candidateAdvertisingEvidence, false);
+  assert.equal(report.results[0].pages[0].reason, "response_too_large");
+});
