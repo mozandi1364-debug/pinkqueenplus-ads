@@ -153,9 +153,9 @@ test("semantic matching is optional, multilingual, transparent and accurately in
   assert.match(trust, /falls back to the explainable rules-based score/);
 });
 
-test("advertiser navigation uses the free access label", async () => {
+test("advertiser navigation uses the platform overview label", async () => {
   const page = await read("../advertisers/index.html");
-  assert.ok(page.includes('href="../pricing/">Free access</a>'));
+  assert.ok(page.includes('href="../pricing/">Platform overview</a>'));
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
