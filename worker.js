@@ -5,7 +5,7 @@ import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./ca
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { publisherDiscoveryAdminReportResponse } from "./lib/publisher-discovery-admin-route.mjs";
-const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev"]);
+const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev", "https://pinkqueenplus-ads-global.pages.dev"]);
 
 export function matchingHardConstraintSql(criteria = {}) {
   const columns = [["category","category"],["country","country"],["language","language"],["mediaFormat","media_format"]];
@@ -186,13 +186,17 @@ export async function sendTransactionalEmail(env, { to, subject, text }, fetcher
     clearTimeout(timeout);
   }
 }
+export function authActionLink(token, purpose) {
+  const action = purpose === "verify_email" ? "verify" : "reset";
+  return "https://pinkqueenplus-ads-global.pages.dev/?" + action + "=" + encodeURIComponent(token) + "#account";
+}
+
 async function issueAuthEmailToken(env, user, purpose) {
   const token = R(32);
   const expiresAt = new Date(Date.now() + (purpose === "verify_email" ? 86400000 : 1800000)).toISOString();
   await env.DB.prepare("UPDATE pp_auth_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND purpose=? AND used_at IS NULL").bind(user.id, purpose).run();
   await env.DB.prepare("INSERT INTO pp_auth_tokens(token_hash,user_id,purpose,expires_at) VALUES(?,?,?,?)").bind(await H(token), user.id, purpose, expiresAt).run();
-  const action = purpose === "verify_email" ? "verify" : "reset";
-  const link = "https://pinkqueenplus-ads-preview.pages.dev/?"+action+"="+encodeURIComponent(token)+"#account";
+  const link = authActionLink(token, purpose);
   const subject = purpose === "verify_email" ? "Verify your PinkQueenPlus Ads email" : "Reset your PinkQueenPlus Ads password";
   const text = purpose === "verify_email"
     ? "Hello "+user.display_name+",\n\nVerify your email address to activate your PinkQueenPlus Ads account:\n"+link+"\n\nThis link expires in 24 hours. If you did not create this account, you can ignore this message.\n\nPinkQueenPlus Ads"
