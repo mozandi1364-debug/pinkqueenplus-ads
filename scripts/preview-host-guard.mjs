@@ -8,4 +8,4 @@ export function isRestrictedPreviewHostname(hostname) {
 }
 
 // The build embeds this same tested predicate in the generated Pages Worker.
-export const previewHostGuardSource = isRestrictedPreviewHostname.toString();
+export const previewHostGuardSource = `const RESTRICTED_PREVIEW_HOST = ${JSON.stringify(RESTRICTED_PREVIEW_HOST)};\n${isRestrictedPreviewHostname.toString()}`;
