@@ -1,0 +1,28 @@
+name: Publisher domain challenge staging smoke
+
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "outreach/publisher-domain-challenge-*.mjs"
+      - "outreach/publisher-domain-proof-resolver.mjs"
+      - "scripts/publisher-domain-challenge-staging-smoke.mjs"
+      - ".github/workflows/publisher-domain-challenge-staging-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify staging health and fail-closed route authorization
+        env:
+          STAGING_API_URL: https://pinkqueenplus-ads-staging.mo-zandi1364.workers.dev
+        run: node scripts/publisher-domain-challenge-staging-smoke.mjs

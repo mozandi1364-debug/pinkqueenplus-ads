@@ -5,6 +5,8 @@ import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./ca
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { publisherDiscoveryAdminReportResponse } from "./lib/publisher-discovery-admin-route.mjs";
+import { createCandidateDomainChallenge, getPublisherDomainChallengeDb } from "./outreach/publisher-domain-challenge-route.mjs";
+import { verifyCandidateDomainChallenge } from "./outreach/publisher-domain-challenge-route.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev", "https://pinkqueenplus-ads-global.pages.dev"]);
 
 export function matchingHardConstraintSql(criteria = {}) {
@@ -1392,7 +1394,8 @@ export default {
         const isModeratorWorkspaceRoute =
           path === "/api/admin/listings" || path === "/api/admin/reports" ||
           /^\/api\/admin\/listings\/[a-f0-9]+\/(verify-owner|verify-metrics|approve|reject)$/.test(path) ||
-          /^\/api\/admin\/reports\/[a-f0-9]+\/(review|dismiss)$/.test(path);
+          /^\/api\/admin\/reports\/[a-f0-9]+\/(review|dismiss)$/.test(path) ||
+          /^\/api\/admin\/publisher-candidates\/[a-zA-Z0-9_-]{8,100}\/domain-challenge(?:\/[a-f0-9]{32}\/verify)?$/.test(path);
         let moderator = null;
         let actorId = "admin-service";
         try {
@@ -1411,6 +1414,45 @@ export default {
           const detail = String(error?.message || error || "unknown admin guard error").slice(0,240);
           console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
           return response(request, { error: "ADMIN_GUARD_FAILED" }, 503);
+        }
+        const domainChallengeMatch = path.match(/^\/api\/admin\/publisher-candidates\/([a-zA-Z0-9_-]{8,100})\/domain-challenge$/);
+        if (domainChallengeMatch && request.method === "POST") {
+          const challengeDb = getPublisherDomainChallengeDb(env);
+          if (!challengeDb) return response(request, { error: "Not found." }, 404);
+          try {
+            const result = await createCandidateDomainChallenge({
+              db: challengeDb,
+              candidateId: domainChallengeMatch[1],
+              enabled: true
+            });
+            return response(request, result.ok ? { challenge: result.challenge } : { error: result.error }, result.status);
+          } catch (error) {
+            console.error("PUBLISHER_DOMAIN_CHALLENGE_CREATE_FAILED", JSON.stringify({
+              reason: String(error?.message || error || "unknown").slice(0, 120)
+            }));
+            return response(request, { error: "DOMAIN_CHALLENGE_UNAVAILABLE" }, 503);
+          }
+        }
+        const domainVerifyMatch = path.match(/^\/api\/admin\/publisher-candidates\/([a-zA-Z0-9_-]{8,100})\/domain-challenge\/([a-f0-9]{32})\/verify$/);
+        if (domainVerifyMatch && request.method === "POST") {
+          const challengeDb = getPublisherDomainChallengeDb(env);
+          if (!challengeDb) return response(request, { error: "Not found." }, 404);
+          try {
+            const result = await verifyCandidateDomainChallenge({
+              db: challengeDb,
+              candidateId: domainVerifyMatch[1],
+              challengeId: domainVerifyMatch[2],
+              enabled: true
+            });
+            return response(request, result.ok
+              ? { verified: true, method: result.verification.method, verifiedAt: result.verification.verifiedAt }
+              : { verified: false, error: result.error }, result.status);
+          } catch (error) {
+            console.error("PUBLISHER_DOMAIN_CHALLENGE_VERIFY_FAILED", JSON.stringify({
+              reason: String(error?.message || error || "unknown").slice(0, 120)
+            }));
+            return response(request, { error: "DOMAIN_CHALLENGE_VERIFICATION_UNAVAILABLE" }, 503);
+          }
         }
         if (path === "/api/admin/publisher-discovery/report" && request.method === "GET") {
           return publisherDiscoveryAdminReportResponse(request, env.DB);

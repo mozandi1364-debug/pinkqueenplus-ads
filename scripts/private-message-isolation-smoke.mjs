@@ -15,12 +15,14 @@ const stamp = randomUUID();
 const accounts = [
   { email: `isolation-a-${stamp}@example.invalid`, password: `${randomUUID()}Aa1!`, displayName: "Isolation Test A", role: "advertiser" },
   { email: `isolation-b-${stamp}@example.invalid`, password: `${randomUUID()}Bb2!`, displayName: "Isolation Test B", role: "publisher" },
-  { email: `isolation-c-${stamp}@example.invalid`, password: `${randomUUID()}Cc3!`, displayName: "Isolation Test C", role: "publisher" }
+  { email: `isolation-b-${randomUUID()}@example.invalid`, password: `${randomUUID()}Cc3!`, displayName: "Isolation Test C", role: "publisher" }
 ];
 const tokens = [];
 try {
   for (const account of accounts) {
+    console.log(JSON.stringify({ stage: "register_test_account", email: account.email }));
     const registered = await call("/api/register", { method: "POST", body: account });
+    console.log(JSON.stringify({ stage: "register_result", email: account.email, status: registered.status, error: registered.body?.error || null }));
     assert.equal(registered.status, 201, JSON.stringify(registered.body));
     const issued = await call("/__test/issue-auth-token", { method: "POST", body: { email: account.email, purpose: "verify_email" } });
     assert.equal(issued.status, 200, JSON.stringify(issued.body));
