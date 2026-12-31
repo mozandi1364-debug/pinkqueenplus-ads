@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse, urljoin, urldefrag
+from scripts.monetary_safety import contains_monetary_data, sanitize_extracted_text_fields
 
 AD_PATHS = ("/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/sponsor", "/partnerships", "/about")
 AD_TERMS = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partnership|newsletter|podcast", re.I)
@@ -190,7 +191,7 @@ async def discover(domains: list[str], args) -> list[dict]:
                         if not same_origin_url(final_url, origin):
                             continue
                         page_text = extract_markdown(result)
-                        if page_text:
+                        if page_text and not contains_monetary_data(final_url):
                             pages.append({"url": final_url, "text": page_text})
                     except Exception:
                         continue
@@ -206,12 +207,14 @@ async def discover(domains: list[str], args) -> list[dict]:
                     except Exception as error:
                         output.append({"domain": domain, "status": "ai_extraction_error", "page_url": page["url"], "reason": type(error).__name__})
                         continue
+                    original_quote_count = len(extracted.get("evidence_quotes", []))
+                    extracted = sanitize_extracted_text_fields(extracted)
                     quotes = extracted.get("evidence_quotes", [])
                     verified_quotes = [q for q in quotes if evidence_is_present(q, page["text"])]
                     ad_urls = []
                     for raw_url in extracted.get("official_advertising_urls", []):
                         absolute = urljoin(page["url"], raw_url)
-                        if same_origin_url(absolute, origin):
+                        if same_origin_url(absolute, origin) and not contains_monetary_data(absolute):
                             ad_urls.append(urldefrag(absolute).url)
                     has_offer = bool(extracted.get("has_advertising_offer")) and bool(verified_quotes) and bool(ad_urls)
                     output.append({
@@ -224,7 +227,7 @@ async def discover(domains: list[str], args) -> list[dict]:
                         "audience": extracted.get("audience", []),
                         "countries": extracted.get("countries", []), "languages": extracted.get("languages", []),
                         "official_advertising_urls": sorted(set(ad_urls)),
-                        "evidence_quotes": verified_quotes, "unverified_quote_count": len(quotes) - len(verified_quotes),
+                        "evidence_quotes": verified_quotes, "unverified_quote_count": original_quote_count - len(verified_quotes),
                         "confidence": extracted.get("confidence", 0),
                         "verification_rule": "candidate only; exact source quote and same-origin advertising URL required; human review still mandatory"
                     })
