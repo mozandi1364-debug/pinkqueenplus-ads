@@ -63,9 +63,15 @@ Retry policy:
 - Use a small fixed retry ceiling (proposed maximum 2 retries after the initial attempt) with exponential backoff and jitter, always respecting published Crawl-delay and the global request/time/byte budget.
 - A host is skipped until next_allowed_at; state must survive process restarts.
 - A successful response resets the consecutive failure counter but must not erase historical observations.
-- Retention/cleanup must be a separate reviewed policy; never delete source evidence silently.
+- The 90-day dry-run retention planner is tested; actual cleanup remains disabled and requires separate review and explicit approval.
 
 Suggested index: (next_allowed_at, updated_at) for bounded eligible-host selection.
+
+## Evidence retention policy (dry-run only)
+- Proposed maximum evidence lifetime: 90 days from `observed_at`; rows exactly at the cutoff are retained until the next day.
+- `lib/publisher-discovery-retention.mjs` computes an explicit dry-run list of expired observation IDs, with a maximum input of 10,000 rows and a configurable 1..365 day policy.
+- The planner does not issue SQL, mutate arrays, delete rows, or alter host cooldown state. It is a planning/test primitive only.
+- No automated cleanup or remote deletion is enabled. Any actual retention cleanup requires a separate reviewed migration/maintenance plan and explicit authorization.
 
 ## Idempotent write contract
 1. Normalize host and URL deterministically.
