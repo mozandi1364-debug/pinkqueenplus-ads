@@ -1394,7 +1394,7 @@ export default {
           path === "/api/admin/listings" || path === "/api/admin/reports" ||
           /^\/api\/admin\/listings\/[a-f0-9]+\/(verify-owner|verify-metrics|approve|reject)$/.test(path) ||
           /^\/api\/admin\/reports\/[a-f0-9]+\/(review|dismiss)$/.test(path) ||
-          /^\/api\/admin\/publisher-candidates\/[a-f0-9-]{8,80}\/domain-challenge$/.test(path);
+          /^\/api\/admin\/publisher-candidates\/[a-zA-Z0-9_-]{8,100}\/domain-challenge$/.test(path);
         let moderator = null;
         let actorId = "admin-service";
         try {
@@ -1414,7 +1414,7 @@ export default {
           console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
           return response(request, { error: "ADMIN_GUARD_FAILED" }, 503);
         }
-        const domainChallengeMatch = path.match(/^\/api\/admin\/publisher-candidates\/([a-f0-9-]{8,80})\/domain-challenge$/);
+        const domainChallengeMatch = path.match(/^\/api\/admin\/publisher-candidates\/([a-zA-Z0-9_-]{8,100})\/domain-challenge$/);
         if (domainChallengeMatch && request.method === "POST") {
           if (env.PUBLISHER_DOMAIN_CHALLENGE_TEST_MODE !== "enabled") {
             return response(request, { error: "Not found." }, 404);
