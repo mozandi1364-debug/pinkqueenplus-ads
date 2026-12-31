@@ -15,7 +15,7 @@ const stamp = randomUUID();
 const accounts = [
   { email: `isolation-a-${stamp}@example.invalid`, password: `${randomUUID()}Aa1!`, displayName: "Isolation Test A", role: "advertiser" },
   { email: `isolation-b-${stamp}@example.invalid`, password: `${randomUUID()}Bb2!`, displayName: "Isolation Test B", role: "publisher" },
-  { email: `isolation-a-${stamp}@example.invalid`, password: `${randomUUID()}Cc3!`, displayName: "Isolation Test C", role: "publisher" }
+  { email: `isolation-b-${randomUUID()}@example.invalid`, password: `${randomUUID()}Cc3!`, displayName: "Isolation Test C", role: "publisher" }
 ];
 const tokens = [];
 try {
