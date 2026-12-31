@@ -1,10 +1,17 @@
 const API_ORIGIN = "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const COOKIE_NAME = "__Host-pp_ads_session";
+const MODERATOR_COOKIE_NAME = "__Host-pp_admin_session";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
 
 function readSessionCookie(header) {
   const part = (header || "").split(";").map(value => value.trim()).find(value => value.startsWith(COOKIE_NAME + "="));
   const token = part ? part.slice(COOKIE_NAME.length + 1) : "";
+  return /^[a-f0-9]{64}$/i.test(token) ? token : "";
+}
+
+function readModeratorSessionCookie(header) {
+  const part = (header || "").split(";").map(value => value.trim()).find(value => value.startsWith(MODERATOR_COOKIE_NAME + "="));
+  const token = part ? part.slice(MODERATOR_COOKIE_NAME.length + 1) : "";
   return /^[a-f0-9]{64}$/i.test(token) ? token : "";
 }
 
