@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseRobots, robotsAllows, probePublisherDomains } from "../scripts/probe-publisher-sites.mjs";
+import { parseRobots, parseCrawlDelay, robotsAllows, probePublisherDomains } from "../scripts/probe-publisher-sites.mjs";
 
 test("robots rules honor longest match and allow override", () => {
   const rules = parseRobots("User-agent: *\nDisallow: /\nAllow: /about\nDisallow: /private");
@@ -68,4 +68,22 @@ test("redirect to a different host is blocked", async () => {
   assert.equal(report.requestsMade, 1);
   assert.equal(report.results[0].robotsStatus, "unavailable");
   assert.equal(report.results[0].robotsFailureReason, "cross_origin_redirect");
+});
+
+
+test("robots Crawl-delay is parsed for the matching user-agent", () => {
+  const robots = "User-agent: *\\nCrawl-delay: 2\\nDisallow: /private\\nUser-agent: PinkQueenPlusResearchBot\\nCrawl-delay: 4.5\\nAllow: /";
+  assert.equal(parseCrawlDelay(robots), 4.5);
+  assert.equal(parseCrawlDelay("User-agent: *\\nCrawl-delay: 999"), 0);
+});
+
+test("soft 404 pages containing advertising words do not become candidate evidence", async () => {
+  const fetchImpl = async url => {
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } });
+    return new Response("<html><head><title>404 Page Not Found</title></head><body>Advertise with us — the page you requested was not found.</body></html>", { status: 200, headers: { "content-type": "text/html" } });
+  };
+  const report = await probePublisherDomains(["example.net"], { maxRequests: 7, delayMs: 0, fetchImpl });
+  assert.equal(report.results[0].candidateAdvertisingEvidence, false);
+  assert.equal(report.results[0].pages[0].isLikelyErrorPage, true);
+  assert.equal(report.results[0].pages[0].adLinks.length, 0);
 });
