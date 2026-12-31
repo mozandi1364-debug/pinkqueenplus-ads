@@ -5,7 +5,7 @@ import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./ca
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { publisherDiscoveryAdminReportResponse } from "./lib/publisher-discovery-admin-route.mjs";
-const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io"]);
+const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev"]);
 
 export function matchingHardConstraintSql(criteria = {}) {
   const columns = [["category","category"],["country","country"],["language","language"],["mediaFormat","media_format"]];
@@ -139,7 +139,7 @@ const baseHeaders = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Admin-Key",
+  "Access-Control-Allow-Headers": "Content-Type,Authorization",
   "Vary": "Origin"
 };
 const response = (request, body, status = 200) => {
@@ -596,6 +596,27 @@ async function enqueueHiveGeoCycle(env) {
   }
 }
 
+const MODERATOR_COOKIE_NAME = "__Host-pp_admin_session";
+async function moderatorSessionFor(request, env) {
+  const header = request.headers.get("Cookie") || "";
+  if (header.length > 8192) return null;
+  let token = "";
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0 || part.slice(0,index).trim() !== MODERATOR_COOKIE_NAME) continue;
+    if (token) return null;
+    token = part.slice(index+1).trim();
+  }
+  if (!/^[a-f0-9]{64}$/i.test(token)) return null;
+  return env.DB.prepare(
+    "SELECT u.id,u.email,u.display_name FROM pp_moderator_sessions s " +
+    "JOIN pp_users u ON u.id=s.user_id " +
+    "JOIN pp_moderator_access a ON a.user_id=u.id AND a.revoked_at IS NULL " +
+    "JOIN pp_user_mfa m ON m.user_id=u.id AND m.enabled_at IS NOT NULL " +
+    "WHERE s.token_hash=? AND s.revoked_at IS NULL AND julianday(s.expires_at)>julianday('now') " +
+    "AND u.status='active' AND u.email_verified_at IS NOT NULL"
+  ).bind(await H(token)).first();
+}
 async function hiveAdminAuthorized(request, env) {
   try {
     const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
@@ -1275,17 +1296,113 @@ export default {
         const reviews=await env.DB.prepare("SELECT r.reviewer_id,r.reviewee_id,r.rating,r.review_text,r.created_at,u.display_name reviewer_name FROM pp_campaign_reviews r JOIN pp_users u ON u.id=r.reviewer_id WHERE r.campaign_id=? ORDER BY r.created_at ASC").bind(campaign.id).all();
         return response(request, { campaign,events:events.results,trackingLinks:trackingLinks.results,reviews:reviews.results });
       }
+      if (path === "/api/admin/moderator/session" && request.method === "GET") {
+        const moderator = await moderatorSessionFor(request, env);
+        return response(request, moderator
+          ? { authenticated: true, role: "moderator", user: { id: moderator.id, email: moderator.email, displayName: moderator.display_name } }
+          : { authenticated: false });
+      }
+      if (path === "/api/admin/moderator/logout" && request.method === "POST") {
+        const moderator = await moderatorSessionFor(request, env);
+        if (moderator) {
+          const header = request.headers.get("Cookie") || "";
+          const token = header.split(";").map(part => part.trim()).find(part => part.startsWith(MODERATOR_COOKIE_NAME + "="))?.slice(MODERATOR_COOKIE_NAME.length + 1) || "";
+          if (/^[a-f0-9]{64}$/i.test(token)) {
+            await env.DB.prepare("UPDATE pp_moderator_sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=? AND user_id=? AND revoked_at IS NULL").bind(await H(token), moderator.id).run();
+          }
+        }
+        return response(request, { success: true });
+      }
+      if (path === "/api/admin/moderator/login" && request.method === "POST") {
+        if (!await limited(request, env, "moderator_login", 8)) return response(request, { error: "Too many moderator sign-in attempts. Try again later." }, 429);
+        const body = await jsonBody(request);
+        if (body.action === "password") {
+          if (!validText(body.email,190) || !validText(body.password,128)) return response(request,{error:"Email and password are required."},400);
+          const user = await env.DB.prepare(
+            "SELECT u.id,u.email,u.password_salt,u.password_hash,u.display_name FROM pp_users u " +
+            "JOIN pp_moderator_access a ON a.user_id=u.id AND a.revoked_at IS NULL " +
+            "WHERE lower(u.email)=? AND u.status='active' AND u.email_verified_at IS NOT NULL"
+          ).bind(body.email.trim().toLowerCase()).first();
+          if (!user || await passwordHash(body.password,user.password_salt) !== user.password_hash) return response(request,{error:"Invalid moderator credentials or access."},401);
+          const mfa = await env.DB.prepare("SELECT enabled_at FROM pp_user_mfa WHERE user_id=?").bind(user.id).first();
+          if (!mfa?.enabled_at) return response(request,{error:"Moderator MFA must be enabled before access can be granted."},403);
+          if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"Moderator MFA verification is temporarily unavailable."},503);
+          const challenge = R(32), expiresAt = new Date(Date.now()+300000).toISOString();
+          await env.DB.prepare("INSERT INTO pp_mfa_challenges(challenge_hash,user_id,expires_at) VALUES(?,?,?)").bind(await H(challenge),user.id,expiresAt).run();
+          return response(request,{mfaRequired:true,challenge,expiresAt});
+        }
+        if (body.action === "mfa") {
+          const challenge = String(body.challenge || ""), code = String(body.code || "").trim();
+          if (!/^[a-f0-9]{64}$/i.test(challenge) || !/^(?:\d{6}|[a-f0-9]{16})$/i.test(code)) return response(request,{error:"A valid challenge and authenticator or recovery code are required."},400);
+          if (!env.MFA_ENCRYPTION_KEY) return response(request,{error:"Moderator MFA verification is temporarily unavailable."},503);
+          const challengeHash = await H(challenge);
+          const claim = await env.DB.prepare("UPDATE pp_mfa_challenges SET attempts=attempts+1 WHERE challenge_hash=? AND used_at IS NULL AND julianday(expires_at)>julianday('now') AND attempts<5 RETURNING user_id,attempts").bind(challengeHash).first();
+          if (!claim) return response(request,{error:"MFA challenge is invalid, expired or locked. Sign in again."},401);
+          const user = await env.DB.prepare(
+            "SELECT u.id,u.email,u.display_name FROM pp_users u " +
+            "JOIN pp_moderator_access a ON a.user_id=u.id AND a.revoked_at IS NULL " +
+            "JOIN pp_user_mfa m ON m.user_id=u.id AND m.enabled_at IS NOT NULL " +
+            "WHERE u.id=? AND u.status='active' AND u.email_verified_at IS NOT NULL"
+          ).bind(claim.user_id).first();
+          if (!user) return response(request,{error:"Moderator MFA challenge is invalid."},401);
+          let verified = false;
+          if (/^\d{6}$/.test(code)) {
+            const mfa = await env.DB.prepare("SELECT secret_ciphertext,last_counter FROM pp_user_mfa WHERE user_id=? AND enabled_at IS NOT NULL").bind(user.id).first();
+            if (mfa?.secret_ciphertext) {
+              try {
+                const secret = await decryptTotpSecret(mfa.secret_ciphertext,env.MFA_ENCRYPTION_KEY);
+                const counter = await verifyTotp(secret,code,{window:1,lastCounter:Number(mfa.last_counter ?? -1)});
+                if (counter !== null) {
+                  const updated = await env.DB.prepare("UPDATE pp_user_mfa SET last_counter=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND enabled_at IS NOT NULL AND last_counter<?").bind(counter,user.id,counter).run();
+                  verified = !!updated.meta?.changes;
+                }
+              } catch (error) {
+                console.error("MODERATOR_TOTP_VERIFY_FAILED",String(error?.message || error || "unknown").slice(0,120));
+                return response(request,{error:"Moderator MFA verification is temporarily unavailable."},503);
+              }
+            }
+          } else {
+            const consumed = await env.DB.prepare("UPDATE pp_mfa_recovery_codes SET used_at=CURRENT_TIMESTAMP WHERE code_hash=? AND user_id=? AND used_at IS NULL RETURNING code_hash").bind(await H(code.toLowerCase()),user.id).first();
+            verified = !!consumed;
+          }
+          if (!verified) {
+            if (claim.attempts >= 5) await env.DB.prepare("UPDATE pp_mfa_challenges SET used_at=CURRENT_TIMESTAMP WHERE challenge_hash=? AND used_at IS NULL").bind(challengeHash).run();
+            return response(request,{error:"The authenticator or recovery code is invalid, expired or already used."},401);
+          }
+          const used = await env.DB.prepare("UPDATE pp_mfa_challenges SET used_at=CURRENT_TIMESTAMP WHERE challenge_hash=? AND used_at IS NULL").bind(challengeHash).run();
+          if (!used.meta?.changes) return response(request,{error:"MFA challenge was already used. Sign in again."},401);
+          const token = R(32), now = new Date().toISOString(), expiresAt = new Date(Date.now()+8*60*60*1000).toISOString();
+          await env.DB.prepare("INSERT INTO pp_moderator_sessions(token_hash,user_id,created_at,expires_at,mfa_verified_at) VALUES(?,?,?,?,?)").bind(await H(token),user.id,now,expiresAt,now).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),user.id,"moderator.login","moderator_session",await H(token)).run();
+          return response(request,{authenticated:true,token,expiresAt,user:{id:user.id,email:user.email,displayName:user.display_name}});
+        }
+        return response(request,{error:"Unsupported moderator login action."},400);
+      }
       if (path.startsWith("/api/admin/")) {
         const isGeoImport = path === "/api/admin/hive/geography/units" && request.method === "POST";
         const isDomainImport = path === "/api/admin/hive/domains/import" && request.method === "POST";
         const adminLimit = isGeoImport ? 1000 : isDomainImport ? 100 : 20;
         const adminRoute = isGeoImport ? "hive_geo_import" : isDomainImport ? "hive_domain_import" : "admin";
+        // The public moderator workspace has its own MFA-backed cookie session.
+        // Internal automation endpoints retain the separate server-only admin key.
+        const isModeratorWorkspaceRoute =
+          path === "/api/admin/listings" || path === "/api/admin/reports" ||
+          /^\/api\/admin\/listings\/[a-f0-9]+\/(verify-owner|verify-metrics|approve|reject)$/.test(path) ||
+          /^\/api\/admin\/reports\/[a-f0-9]+\/(review|dismiss)$/.test(path);
+        let moderator = null;
+        let actorId = "admin-service";
         try {
           if (!await limited(request, env, adminRoute, adminLimit)) return response(request, { error: "Too many administrative requests. Try again in 15 minutes." }, 429);
-          const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
-          if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
-          const supplied = request.headers.get("X-Admin-Key") || "";
-          if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+          if (isModeratorWorkspaceRoute) {
+            moderator = await moderatorSessionFor(request, env);
+            if (!moderator) return response(request, { error: "Moderator authentication required." }, 401);
+            actorId = moderator.id;
+          } else {
+            const config = await env.DB.prepare("SELECT key_hash FROM pp_admin_config WHERE id=1").first();
+            const supplied = request.headers.get("X-Admin-Key") || "";
+            if (!config) return response(request, { error: "Admin access is not initialized." }, 503);
+            if (!supplied || await H(supplied) !== config.key_hash) return response(request, { error: "Forbidden." }, 403);
+          }
         } catch (error) {
           const detail = String(error?.message || error || "unknown admin guard error").slice(0,240);
           console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
@@ -1348,7 +1465,7 @@ export default {
           const result = await env.DB.prepare("UPDATE pp_users SET status=? WHERE id=?").bind(status,userMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "User not found." }, 404);
           await env.DB.prepare("DELETE FROM pp_sessions WHERE user_id=?").bind(userMatch[1]).run();
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","user."+status,"user",userMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),actorId,"user."+status,"user",userMatch[1]).run();
           return response(request, { id: userMatch[1], status, sessionsRevoked: true });
         }
         if (path === "/api/admin/reports" && request.method === "GET") {
@@ -1360,27 +1477,41 @@ export default {
           const status = reportMatch[2] === "review" ? "reviewed" : "dismissed";
           const result = await env.DB.prepare("UPDATE pp_reports SET status=? WHERE id=? AND status='open'").bind(status,reportMatch[1]).run();
           if (!result.meta.changes) return response(request, { error: "Open report not found." }, 404);
-          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),"moderator-key","listing.report_"+status,"report",reportMatch[1]).run();
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),actorId,"listing.report_"+status,"report",reportMatch[1]).run();
           return response(request, { id: reportMatch[1], status });
         }
         if (path === "/api/admin/listings" && request.method === "GET") {
           const result = await env.DB.prepare("SELECT l.*,u.email owner_email,u.display_name owner_name FROM pp_listings l JOIN pp_users u ON u.id=l.owner_id WHERE l.status='pending' ORDER BY l.created_at LIMIT 100").all();
           return response(request, { listings: result.results });
         }
+        const ownerVerifyMatch = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/verify-owner$/);
+        if (ownerVerifyMatch && request.method === "POST") {
+          const body = await jsonBody(request);
+          const method = ["website_control","official_social","domain_email","manual_document","other_public_evidence"].includes(body.method) ? body.method : "";
+          if (!method || !validText(body.note, 1000)) return response(request, { error: "A verification method and review note are required." }, 400);
+          const result = await env.DB.prepare("UPDATE pp_listings SET owner_verification_status='verified',owner_verification_method=?,owner_verification_note=?,owner_verified_at=CURRENT_TIMESTAMP,owner_verified_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND ownership_evidence_url IS NOT NULL AND status IN ('pending','active')").bind(method,body.note.trim(),actorId,ownerVerifyMatch[1]).run();
+          if (!result.meta.changes) return response(request, { error: "Listing not found or no ownership evidence was submitted." }, 404);
+          await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16),actorId,"listing.owner_verified","listing",ownerVerifyMatch[1]).run();
+          return response(request, { id: ownerVerifyMatch[1], ownerVerificationStatus: "verified", method, notice: "Ownership evidence reviewed and recorded. Listing publication still requires separate moderation approval." });
+        }
         const verifyPath = path.split("/");
         if (path.endsWith("/verify-metrics") && request.method === "POST" && verifyPath[4]) {
           const result = await env.DB.prepare("UPDATE pp_listings SET metrics_status='verified',updated_at=CURRENT_TIMESTAMP WHERE id=? AND metrics_evidence_url IS NOT NULL").bind(verifyPath[4]).run();
-          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing.metrics_evidence_verified", "listing", verifyPath[4]).run(); return response(request, { id: verifyPath[4], metricsStatus: "verified" }); }
+          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), actorId, "listing.metrics_evidence_verified", "listing", verifyPath[4]).run(); return response(request, { id: verifyPath[4], metricsStatus: "verified" }); }
           return response(request, { error: "Listing not found or no evidence URL was supplied." }, 404);
         }
         const match = path.match(/^\/api\/admin\/listings\/([a-f0-9]+)\/(approve|reject)$/);
         if (match && request.method === "POST") {
           const body = await jsonBody(request);
+          if (match[2] === "approve") {
+            const ownership = await env.DB.prepare("SELECT owner_verification_status FROM pp_listings WHERE id=? AND status='pending'").bind(match[1]).first();
+            if (!ownership || ownership.owner_verification_status !== "verified") return response(request, { error: "Owner or authorised-representative verification is required before publication." }, 409);
+          }
           const status = match[2] === "approve" ? "active" : "rejected";
           const reason = match[2] === "reject" && validText(body.reason, 1000) ? body.reason.trim() : null;
           if (status === "rejected" && !reason) return response(request, { error: "A clear rejection reason is required." }, 400);
           const result = await env.DB.prepare("UPDATE pp_listings SET status=?,rejection_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status, reason, match[1]).run();
-          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), "moderator-key", "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status, rejectionReason: reason }); }
+          if (result.meta.changes) { await env.DB.prepare("INSERT INTO pp_audit_events(id,actor_id,action,target_type,target_id) VALUES(?,?,?,?,?)").bind(R(16), actorId, "listing." + status, "listing", match[1]).run(); return response(request, { id: match[1], status, rejectionReason: reason }); }
           return response(request, { error: "Pending listing not found." }, 404);
         }
       }
