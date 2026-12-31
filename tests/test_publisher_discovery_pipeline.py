@@ -1,7 +1,8 @@
 import tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 from scripts.publisher_discovery_pipeline import (
-    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence
+    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence, safe_get
 )
 
 class PipelineTests(unittest.TestCase):
@@ -45,6 +46,19 @@ class PipelineTests(unittest.TestCase):
     def test_schema_validation_rejects_missing_required_fields(self):
         with self.assertRaises(Exception):
             validate_extraction({"facts":[]}, "A source page with enough text to validate this case.")
+
+
+    def test_safe_get_rejects_partial_content_response(self):
+        class FakeClient:
+            def __init__(self, **kwargs): pass
+            def fetch(self, *args, **kwargs):
+                return {"status": 206, "url": "https://example.com/advertise",
+                        "body": b"<p>Partial advertising content</p>"}
+        with patch("scripts.publisher_discovery_pipeline.PinnedHTTPSClient", FakeClient):
+            data, error = safe_get(None, "https://example.com/advertise",
+                                   "https://example.com", 5)
+        self.assertIsNone(data)
+        self.assertEqual(error, "http_206")
 
     def test_seed_ingestion_is_resumable_and_deduplicated(self):
         with tempfile.TemporaryDirectory() as tmp:
