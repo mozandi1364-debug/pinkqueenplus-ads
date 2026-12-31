@@ -26,7 +26,7 @@ test('admin counters and evidence are derived from persisted SQLite rows', async
   sqlite.exec(migration);
   sqlite.prepare(`INSERT INTO pp_publisher_discovery_observations
    (observation_id,idempotency_key,host_key,source_url,observed_at,http_status,page_title,site_name,ad_links_json,evidence_excerpt,signal_status,failure_reason,run_id)
-   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run('o1','k1','example.com','https://example.com/advertise','2026-12-31T00:00:00.000Z',200,'Advertise','Example','["https://example.com/media-kit"]','Official advertising information','needs_review',null,'r1');
+   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run('o1','k1','example.com','https://example.com/advertise','2026-12-31T00:00:00.000Z',200,'Advertise','Example','["https://example.com/media-kit"]','Press contact press@example.com call +1 415 555 0123','needs_review',null,'r1');
   sqlite.prepare(`INSERT INTO pp_publisher_discovery_observations
    (observation_id,idempotency_key,host_key,source_url,observed_at,http_status,ad_links_json,signal_status,failure_reason,run_id)
    VALUES (?,?,?,?,?,?,?,?,?,?)`).run('o2','k2','blocked.example','https://blocked.example/','2026-12-31T00:01:00.000Z',null,'[]','blocked','robots_denied','r1');
