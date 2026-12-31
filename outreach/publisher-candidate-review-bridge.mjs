@@ -6,12 +6,8 @@ function sameOrigin(a, b) {
 }
 
 /**
- * Offline diagnostic adapter only.
- *
- * The evidence fields are caller-supplied assertions. This module has no
- * authenticated verifier or cryptographic trust boundary, so even a positive
- * provenance evaluation must never authorize a human-review queue entry.
- * Inventory always remains candidate_only.
+ * Offline diagnostic adapter only. No input is authenticated here.
+ * It can never enqueue a publisher for human review or approve inventory.
  */
 export function evaluatePublisherCandidate({
   extractedEvidence,
@@ -34,20 +30,15 @@ export function evaluatePublisherCandidate({
     return fail("extractor_source_homepage_origin_mismatch");
   }
 
-  const provenance = evaluatePublisherProvenance({
-    homepageUrl,
-    evidence: provenanceEvidence,
-    now
-  });
+  const provenance = evaluatePublisherProvenance({ homepageUrl, evidence: provenanceEvidence, now });
+  const shapeComplete = provenance.status === "untrusted_evidence_assertions";
 
   return {
-    publisherReviewStatus: provenance.status === "human_review_required"
-      ? "verification_pending"
-      : provenance.status,
+    publisherReviewStatus: shapeComplete ? "verification_pending" : provenance.status,
     inventoryStatus: "candidate_only",
     eligibleForPublisherReview: false,
     eligibleForInventoryApproval: false,
-    reasons: provenance.status === "human_review_required"
+    reasons: shapeComplete
       ? ["provenance_assertions_not_authenticated_by_trusted_verifier"]
       : provenance.reasons
   };
