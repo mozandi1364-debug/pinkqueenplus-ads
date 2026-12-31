@@ -10,6 +10,12 @@ from urllib.parse import urljoin, urlparse, urldefrag
 import requests
 import jsonschema
 from requests.exceptions import RequestException
+try:
+    from scripts.monetary_safety import contains_monetary_data
+except ModuleNotFoundError as exc:
+    if exc.name != "scripts":
+        raise
+    from monetary_safety import contains_monetary_data
 from urllib.robotparser import RobotFileParser
 try:
     from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied, resolve_public_addresses
@@ -235,7 +241,7 @@ def validate_extraction(obj, source_text):
     for fact in obj["facts"]:
         quote=fact["evidence_quote"]
         value=fact["value"].strip()
-        if evidence_present(quote,source_text) and value and evidence_present(value,quote):
+        if evidence_present(quote,source_text) and value and evidence_present(value,quote) and not contains_monetary_data(value) and not contains_monetary_data(quote):
             accepted.append({"field":fact["field"],"value":value,"evidence_quote":" ".join(quote.split())})
         else: rejected+=1
     return accepted,rejected
@@ -271,7 +277,7 @@ def process_domain(db, domain, args, counters):
             continue
         final,html=data
         page_text,links=parse_html(html,final,origin)
-        if page_text:
+        if page_text and not contains_monetary_data(final):
             pages.append((final,page_text,links,hashlib.sha256(page_text.encode()).hexdigest()))
         counters["pages_fetched"]+=1
     if not pages and counters["page_errors"]>domain_page_errors:
@@ -279,7 +285,7 @@ def process_domain(db, domain, args, counters):
     candidate_count=0
     for page_url,page_text,links,digest in pages:
         if not TERMS.search(page_text) and not links: continue
-        verified_urls=official_ad_urls(page_url,links,origin)
+        verified_urls=[url for url in official_ad_urls(page_url,links,origin) if not contains_monetary_data(url)]
         if not args.use_local_ai:
             extracted=deterministic_extract(page_text,page_url,links,origin)
             if not extracted:
