@@ -1,0 +1,70 @@
+# Publisher verifier: trust-boundary design (proposal)
+
+Status: design-only; not deployed; no production data changes.
+
+## Security objective
+
+A publisher candidate must never become a verified publisher or advertising inventory merely because a browser/client submits fields such as `verified: true`, `independent: true`, `entityMatch: true`, a URL, or a copied excerpt.
+
+The verifier is a future server-side component. Until it exists and is independently tested, every candidate remains `candidate_only`, and both publisher-review and inventory-approval eligibility remain false.
+
+## Trust boundaries
+
+1. **Untrusted client:** all submitted URLs, excerpts, timestamps, evidence classes, relationship claims, and booleans.
+2. **Discovery/extraction:** may identify candidate pages and quote visible material; it cannot authenticate ownership or inventory.
+3. **Verifier service:** server-controlled code only. It creates the challenge, retrieves the challenge response, applies bounded network policy, and records the raw response digest and observation metadata. It must not accept client-supplied verification outcomes.
+4. **Independent operator evidence:** official registry/authority source or other pre-approved authoritative source. A second URL or a different hostname alone is not proof of independence.
+5. **Human decision:** a human reviewer decides whether the evidence identifies the same legal operator and whether current advertising inventory is actually offered. Verification is not inventory approval.
+
+## Domain-control challenge protocol (future implementation)
+
+- Generate at least 256 bits of cryptographically random challenge material on the server.
+- Bind the challenge to a normalized candidate hostname, a single purpose, an expiry, and a unique challenge ID.
+- Accept either a DNS TXT response at a dedicated challenge name or an exact HTTPS well-known response at a fixed path. The verifier—not the browser—must perform the lookup/fetch and compare the exact challenge.
+- Use a short expiry (for example, 15 minutes), one-time consumption, replay protection, and a bounded attempt rate.
+- Do not accept a screenshot, pasted token, caller boolean, redirect, or content hosted on a different origin as proof.
+- A successful challenge proves control of the hostname at that moment; it does not prove legal identity, editorial authority, or advertising inventory.
+
+## Safe outbound request policy
+
+- Permit only HTTPS for verifier fetches unless an explicit, reviewed exception exists.
+- Reject URL credentials, IP-literal hosts, unsupported ports, malformed hostnames, and private/reserved destinations.
+- Set `redirect: "error"` for challenge and authority fetches. Never follow an unvalidated redirect.
+- Use strict request timeouts, small response-body limits, accepted content types, and bounded concurrency.
+- Do not forward cookies, authorization headers, internal headers, or user-provided headers.
+- Avoid logging challenge values, full query strings, personal data, or fetched page bodies.
+- Cloudflare Workers blocks direct IP literals and private/internal DNS targets, but application-level URL validation and redirect rejection remain required. See Cloudflare Workers Fetch documentation.
+
+## Independent operator corroboration
+
+- Maintain an explicit allowlist/catalogue of official registries or authorities, with documented scope and source ownership.
+- Verify that the authoritative record identifies the same legal operator and the relevant publisher/domain. Similar names are insufficient.
+- A directory, search result, social profile, self-authored media kit, or second page on the same organization's sites is discovery context only.
+- If no authoritative machine-verifiable source exists, return `human_review_required` only as a non-approving review task; never silently upgrade the candidate.
+
+## Signed verifier result
+
+If a later workflow needs to pass verifier results between services, issue a short-lived server-signed attestation containing at minimum:
+- schema version and issuer;
+- candidate ID and normalized hostname;
+- challenge ID and verification method;
+- evidence URL, source class, response digest, and observed-at time;
+- operator entity identifier and the authority record reference;
+- issued-at and expiry;
+- unique token ID for replay prevention.
+
+The signing key must be a Cloudflare Worker secret, never client-visible. Consumers must verify the signature, issuer, audience, expiry, candidate/hostname binding, and replay state. A signed result means the verifier performed its defined checks; it still does not equal human approval or confirmed advertising inventory.
+
+## Required tests before any integration
+
+- forged client booleans and copied challenge strings are rejected;
+- wrong hostname, wrong challenge, expired challenge, replay, and cross-candidate token are rejected;
+- redirects, IP literals, private/reserved destinations, oversized bodies, slow responses, invalid content types, and malformed URLs fail closed;
+- authority source mismatch, stale evidence, ambiguous legal-entity matches, and directory-only corroboration fail closed;
+- signature tampering, wrong issuer/audience, expired token, and replayed token fail closed;
+- no network or persistence is used in unit tests; integration tests use controlled fixtures;
+- no candidate can become inventory without a separate, explicit human inventory review.
+
+## Explicit non-goals
+
+This proposal does not authorize production implementation, D1 writes, secrets creation, DNS changes, outbound crawling, email/outreach, reviewer grants, merging, or deployment. Those steps require separate review and authorization. Free-tier constraints apply; no paid verification service is assumed.
