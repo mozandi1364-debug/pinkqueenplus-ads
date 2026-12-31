@@ -1,6 +1,6 @@
 {
-  "revision": "2026-12-25.3",
-  "reviewedAt": "2026-12-25",
+  "revision": "2026-12-31.1",
+  "reviewedAt": "2026-12-31",
   "capabilities": [
     {
       "name": "Email verification",
@@ -34,8 +34,8 @@
     },
     {
       "name": "Multilingual semantic publisher matching",
-      "state": "Available · optional",
-      "note": "Advertiser-only matching combines Cloudflare Workers AI EmbeddingGemma 2 with explainable criteria, a strict 500 estimated-neuron daily budget and automatic rules-only fallback. Embeddings are not stored and sensitive audience targeting is blocked. Results require active approved listings."
+      "state": "Implemented · waiting for eligible inventory",
+      "note": "The advertiser-only matcher combines optional Cloudflare Workers AI EmbeddingGemma 2 semantic ranking with explainable hard criteria, a strict 500 estimated-neuron daily budget and automatic rules-only fallback. Embeddings are not stored and sensitive audience targeting is blocked. Real-world matches require active, owner-verified, publisher-confirmed and unexpired listings; no eligible public inventory was present at the latest read-only database check."
     },
     {
       "name": "API availability",

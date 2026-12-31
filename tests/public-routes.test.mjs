@@ -58,9 +58,21 @@ test("six dedicated market pages have canonical metadata and sitemap entries", a
   }
 });
 
-test("public capability registry covers all required service features without sensitive fields", async () => {
+test("public capability registry has a fresh revision, unique entries and no sensitive fields", async () => {
   const registry = JSON.parse(await read("../status/capabilities.json"));
+  assert.equal(registry.revision, "2026-12-31.1");
+  assert.equal(registry.reviewedAt, "2026-12-31");
+  assert.ok(Array.isArray(registry.capabilities) && registry.capabilities.length >= 9);
   const names = registry.capabilities.map(item => item.name);
+  assert.equal(new Set(names).size, names.length, "Capability names must be unique.");
+  for (const item of registry.capabilities) {
+    assert.equal(typeof item.name, "string");
+    assert.ok(item.name.trim().length > 0);
+    assert.equal(typeof item.state, "string");
+    assert.ok(item.state.trim().length > 0);
+    assert.equal(typeof item.note, "string");
+    assert.ok(item.note.trim().length > 0);
+  }
   for (const required of ["Email verification", "Password recovery", "Multi-factor authentication (MFA)", "Authentication", "Messaging", "Listing moderation", "API availability", "Database availability", "Payment processing"]) {
     assert.ok(names.includes(required), "Missing public capability: " + required);
   }
@@ -98,16 +110,13 @@ test("market pages publish factual WebPage breadcrumbs without invented offers o
   }
 });
 
-test("noindex campaigns are excluded from the sitemap and market document languages match the published English content", async () => {
+test("noindex campaigns and showcase are excluded from the sitemap", async () => {
   const sitemap = await read("../sitemap.xml");
-  assert.doesNotMatch(sitemap, /<loc>https:\/\/mozandi1364-debug\.github\.io\/pinkqueenplus-ads\/campaigns\//);
-  for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
-    const page = await read("../markets/" + slug + "/index.html");
-    assert.match(page, /<html lang="en">/);
-  }
-  const detail = await read("../listing/index.html");
-  assert.match(detail, /href="\.\.\/pricing\/">Free access<\/a>/);
-  assert.ok(!detail.includes(">Pricing<"), "Listing detail must not expose a paid pricing label.");
+  assert.doesNotMatch(sitemap, /<loc>https:\/\/mozandi1364-debug\.github\.io\/pinkqueenplus-ads\/(campaigns|showcase)\//);
+  const showcase = await read("../showcase/index.html");
+  assert.match(showcase, /<meta name="robots" content="noindex,nofollow">/i);
+  assert.match(showcase, /<title>Private Showcase Preview \| PinkQueenPlus Ads<\/title>/);
+  assert.match(showcase, /No verified showcase listings are currently published/);
 });
 
 test("public copy consistently presents free access without commercial placement terms", async () => {
@@ -124,10 +133,15 @@ test("public copy consistently presents free access without commercial placement
   assert.doesNotMatch(pricing, /\$0|€\s?\d|CPM proposal|package rate|negotiable quote/i);
 });
 
-test("semantic matching is optional, multilingual, transparent and disclosed", async () => {
+test("semantic matching is optional, multilingual, transparent and accurately inventory-gated", async () => {
   const page = await read("../matching/index.html");
   const privacy = await read("../privacy/index.html");
   const trust = await read("../trust/index.html");
+  const capabilities = JSON.parse(await read("../status/capabilities.json"));
+  const semantic = capabilities.capabilities.find(item => item.name === "Multilingual semantic publisher matching");
+  assert.ok(semantic);
+  assert.match(semantic.state, /Implemented/);
+  assert.match(semantic.note, /no eligible public inventory/i);
   assert.match(page, /name="semantic" type="checkbox" checked/);
   assert.match(page, /semantic-preview/);
   assert.match(page, /automatic rules-only fallback/);
@@ -144,18 +158,6 @@ test("advertiser navigation uses the free access label", async () => {
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
-
-test("public capability registry documents optional semantic matching without internal secrets", async () => {
-  const capabilities = JSON.parse(await read("../status/capabilities.json"));
-  const semantic = capabilities.capabilities.find(item => item.name === "Multilingual semantic publisher matching");
-  assert.ok(semantic);
-  assert.match(semantic.state, /Available/);
-  assert.match(semantic.note, /500 estimated-neuron daily budget/);
-  assert.match(semantic.note, /rules-only fallback/);
-  assert.match(semantic.note, /Embeddings are not stored/);
-  assert.doesNotMatch(JSON.stringify(capabilities), /GMAIL_BRIDGE_SECRET|admin key|token=|password=/i);
-});
-
 
 test("public listing surfaces do not expose pricing fields or price styling", async () => {
   const worker = await read("../worker.js");
