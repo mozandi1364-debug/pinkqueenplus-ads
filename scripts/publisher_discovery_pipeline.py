@@ -2,6 +2,7 @@
 """Resumable, read-only publisher advertising research with local Ollama inference."""
 from __future__ import annotations
 import argparse, csv, hashlib, ipaddress, json, os, re, socket, sqlite3, sys, time
+import http.client
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -10,6 +11,7 @@ import requests
 import jsonschema
 from requests.exceptions import RequestException
 from urllib.robotparser import RobotFileParser
+from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied
 
 BOT = "PinkQueenPlusResearchBot"
 USER_AGENT = BOT + "/1.0 (+https://github.com/mozandi1364-debug/pinkqueenplus-ads)"
@@ -128,40 +130,31 @@ def ingest(db, seed_file):
     return {"seeds_added":added,"duplicate_seeds":duplicates,"invalid_seeds":invalid}
 
 def safe_get(session, url, origin, timeout, max_bytes=1500000):
-    current=url
-    for _ in range(4):
-        current_host=urlparse(current).hostname
-        if not same_origin(current,origin): return None,"cross_origin_redirect"
-        if not current_host or not public_host(current_host): return None,"redirect_host_not_public"
-        try:
-            response=session.get(current,timeout=timeout,allow_redirects=False,stream=True)
-            if response.is_redirect or response.is_permanent_redirect:
-                location=response.headers.get("Location"); response.close()
-                if not location: return None,"redirect_without_location"
-                current=urljoin(current,location); continue
-            if response.status_code == 404: response.close(); return None,"not_found"
-            if response.status_code >= 400: code=response.status_code; response.close(); return None,"http_"+str(code)
-            chunks=[]; total=0
-            for chunk in response.iter_content(65536):
-                total+=len(chunk)
-                if total>max_bytes: response.close(); return None,"response_too_large"
-                chunks.append(chunk)
-            content=b"".join(chunks); content_type=response.headers.get("Content-Type","")
-            final=response.url; response.close()
-            if not same_origin(final,origin): return None,"cross_origin_final_url"
-            if "robots.txt" not in url and "text/html" not in content_type and "application/xhtml" not in content_type: return None,"not_html"
-            return (final,content.decode(response.encoding or "utf-8","replace")),None
-        except RequestException as exc: return None,type(exc).__name__
-    return None,"too_many_redirects"
+    # All public-page requests use connection-time DNS pinning; URL-only checks are insufficient.
+    client = PinnedHTTPSClient(timeout=timeout, max_bytes=max_bytes)
+    try:
+        result = client.fetch(
+            url,
+            expected_content_types=["text/html", "application/xhtml+xml"],
+        )
+        if result["status"] == 404:
+            return None, "not_found"
+        if not 200 <= result["status"] < 300:
+            return None, "http_" + str(result["status"])
+        return (result["url"], result["body"].decode("utf-8", "replace")), None
+    except TransportDenied as exc:
+        return None, exc.reason
+    except (OSError, TimeoutError, http.client.HTTPException) as exc:
+        return None, type(exc).__name__
 
 def robots_for(session, origin, timeout):
-    url=origin+"/robots.txt"
-    data,err=safe_get(session,url,origin,timeout,256000)
-    if err=="not_found": return RobotFileParser(), "not_found", None
-    if err: return None,"unavailable",err
-    final,body=data
-    parser=RobotFileParser(); parser.set_url(url); parser.parse(body.splitlines())
-    return parser,"fetched",None
+    # Missing, denied, malformed, oversized, or non-text robots.txt is a hard stop.
+    client = PinnedHTTPSClient(timeout=timeout, max_bytes=64 * 1024)
+    try:
+        policy = client.fetch_robots(origin)
+        return policy["parser"], "fetched", None
+    except TransportDenied as exc:
+        return None, "unavailable", exc.reason
 
 def normalize_confidence(payload):
     if isinstance(payload,dict):
