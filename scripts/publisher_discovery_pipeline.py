@@ -11,7 +11,13 @@ import requests
 import jsonschema
 from requests.exceptions import RequestException
 from urllib.robotparser import RobotFileParser
-from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied
+try:
+    from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied
+except ModuleNotFoundError as exc:
+    # Direct script execution places scripts/ on sys.path, not the repository root.
+    if exc.name != "scripts":
+        raise
+    from safe_publisher_transport import PinnedHTTPSClient, TransportDenied
 
 BOT = "PinkQueenPlusResearchBot"
 USER_AGENT = BOT + "/1.0 (+https://github.com/mozandi1364-debug/pinkqueenplus-ads)"
