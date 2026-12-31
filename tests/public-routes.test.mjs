@@ -119,18 +119,20 @@ test("noindex campaigns and showcase are excluded from the sitemap", async () =>
   assert.match(showcase, /No verified showcase listings are currently published/);
 });
 
-test("public copy consistently presents free access without commercial placement terms", async () => {
+test("public marketplace copy explains discovery without pricing promotion", async () => {
   const home = await read("../index.html");
   const publishers = await read("../publishers/index.html");
   const publisherGuide = await read("../publisher-opportunities/index.html");
-  const pricing = await read("../pricing/index.html");
-  assert.match(home, /href="pricing\/">Free access<\/a>/);
-  assert.ok(!home.includes(">Pricing<"), "Homepage must use the Free access label.");
-  assert.doesNotMatch(publishers, /advertising terms|pricing information|placement fee|CPM/i);
-  assert.match(publishers, /free publisher listing/i);
-  assert.match(publisherGuide, /No placement prices or payments are part of PinkQueenPlus Ads/);
-  assert.match(pricing, /does not sell advertising positions, charge listing fees, offer paid visibility or upgrades, collect commissions, or process advertising payments/);
-  assert.doesNotMatch(pricing, /\$0|€\s?\d|CPM proposal|package rate|negotiable quote/i);
+  const platform = await read("../pricing/index.html");
+  assert.match(home, /How it works/);
+  assert.doesNotMatch(home, /free basic listings|free access/i);
+  assert.doesNotMatch(publishers, /free publisher listing|pricing information|placement fee|CPM/i);
+  assert.match(publisherGuide, /Create your publisher listing/);
+  assert.match(platform, /Discover. Compare. Connect./);
+  assert.match(platform, /For advertisers/);
+  assert.match(platform, /For publishers/);
+  const platformCopy = platform.replace(/https?:\/\/[^\s"\']+/g, "");
+  assert.doesNotMatch(platformCopy, /pricing|\\bfees?\\b|\\bfree\\b|\\bpaid\\b|\\bpayment\\b|\\bcommission\\b|\\bcurrency\\b|\\brate\\b/i);
 });
 
 test("semantic matching is optional, multilingual, transparent and accurately inventory-gated", async () => {
@@ -152,9 +154,9 @@ test("semantic matching is optional, multilingual, transparent and accurately in
   assert.match(trust, /falls back to the explainable rules-based score/);
 });
 
-test("advertiser navigation uses the free access label", async () => {
+test("advertiser navigation uses the platform overview label", async () => {
   const page = await read("../advertisers/index.html");
-  assert.ok(page.includes('href="../pricing/">Free access</a>'));
+  assert.ok(page.includes('href="../pricing/">Platform overview</a>'));
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
