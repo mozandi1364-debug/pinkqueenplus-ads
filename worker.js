@@ -5,7 +5,7 @@ import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./ca
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { publisherDiscoveryAdminReportResponse } from "./lib/publisher-discovery-admin-route.mjs";
-import { createCandidateDomainChallenge } from "./outreach/publisher-domain-challenge-route.mjs";
+import { createCandidateDomainChallenge, getPublisherDomainChallengeDb } from "./outreach/publisher-domain-challenge-route.mjs";
 import { verifyCandidateDomainChallenge } from "./outreach/publisher-domain-challenge-route.mjs";
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev", "https://pinkqueenplus-ads-global.pages.dev"]);
 
@@ -1417,15 +1417,11 @@ export default {
         }
         const domainChallengeMatch = path.match(/^\/api\/admin\/publisher-candidates\/([a-zA-Z0-9_-]{8,100})\/domain-challenge$/);
         if (domainChallengeMatch && request.method === "POST") {
-          if (env.PUBLISHER_DOMAIN_CHALLENGE_TEST_MODE !== "enabled") {
-            return response(request, { error: "Not found." }, 404);
-          }
-          if (!env.PUBLISHER_DOMAIN_CHALLENGE_DB) {
-            return response(request, { error: "STAGING_CHALLENGE_DATABASE_NOT_CONFIGURED" }, 503);
-          }
+          const challengeDb = getPublisherDomainChallengeDb(env);
+          if (!challengeDb) return response(request, { error: "Not found." }, 404);
           try {
             const result = await createCandidateDomainChallenge({
-              db: env.PUBLISHER_DOMAIN_CHALLENGE_DB,
+              db: challengeDb,
               candidateId: domainChallengeMatch[1],
               enabled: true
             });
@@ -1439,15 +1435,11 @@ export default {
         }
         const domainVerifyMatch = path.match(/^\/api\/admin\/publisher-candidates\/([a-zA-Z0-9_-]{8,100})\/domain-challenge\/([a-f0-9]{32})\/verify$/);
         if (domainVerifyMatch && request.method === "POST") {
-          if (env.PUBLISHER_DOMAIN_CHALLENGE_TEST_MODE !== "enabled") {
-            return response(request, { error: "Not found." }, 404);
-          }
-          if (!env.PUBLISHER_DOMAIN_CHALLENGE_DB) {
-            return response(request, { error: "STAGING_CHALLENGE_DATABASE_NOT_CONFIGURED" }, 503);
-          }
+          const challengeDb = getPublisherDomainChallengeDb(env);
+          if (!challengeDb) return response(request, { error: "Not found." }, 404);
           try {
             const result = await verifyCandidateDomainChallenge({
-              db: env.PUBLISHER_DOMAIN_CHALLENGE_DB,
+              db: challengeDb,
               candidateId: domainVerifyMatch[1],
               challengeId: domainVerifyMatch[2],
               enabled: true
