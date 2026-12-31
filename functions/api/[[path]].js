@@ -1,4 +1,18 @@
-const API_ORIGIN = "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
+const DEFAULT_API_ORIGIN = "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
+
+function resolveApiOrigin(env = {}) {
+  const configured = typeof env.PP_ADS_API_ORIGIN === "string" ? env.PP_ADS_API_ORIGIN.trim() : "";
+  if (!configured) return DEFAULT_API_ORIGIN;
+  try {
+    const parsed = new URL(configured);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) {
+      throw new Error("Invalid PP_ADS_API_ORIGIN");
+    }
+    return parsed.origin;
+  } catch {
+    throw new Error("PP_ADS_API_ORIGIN must be an HTTPS origin");
+  }
+}
 const COOKIE_NAME = "__Host-pp_ads_session";
 const MODERATOR_COOKIE_NAME = "__Host-pp_admin_session";
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
@@ -27,7 +41,7 @@ function securityHeaders(headers) {
   return headers;
 }
 
-export async function onRequest({ request }) {
+export async function onRequest({ request, env = {} }) {
   const url = new URL(request.url);
   if (url.pathname !== "/api" && !url.pathname.startsWith("/api/")) {
     return new Response("Not found", { status: 404 });
@@ -55,7 +69,15 @@ export async function onRequest({ request }) {
     return new Response(null, { status: 204, headers: securityHeaders(new Headers()) });
   }
 
-  const upstreamUrl = new URL(url.pathname + url.search, API_ORIGIN);
+  let apiOrigin;
+  try { apiOrigin = resolveApiOrigin(env); }
+  catch {
+    return new Response(JSON.stringify({ error: "Marketplace API configuration is invalid." }), {
+      status: 503,
+      headers: securityHeaders(new Headers({ "Content-Type": "application/json; charset=utf-8" }))
+    });
+  }
+  const upstreamUrl = new URL(url.pathname + url.search, apiOrigin);
   const headers = new Headers(request.headers);
   headers.delete("Cookie");
   // On the Pages deployment, the HttpOnly cookie is the sole browser session credential.
