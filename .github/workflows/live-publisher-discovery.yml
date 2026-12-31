@@ -1,0 +1,35 @@
+name: Live publisher discovery pilot
+
+on:
+  push:
+    branches:
+      - publisher-discovery-pilot
+    paths:
+      - "scripts/publisher-pilot-domains.txt"
+      - "scripts/probe-publisher-sites.mjs"
+      - ".github/workflows/live-publisher-discovery.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  live-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run bounded read-only publisher probe
+        run: |
+          mkdir -p pilot-output
+          node scripts/probe-publisher-sites.mjs scripts/publisher-pilot-domains.txt > pilot-output/publisher-probe.jsonl 2> pilot-output/summary.json
+          cat pilot-output/summary.json
+      - name: Upload evidence report
+        uses: actions/upload-artifact@v4
+        with:
+          name: publisher-discovery-live-pilot
+          path: pilot-output/
+          if-no-files-found: error
+          retention-days: 14
