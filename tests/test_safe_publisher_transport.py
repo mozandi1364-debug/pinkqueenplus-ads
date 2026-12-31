@@ -178,5 +178,26 @@ class SafePublisherTransportTests(unittest.TestCase):
             client.fetch("https://publisher.example/")
         self.assertEqual(error.exception.reason, "dns_resolution_failed")
 
-if __name__ == "__main__":
+
+    def test_partial_robots_response_is_denied(self):
+        response = FakeResponse(206, {"Content-Type": "text/plain"}, b"User-agent: *\\nAllow: /")
+        client = PinnedHTTPSClient(
+            resolver=lambda host: ["93.184.216.34"],
+            connection_factory=lambda *args: FakeConnection(response, []),
+        )
+        with self.assertRaises(TransportDenied) as error:
+            client.fetch_robots("https://publisher.example")
+        self.assertEqual(error.exception.reason, "robots_http_status_denied")
+
+    def test_invalid_transport_limits_are_rejected(self):
+        with self.assertRaises(ValueError):
+            PinnedHTTPSClient(timeout=0)
+        with self.assertRaises(ValueError):
+            PinnedHTTPSClient(max_bytes=0)
+        with self.assertRaises(ValueError):
+            PinnedHTTPSClient(max_redirects=-1)
+        client = PinnedHTTPSClient(resolver=lambda host: ["93.184.216.34"])
+        with self.assertRaises(ValueError):
+            client.fetch("https://publisher.example/", max_bytes=-1)
+\nif __name__ == "__main__":
     unittest.main()
