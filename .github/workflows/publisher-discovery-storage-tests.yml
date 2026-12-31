@@ -1,4 +1,5 @@
 name: Publisher discovery storage tests
+# Keep this workflow branch-isolated; it never deploys or accesses remote D1.
 on:
   push:
     branches:
