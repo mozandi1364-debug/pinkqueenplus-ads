@@ -9,9 +9,9 @@ function memoryStore() {
     records,
     async put(record) { records.set(record.challengeId, record); },
     async get(id) { return records.get(id) ?? null; },
-    async consume(id, nonce) {
+    async consume(id, nonceDigest) {
       const record = records.get(id);
-      if (!record || record.nonce !== nonce) return false;
+      if (!record || record.nonceDigest !== nonceDigest) return false;
       records.delete(id);
       return true;
     }
