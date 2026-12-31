@@ -3,7 +3,7 @@ name: Playwright account UI smoke
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, publisher-discovery-pilot]
   workflow_dispatch:
 
 permissions:
