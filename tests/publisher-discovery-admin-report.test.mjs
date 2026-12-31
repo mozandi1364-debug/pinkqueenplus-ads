@@ -30,12 +30,15 @@ test('admin counters and evidence are derived from persisted SQLite rows', async
   sqlite.prepare(`INSERT INTO pp_publisher_discovery_observations
    (observation_id,idempotency_key,host_key,source_url,observed_at,http_status,ad_links_json,signal_status,failure_reason,run_id)
    VALUES (?,?,?,?,?,?,?,?,?,?)`).run('o2','k2','blocked.example','https://blocked.example/','2026-12-31T00:01:00.000Z',null,'[]','blocked','robots_denied','r1');
+  sqlite.prepare(`INSERT INTO pp_publisher_discovery_observations
+   (observation_id,idempotency_key,host_key,source_url,observed_at,http_status,ad_links_json,signal_status,run_id)
+   VALUES (?,?,?,?,?,?,?,?,?)`).run('o3','k3','example.com','https://example.com/advertise','2026-12-31T00:02:00.000Z',200,'["https://example.com/media-kit"]','verified_source','r2');
   sqlite.prepare('INSERT INTO pp_publisher_discovery_host_state (host_key,attempt_count,failure_count) VALUES (?,?,?)').run('example.com',2,0);
   const report=await getPublisherDiscoveryAdminReport({db:adapter(sqlite),principal:{authenticated:true,role:'admin'}});
-  assert.equal(report.counts.attempted,2); assert.equal(report.counts.fetched,1);
-  assert.equal(report.counts.officialAdMediaKitUrls,1); assert.equal(report.counts.robotsBlocks,1);
-  assert.equal(report.counts.reviewQueue,1); assert.equal(report.counts.persistedObservations,2);
-  assert.equal(report.observations.length,2);
+  assert.equal(report.counts.trackedHostAttempts,2); assert.equal(report.counts.fetched,2);
+  assert.equal(report.counts.humanVerifiedSourceLinks,1); assert.equal(report.counts.candidateAdLinks,2);\n  assert.equal(report.counts.repeatedHostUrlObservations,1); assert.equal(report.counts.robotsBlocks,1);
+  assert.equal(report.counts.reviewQueue,1); assert.equal(report.counts.persistedObservations,3);
+  assert.equal(report.observations.length,3);
  } finally { sqlite.close(); }
 });
 test('rejects unbounded report limits',async()=>{
