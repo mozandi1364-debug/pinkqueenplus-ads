@@ -80,3 +80,17 @@ test("invalid URLs and oversized input fail closed", () => {
   const large = extractPublisherEvidence({ ...metadata, html: "x".repeat(512_001) });
   assert.equal(large.reason, "invalid_or_oversize_html");
 });
+
+test("price and rate-bearing text is never emitted as an evidence excerpt", () => {
+  const result = extractPublisherEvidence({
+    ...metadata,
+    html: `<!doctype html><html><head></head><body>
+      <p>Advertising formats: newsletter sponsorship and display placements.</p>
+      <p>Rate card: EUR 500 per placement.</p>
+    </body></html>`
+  });
+  assert.equal(result.evidenceClass, "advertising_inventory_candidate");
+  assert.equal(result.status, "candidate_only");
+  assert.match(result.excerpt, /newsletter sponsorship/i);
+  assert.doesNotMatch(result.excerpt, /EUR|500|rate card|price/i);
+});
