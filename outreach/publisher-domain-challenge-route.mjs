@@ -63,3 +63,20 @@ export async function verifyCandidateDomainChallenge({
   if (!result.verified) return { ok: false, status: 409, error: result.reason };
   return { ok: true, status: 200, verification: result };
 }
+
+/**
+ * Resolve the challenge database only in explicitly enabled test/staging
+ * environments. Production remains disabled unless a dedicated challenge
+ * test flag and isolated binding are both supplied.
+ */
+export function getPublisherDomainChallengeDb(env = {}) {
+  if (env.STAGING_TEST_MODE === "true" && env.DB && typeof env.DB.prepare === "function") {
+    return env.DB;
+  }
+  if (env.PUBLISHER_DOMAIN_CHALLENGE_TEST_MODE === "enabled" &&
+      env.PUBLISHER_DOMAIN_CHALLENGE_DB &&
+      typeof env.PUBLISHER_DOMAIN_CHALLENGE_DB.prepare === "function") {
+    return env.PUBLISHER_DOMAIN_CHALLENGE_DB;
+  }
+  return null;
+}
