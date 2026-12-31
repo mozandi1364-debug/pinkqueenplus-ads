@@ -2,12 +2,12 @@
 
 This is the next research engine for PinkQueenPlus Ads. It uses **Crawl4AI** for browser-based page reading and a **local Ollama model** for structured extraction. It does not depend on paid hosted AI credentials. The model default is `qwen2.5:3b`; a larger local model can be selected if hardware allows.
 
-## What it does
+## What it does\n\n**No monetary data is collected or stored.** Pricing, rates, budgets and currency fields are prohibited in every discovery result.
 
 1. Reads a supplied domain seed list and removes duplicates.
 2. Checks each publisher's HTTPS `robots.txt`; an unavailable/denied robots file blocks that domain.
 3. Reads a small, fixed set of likely advertising pages, obeying disallow rules and same-origin restrictions.
-4. Uses local Ollama to extract publisher type, advertising products, prices (only when stated), audience, geography, languages, official ad URLs and exact evidence quotations.
+4. Uses local Ollama to extract publisher type, advertising products, audience, geography, languages, official ad URLs and exact evidence quotations. Monetary amounts, prices, rates, budgets and currencies are excluded from the schema and output.
 5. Rejects candidate status unless an exact quotation is present in the crawled source text and at least one official advertising URL is same-origin.
 6. Deduplicates repeated page observations and writes JSONL locally.
 
