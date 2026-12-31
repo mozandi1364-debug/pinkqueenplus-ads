@@ -3,7 +3,8 @@ import { parse } from "parse5";
 const OMIT_TAGS = new Set(["head", "title", "script", "style", "template", "noscript", "iframe", "object", "embed", "svg", "canvas"]);
 const AD_SIGNALS = /\b(advertis(?:e|es|ed|ing)|advertisement|media[ -]?kit|sponsor(?:ship|ed)?|display placements?|newsletter placements?|paid partnerships?)\b/i;
 const DIRECTORY_SIGNALS = /\b(directory|listed in|business listing|company profile|aggregator)\b/i;
-const STALE_SIGNALS = /\b(archived|no longer maintained|expired|through (?:19|20)\d{2}|valid until (?:19|20)\d{2})\b/i;\nconst PRICE_SIGNALS = /(?:[$€£¥₹]\\s*\\d|\\b(?:USD|EUR|GBP|JPY|CNY|INR|SGD|VND|MYR|IDR)\\s*\\d|\\b\\d+(?:[.,]\\d+)?\\s*(?:USD|EUR|GBP|JPY|CNY|INR|SGD|VND|MYR|IDR)\\b|\\b(?:pricing|price list|advertising rates|rate card|per month|per post|per placement)\\b)/i;
+const STALE_SIGNALS = /\b(archived|no longer maintained|expired|through (?:19|20)\d{2}|valid until (?:19|20)\d{2})\b/i;
+const PRICE_SIGNALS = /(?:[$€£¥₹]\s*\d|\b(?:USD|EUR|GBP|JPY|CNY|INR|SGD|VND|MYR|IDR)\s*\d|\b\d+(?:[.,]\d+)?\s*(?:USD|EUR|GBP|JPY|CNY|INR|SGD|VND|MYR|IDR)\b|\b(?:pricing|price list|advertising rates|rate card|per month|per post|per placement)\b)/i;
 
 function attrsOf(node) {
   return Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name.toLowerCase(), value]));
