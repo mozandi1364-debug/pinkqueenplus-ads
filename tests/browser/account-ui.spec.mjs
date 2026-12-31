@@ -90,5 +90,40 @@ for (const viewport of [
       expect(writeRequests).toEqual([]);
       expect(pageErrors).toEqual([]);
     });
+    test("authenticated advertiser receives an honest empty-inventory state", async ({ page }) => {
+      await page.route("**/api/me", route => route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ user: { display_name: "Test Advertiser", role: "advertiser" } })
+      }));
+      await page.route("**/api/matching/semantic-preview", route => route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          matches: [],
+          matchingMode: "no_inventory",
+          reachEstimate: {
+            estimatedCombinedMonthlyReach: 0,
+            verifiedMonthlyReach: 0,
+            selfReportedOrUnverifiedMonthlyReach: 0,
+            basis: "No eligible publisher listings are currently available.",
+            disclaimer: "No inventory is available for this preview."
+          }
+        })
+      }));
+
+      const matcherURL = new URL("matching/", baseURL).toString();
+      const response = await page.goto(matcherURL, { waitUntil: "domcontentloaded" });
+      expect(response?.status()).toBeLessThan(400);
+      await expect(page.locator("#matchPanel")).toBeVisible();
+      await page.locator('#matchForm textarea[name="brief"]').fill("Technology publishers in India");
+      await page.getByRole("button", { name: "Preview publisher matches" }).click();
+      await expect(page.locator("#matchStatus")).toContainText("0 active publisher match(es) returned");
+      await expect(page.locator("#matchStatus")).toContainText("No active inventory");
+      await expect(page.locator("#results")).toContainText("No active approved publisher listings match these criteria yet.");
+      await expect(page.locator("#reachPanel")).toBeVisible();
+      await expect(page.locator("#reachPanel")).toContainText("0");
+    });
+
   });
 }
