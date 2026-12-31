@@ -1,6 +1,5 @@
 import { runOutreachSpecialists } from "./outreach/email-specialists.mjs";
 import { encodeBase32, generateTotp, verifyTotp, encryptTotpSecret, decryptTotpSecret } from "./auth/totp.mjs";
-import { publisherDiscoveryAdminReportResponse } from "./lib/publisher-discovery-admin-route.mjs";
 import { normalizeProspectCandidate, scoreProspectCandidate, outreachHandoffGate } from "./outreach/prospecting.mjs";
 import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./campaigns/operator.mjs";
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
@@ -1290,9 +1289,6 @@ export default {
           const detail = String(error?.message || error || "unknown admin guard error").slice(0,240);
           console.error("ADMIN_GUARD_FAILED", JSON.stringify({ path, detail }));
           return response(request, { error: "ADMIN_GUARD_FAILED" }, 503);
-        }
-        if (path === "/api/admin/publisher-discovery/report" && request.method === "GET") {
-          return publisherDiscoveryAdminReportResponse(request, env.DB);
         }
         if (path === "/api/admin/gmail-test" && request.method === "POST") {
           if (!env.GMAIL_BRIDGE_URL || !env.GMAIL_BRIDGE_SECRET) {
