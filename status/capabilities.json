@@ -46,6 +46,6 @@
       "name": "Database availability",
       "state": "Live check",
       "note": "The health endpoint performs a read-only database query; no private data is returned."
-    },
+    }
   ]
 }
