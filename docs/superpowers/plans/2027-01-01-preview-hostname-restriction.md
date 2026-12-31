@@ -77,3 +77,8 @@
 - Use branch `security/restrict-preview-hostname`, based on main commit `c2695145a8e7fbb6ca56c6b114e6fd883176fb3f`.
 - PR base is `main`; do not merge it.
 - Branch `3d-hero-reference` and PR #3 remain untouched.
+
+
+## Deployment record
+
+- Cloudflare Pages project `pinkqueenplus-ads-preview` production branch is temporarily pinned to `security/restrict-preview-hostname` for the approved guarded deployment. Keep the guard in this branch; do not reset the production branch to `main` without a separate security review because that would reopen the public root hostname.
