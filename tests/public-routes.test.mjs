@@ -119,18 +119,19 @@ test("noindex campaigns and showcase are excluded from the sitemap", async () =>
   assert.match(showcase, /No verified showcase listings are currently published/);
 });
 
-test("public copy consistently presents free access without commercial placement terms", async () => {
+test("public marketplace copy explains discovery without pricing promotion", async () => {
   const home = await read("../index.html");
   const publishers = await read("../publishers/index.html");
   const publisherGuide = await read("../publisher-opportunities/index.html");
-  const pricing = await read("../pricing/index.html");
-  assert.match(home, /href="pricing\/">Free access<\/a>/);
-  assert.ok(!home.includes(">Pricing<"), "Homepage must use the Free access label.");
-  assert.doesNotMatch(publishers, /advertising terms|pricing information|placement fee|CPM/i);
-  assert.match(publishers, /free publisher listing/i);
-  assert.match(publisherGuide, /No placement prices or payments are part of PinkQueenPlus Ads/);
-  assert.match(pricing, /does not sell advertising positions, charge listing fees, offer paid visibility or upgrades, collect commissions, or process advertising payments/);
-  assert.doesNotMatch(pricing, /\$0|€\s?\d|CPM proposal|package rate|negotiable quote/i);
+  const platform = await read("../pricing/index.html");
+  assert.match(home, /How it works/);
+  assert.doesNotMatch(home, /free basic listings|free access/i);
+  assert.doesNotMatch(publishers, /free publisher listing|pricing information|placement fee|CPM/i);
+  assert.match(publisherGuide, /Create your publisher listing/);
+  assert.match(platform, /Discover. Compare. Connect./);
+  assert.match(platform, /For advertisers/);
+  assert.match(platform, /For publishers/);
+  assert.doesNotMatch(platform, /pricing|fees|free|paid|payment|commission|currency|rate/i);
 });
 
 test("semantic matching is optional, multilingual, transparent and accurately inventory-gated", async () => {
