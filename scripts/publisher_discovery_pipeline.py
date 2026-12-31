@@ -280,7 +280,7 @@ def process_domain(db, domain, args, counters):
     for page_url,page_text,links,digest in pages:
         if not TERMS.search(page_text) and not links: continue
         verified_urls=official_ad_urls(page_url,links,origin)
-        if args.no_ai:
+        if not args.use_local_ai:
             extracted=deterministic_extract(page_text,page_url,links,origin)
             if not extracted:
                 continue
