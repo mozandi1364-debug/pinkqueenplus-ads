@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Test offline publisher provenance gate
+        run: node --test tests/publisher-provenance-gate.test.mjs
       - name: Validate branded 404 page
         run: |
           python3 - <<'PY'
