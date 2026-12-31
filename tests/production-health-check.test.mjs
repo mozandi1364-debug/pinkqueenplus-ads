@@ -6,10 +6,11 @@ function response(status, body = {}, contentType = "application/json") {
   return new Response(typeof body === "string" ? body : JSON.stringify(body), { status, headers: { "content-type": contentType } });
 }
 
-test("production monitor passes when the public moderator placeholder is noindex and the auth boundary is protected", async () => {
+test("production monitor accepts 401 or 403 as a denied unauthenticated admin request", async () => {
   const fetcher = async url => {
     if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "connected" });
-    if (url.endsWith("/api/admin/listings") || url.endsWith("/api/admin/publisher-discovery/report")) return response(403, { error: "forbidden" });
+    if (url.endsWith("/api/admin/listings")) return response(401, { error: "unauthorized" });
+    if (url.endsWith("/api/admin/publisher-discovery/report")) return response(403, { error: "forbidden" });
     if (url.startsWith("https://pages.test/?_healthcheck=")) return response(200, "<!doctype html><html><body>PinkQueenPlus Ads</body></html>", "text/html; charset=utf-8");
     if (url.includes("/admin/?")) return response(200, '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"></head><body><h1>Restricted workspace</h1></body></html>', "text/html; charset=utf-8");
     if (url.includes("/listing/")) return response(404);
