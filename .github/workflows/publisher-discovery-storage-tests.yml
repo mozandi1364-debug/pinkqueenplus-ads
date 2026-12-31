@@ -9,12 +9,14 @@ on:
       - 'lib/publisher-discovery-admin-report.mjs'
       - 'migrations/20261231_publisher_discovery_observations.sql'
       - 'tests/publisher-discovery-storage*.test.mjs'
-      - 'tests/publisher-discovery-retry.test.mjs'
-      - 'tests/publisher-discovery-storage-sqlite.test.mjs'
+      - 'tests/publisher-discovery-retry*.test.mjs'
+      - 'tests/publisher-discovery-admin-report.test.mjs'
       - '.github/workflows/publisher-discovery-storage-tests.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   storage-tests:
     runs-on: ubuntu-latest
@@ -29,6 +31,12 @@ jobs:
           node --check lib/publisher-discovery-storage.mjs
           node --check lib/publisher-discovery-retry.mjs
           node --check lib/publisher-discovery-admin-report.mjs
-      - name: Run storage, retry, and SQLite integration tests
-        run: node --experimental-sqlite --test tests/publisher-discovery-storage-schema.test.mjs tests/publisher-discovery-storage.test.mjs tests/publisher-discovery-retry.test.mjs tests/publisher-discovery-storage-sqlite.test.mjs tests/publisher-discovery-retry-storage.integration.test.mjs tests/publisher-discovery-admin-report.test.mjs
-      - 'tests/publisher-discovery-admin-report.test.mjs'
+      - name: Run storage, retry, SQLite, and admin report tests
+        run: >-
+          node --experimental-sqlite --test
+          tests/publisher-discovery-storage-schema.test.mjs
+          tests/publisher-discovery-storage.test.mjs
+          tests/publisher-discovery-retry.test.mjs
+          tests/publisher-discovery-storage-sqlite.test.mjs
+          tests/publisher-discovery-retry-storage.integration.test.mjs
+          tests/publisher-discovery-admin-report.test.mjs
