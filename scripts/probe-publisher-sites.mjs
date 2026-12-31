@@ -82,7 +82,7 @@ function htmlEvidence(html, pageUrl) {
 function samePublisherOrigin(candidate, origin) {
   try {
     const a = new URL(candidate), b = new URL(origin);
-    const hostA = a.hostname.replace(/^www\\./, "");
+    const hostA = a.hostname.replace(/^www\./, "");
     const hostB = b.hostname.replace(/^www\\./, "");
     return a.protocol === "https:" && b.protocol === "https:" && hostA === hostB && (!a.port || a.port === "443");
   } catch { return false; }
