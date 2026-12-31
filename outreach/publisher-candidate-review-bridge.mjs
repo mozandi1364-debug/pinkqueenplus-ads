@@ -6,8 +6,12 @@ function sameOrigin(a, b) {
 }
 
 /**
- * Bridges extractor output to provenance review without promoting inventory.
- * This is an offline policy adapter, not a production ingestion path.
+ * Offline diagnostic adapter only.
+ *
+ * The evidence fields are caller-supplied assertions. This module has no
+ * authenticated verifier or cryptographic trust boundary, so even a positive
+ * provenance evaluation must never authorize a human-review queue entry.
+ * Inventory always remains candidate_only.
  */
 export function evaluatePublisherCandidate({
   extractedEvidence,
@@ -36,24 +40,15 @@ export function evaluatePublisherCandidate({
     now
   });
 
-  if (provenance.status !== "human_review_required") {
-    return {
-      publisherReviewStatus: provenance.status,
-      inventoryStatus: "candidate_only",
-      eligibleForPublisherReview: false,
-      eligibleForInventoryApproval: false,
-      reasons: provenance.reasons
-    };
-  }
-
   return {
-    publisherReviewStatus: "human_review_required",
+    publisherReviewStatus: provenance.status === "human_review_required"
+      ? "verification_pending"
+      : provenance.status,
     inventoryStatus: "candidate_only",
-    eligibleForPublisherReview: true,
+    eligibleForPublisherReview: false,
     eligibleForInventoryApproval: false,
-    reasons: [
-      "independent_provenance_evidence_requires_human_review",
-      "advertising_inventory_remains_candidate_only"
-    ]
+    reasons: provenance.status === "human_review_required"
+      ? ["provenance_assertions_not_authenticated_by_trusted_verifier"]
+      : provenance.reasons
   };
 }
