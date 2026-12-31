@@ -46,6 +46,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install isolated publisher evidence parser
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund parse5@8.1.1
+      - name: Test offline publisher evidence extraction
+        run: node --test tests/publisher-evidence-extractor.test.mjs
       - name: Validate branded 404 page
         run: |
           python3 - <<'PY'
