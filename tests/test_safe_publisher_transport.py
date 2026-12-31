@@ -217,6 +217,7 @@ class SafePublisherTransportTests(unittest.TestCase):
 
     def test_dns_resolver_concurrency_is_capped(self):
         import threading
+        import time
         from scripts.safe_publisher_transport import _bounded_getaddrinfo
         release = threading.Event()
         started = []
