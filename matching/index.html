@@ -29,11 +29,11 @@
 <label class="field full">Describe your campaign in plain language<textarea name="brief" maxlength="320" rows="3" placeholder="I am looking for technology publishers in India with English newsletters and startup-founder audiences."></textarea><small class="muted">The multilingual AI matcher compares meaning across publisher descriptions. Your brief is used only for this read-only preview; no messages or campaigns are created.</small></label>
 <label class="field full">Optional exact context terms<input name="keywords" maxlength="320" placeholder="AI, fintech, startup founders"></label>
 <label class="field">Minimum declared monthly reach<input name="minMonthlyReach" type="number" min="0" max="1000000000" step="1" placeholder="10000"></label>
-<label class="field full" style="display:flex;align-items:center;gap:10px"><input name="semantic" type="checkbox" checked> Use multilingual semantic matching (free daily budget; automatic rules-only fallback)</label>
+<label class="field full" style="display:flex;align-items:center;gap:10px"><input name="semantic" type="checkbox" checked> Use multilingual semantic matching (bounded daily inference allowance; automatic rules-only fallback)</label>
 <div class="field full"><button class="btn" type="submit">Preview publisher matches</button></div>
 </form>
 <p id="matchStatus" class="status" role="status">No request submitted.</p>
-<p class="muted">Semantic mode uses multilingual text embeddings with a bounded free inference allowance and falls back to explainable rules when unavailable. Only active, owner-verified, publisher-confirmed and unexpired listings are eligible. If no eligible listings exist, the preview returns an honest empty state. Sensitive personal-attribute targeting is not supported.</p>
+<p class="muted">Semantic mode uses multilingual text embeddings with a bounded daily inference allowance and falls back to explainable rules when unavailable. Only active, owner-verified, publisher-confirmed and unexpired listings are eligible. If no eligible listings exist, the preview returns an honest empty state. Sensitive personal-attribute targeting is not supported.</p>
 </section>
 <section id="reachPanel" class="panel hidden" aria-live="polite"></section>
 <section id="results" aria-live="polite"></section>
