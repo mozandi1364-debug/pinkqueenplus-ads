@@ -1,5 +1,6 @@
 name: Publisher discovery storage tests
 # Keep this workflow branch-isolated; it never deploys or accesses remote D1.
+# Report output redacts contact details before returning evidence.
 on:
   push:
     branches:
