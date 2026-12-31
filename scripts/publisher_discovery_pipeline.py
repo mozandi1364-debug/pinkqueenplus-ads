@@ -145,7 +145,7 @@ def safe_get(session, url, origin, timeout, max_bytes=1500000):
         )
         if result["status"] == 404:
             return None, "not_found"
-        if not 200 <= result["status"] < 300:
+        if result["status"] != 200:
             return None, "http_" + str(result["status"])
         return (result["url"], result["body"].decode("utf-8", "replace")), None
     except TransportDenied as exc:
