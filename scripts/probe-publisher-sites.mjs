@@ -74,11 +74,18 @@ async function readLimited(response, maxBytes) {
 
 function htmlEvidence(html, pageUrl) {
   const title = (html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1] || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 180);
-  const description = (html.match(/<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1] || "").replace(/&amp;/g, "&").slice(0, 300);
-  const visibleText = String(html).replace(/<script\b[\s\S]*?<\/script\s*>/gi, " ").replace(/<style\b[\s\S]*?<\/style\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 12_000);
+  const description = (html.match(/<meta\\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1] || "").replace(/&amp;/g, "&").slice(0, 300);
+  const siteName = (html.match(/<meta\\b[^>]*property=["']og:site_name["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1] || title).replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 120);
+  const canonicalHref = html.match(/<link\\b(?=[^>]*rel=["'][^"']*canonical[^"']*["'])(?=[^>]*href=["']([^"']+)["'])[^>]*>/i)?.[1] || pageUrl;
+  let canonicalUrl = pageUrl;
+  try { const u = new URL(canonicalHref, pageUrl); if (["https:", "http:"].includes(u.protocol)) { u.hash = ""; u.search = ""; if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\\/+$/, ""); canonicalUrl = u.href; } } catch {}
+  const visibleText = String(html).replace(/<script\\b[\\s\\S]*?<\\/script\\s*>/gi, " ").replace(/<style\\b[\\s\\S]*?<\\/style\\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").slice(0, 12_000);
+  const evidenceMatch = visibleText.match(/.{0,100}(?:advertis|media.?kit|sponsor|partnership|rate.?card|partner with us).{0,140}/i);
+  const evidenceExcerpt = evidenceMatch ? evidenceMatch[0].trim().slice(0, 240) : (description || title).slice(0, 240);
+  const sectorHints = [...new Set((title + " " + description + " " + visibleText.slice(0, 3000)).match(/\\b(?:technology|finance|health|travel|food|education|business|sports|fashion|entertainment|automotive|real estate|gaming|news|media)\\b/gi) || [])].map(x => x.toLowerCase()).slice(0, 8);
   const isLikelyErrorPage = /(?:^|\b)(?:404|page not found|not found|page unavailable|access denied|request blocked)(?:\b|$)/i.test(title) ||
     /(?:the page you (?:requested|are looking for) (?:was|could not be) found|we can.t find that page|this page does not exist)/i.test(visibleText);
-  if (isLikelyErrorPage) return { title, description, adLinks: [], signals: [], isLikelyErrorPage: true };
+  if (isLikelyErrorPage) return { title, description, siteName, canonicalUrl, evidenceExcerpt: "", sectorHints: [], adLinks: [], signals: [], isLikelyErrorPage: true };
   const adLinks = [];
   for (const match of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)) {
     const href = match[1].trim();
@@ -92,7 +99,7 @@ function htmlEvidence(html, pageUrl) {
   const signals = [];
   if (/(advertis|media.?kit|sponsor|rate.?card|partner with us)/i.test(html)) signals.push("advertising_language");
   if (/(publisher|magazine|journal|news|newsletter|podcast|creator|media company)/i.test(title + " " + description)) signals.push("media_identity_language");
-  return { title, description, adLinks: [...new Map(adLinks.map(x => [x.url, x])).values()].slice(0, 20), signals, isLikelyErrorPage: false };
+  return { title, description, siteName, canonicalUrl, evidenceExcerpt, sectorHints, adLinks: [...new Map(adLinks.map(x => { try { const u = new URL(x.url); u.hash = ""; u.search = ""; if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\\/+$/, ""); return [u.href, { ...x, url: u.href }]; } catch { return [x.url, x]; } })).values()].slice(0, 20), signals, isLikelyErrorPage: false };
 }
 
 function samePublisherOrigin(candidate, origin) {
