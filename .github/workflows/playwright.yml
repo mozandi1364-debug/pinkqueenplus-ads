@@ -12,14 +12,14 @@ permissions:
 jobs:
   account-ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright
-        run: npm install --no-save @playwright/test
+      - name: Install Playwright and axe-core
+        run: npm install --no-save @playwright/test axe-core
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Select the site under test
@@ -45,5 +45,5 @@ jobs:
           done
           echo "Pull request preview did not become ready: $PINKQUEENPLUS_BASE_URL"
           exit 1
-      - name: Run read-only desktop and mobile account UI tests
-        run: npx playwright test tests/browser/account-ui.spec.mjs --reporter=line
+      - name: Run account and accessibility browser tests
+        run: npx playwright test tests/browser/account-ui.spec.mjs tests/browser/accessibility.spec.mjs --reporter=line
