@@ -19,7 +19,13 @@ function decodeTxtData(data) {
   if (typeof data !== "string" || data.length > 2048) return null;
   // DNS TXT presentation format may contain one or more quoted character strings.
   const chunks = [...data.matchAll(/"((?:\\.|[^"\\])*)"/g)];
-  if (!chunks.length || chunks.map(item => item[0]).join("") !== data) return null;
+  if (!chunks.length) return null;
+  let cursor = 0;
+  for (const item of chunks) {
+    if (data.slice(cursor, item.index).trim() !== "") return null;
+    cursor = item.index + item[0].length;
+  }
+  if (data.slice(cursor).trim() !== "") return null;
   return chunks.map(item => item[1].replace(/\\([\\"])/g, "$1")).join("");
 }
 
