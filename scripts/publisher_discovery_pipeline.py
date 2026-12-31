@@ -12,12 +12,12 @@ import jsonschema
 from requests.exceptions import RequestException
 from urllib.robotparser import RobotFileParser
 try:
-    from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied
+    from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied, resolve_public_addresses
 except ModuleNotFoundError as exc:
     # Direct script execution places scripts/ on sys.path, not the repository root.
     if exc.name != "scripts":
         raise
-    from safe_publisher_transport import PinnedHTTPSClient, TransportDenied
+    from safe_publisher_transport import PinnedHTTPSClient, TransportDenied, resolve_public_addresses
 
 BOT = "PinkQueenPlusResearchBot"
 USER_AGENT = BOT + "/1.0 (+https://github.com/mozandi1364-debug/pinkqueenplus-ads)"
@@ -39,11 +39,11 @@ def normalize_domain(value):
     if any(not part or len(part) > 63 or part.startswith("-") or part.endswith("-") for part in host.split(".")): return None
     return host.removeprefix("www.")
 
-def public_host(host):
+def public_host(host, timeout=8):
     try:
-        addresses = {x[4][0] for x in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
-        return bool(addresses) and all(ipaddress.ip_address(a).is_global for a in addresses)
-    except (OSError, ValueError):
+        resolve_public_addresses(host, timeout)
+        return True
+    except TransportDenied:
         return False
 
 def same_origin(url, origin):
@@ -208,7 +208,7 @@ def validate_extraction(obj, source_text):
 def process_domain(db, domain, args, counters):
     domain_page_errors=counters["page_errors"]
     origin="https://"+domain
-    if not public_host(domain): raise RuntimeError("dns_not_public_or_unresolved")
+    if not public_host(domain, args.timeout): raise RuntimeError("dns_not_public_or_unresolved")
     session=requests.Session(); session.trust_env=False
     session.headers.update({"User-Agent":USER_AGENT,"Accept":"text/html,application/xhtml+xml"})
     robots,status,reason=robots_for(session,origin,args.timeout)
