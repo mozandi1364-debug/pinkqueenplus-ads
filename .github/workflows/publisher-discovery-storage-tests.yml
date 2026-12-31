@@ -9,10 +9,13 @@ on:
       - 'lib/publisher-discovery-storage.mjs'
       - 'lib/publisher-discovery-retry.mjs'
       - 'lib/publisher-discovery-admin-report.mjs'
+      - 'lib/publisher-discovery-admin-route.mjs'
+      - 'worker.js'
       - 'migrations/20261231_publisher_discovery_observations.sql'
       - 'tests/publisher-discovery-storage*.test.mjs'
       - 'tests/publisher-discovery-retry*.test.mjs'
       - 'tests/publisher-discovery-admin-report.test.mjs'
+      - 'tests/publisher-discovery-admin-route.test.mjs'
       - '.github/workflows/publisher-discovery-storage-tests.yml'
   workflow_dispatch:
 
@@ -33,6 +36,8 @@ jobs:
           node --check lib/publisher-discovery-storage.mjs
           node --check lib/publisher-discovery-retry.mjs
           node --check lib/publisher-discovery-admin-report.mjs
+          node --check lib/publisher-discovery-admin-route.mjs
+          node --check worker.js
       - name: Run storage, retry, SQLite, and admin report tests
         run: >-
           node --experimental-sqlite --test
@@ -42,3 +47,4 @@ jobs:
           tests/publisher-discovery-storage-sqlite.test.mjs
           tests/publisher-discovery-retry-storage.integration.test.mjs
           tests/publisher-discovery-admin-report.test.mjs
+          tests/publisher-discovery-admin-route.test.mjs
