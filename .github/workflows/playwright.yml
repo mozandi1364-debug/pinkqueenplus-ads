@@ -26,24 +26,23 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28)"
-            echo "PINKQUEENPLUS_BASE_URL=https://${slug}.pinkqueenplus-ads-preview.pages.dev/" >> "$GITHUB_ENV"
+            echo "PINKQUEENPLUS_BASE_URL=http://127.0.0.1:4173/" >> "$GITHUB_ENV"
           else
             echo "PINKQUEENPLUS_BASE_URL=https://mozandi1364-debug.github.io/pinkqueenplus-ads/" >> "$GITHUB_ENV"
           fi
-      - name: Wait for the pull request preview
+      - name: Serve the checked-out pull request source
         if: github.event_name == 'pull_request'
-        shell: bash
         run: |
-          for attempt in $(seq 1 36); do
+          python3 -m http.server 4173 --directory . > /tmp/pinkqueenplus-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
             code="$(curl -sS -o /dev/null -w '%{http_code}' "$PINKQUEENPLUS_BASE_URL" || true)"
             if [ "$code" = "200" ]; then
-              echo "Preview is ready: $PINKQUEENPLUS_BASE_URL"
+              echo "Checked-out source is ready: $PINKQUEENPLUS_BASE_URL"
               exit 0
             fi
-            sleep 5
+            sleep 1
           done
-          echo "Pull request preview did not become ready: $PINKQUEENPLUS_BASE_URL"
+          cat /tmp/pinkqueenplus-http.log
           exit 1
       - name: Run read-only desktop and mobile account UI tests
         run: npx playwright test tests/browser/account-ui.spec.mjs --reporter=line
