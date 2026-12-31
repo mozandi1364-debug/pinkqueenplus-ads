@@ -201,9 +201,6 @@ class SafePublisherTransportTests(unittest.TestCase):
             client.fetch("https://publisher.example/", max_bytes=-1)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_dns_resolution_is_wall_clock_bounded(self):
         import time
         from scripts.safe_publisher_transport import _bounded_getaddrinfo
@@ -217,3 +214,6 @@ if __name__ == "__main__":
         self.assertEqual(error.exception.reason, "dns_resolution_timeout")
         self.assertLess(elapsed, 0.20)
 
+
+if __name__ == "__main__":
+    unittest.main()
