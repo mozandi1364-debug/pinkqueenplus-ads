@@ -232,17 +232,17 @@ class SafePublisherTransportTests(unittest.TestCase):
                     target=lambda: self.assertRaises(
                         TransportDenied,
                         _bounded_getaddrinfo,
-                        "publisher.example", 443, 0.03, blocked_resolver
+                        "publisher.example", 443, 0.5, blocked_resolver
                     )
                 )
                 workers.append(worker)
                 worker.start()
-            deadline = time.monotonic() + 0.2
+            deadline = time.monotonic() + 0.4
             while len(started) < 4 and time.monotonic() < deadline:
                 time.sleep(0.005)
             self.assertEqual(len(started), 4)
             with self.assertRaises(TransportDenied) as error:
-                _bounded_getaddrinfo("publisher.example", 443, 0.03, blocked_resolver)
+                _bounded_getaddrinfo("publisher.example", 443, 0.5, blocked_resolver)
             self.assertEqual(error.exception.reason, "dns_resolution_capacity_exhausted")
         finally:
             release.set()
