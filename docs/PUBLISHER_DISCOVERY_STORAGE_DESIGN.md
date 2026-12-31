@@ -1,12 +1,12 @@
 # Publisher discovery storage design
 
-Status: isolated implementation branch for issue #407. The additive migration, local persistence adapter, bounded retry planner, read-only report module, and a read-only admin route adapter are implemented and covered by isolated tests. The adapter is not wired into worker.js; no Worker integration is included in this issue's pilot scope. The migration has only been exercised against temporary local SQLite test databases; it has NOT been applied to remote D1, deployed, or enabled in production.
+Status: issue #407 implementation is merged. The additive migration was applied to the Worker-bound production D1 database `pinkqueenplus-ads-db` on 2026-12-31. The admin report route is being connected in PR #408 and is intended to be exposed only inside the existing `/api/admin/*` server-side X-Admin-Key guard and rate limit. Worker deployment and authenticated endpoint verification remain pending until PR #408 passes and is released.
 
 ## Guardrails
 - Read-only public-site inspection only; no messages, email/contact harvesting, account creation, or marketplace listing creation.
 - A discovered URL is a candidate signal, never verified publisher inventory or available ad space.
 - Store public business/site metadata and bounded evidence only. Do not store raw HTML, personal names, email addresses, phone numbers, cookies, or request bodies.
-- No D1 migration, production write, deployment, scheduler activation, or admin endpoint until a separate implementation PR is reviewed and explicitly approved.
+- The additive D1 schema is now deployed; no observations have been inserted. No scheduler activation, public endpoint, outreach, or listing creation is enabled.
 - Enforce global run budgets and per-host cooldowns in the runner, not only in UI controls.
 
 ## Proposed additive tables
@@ -82,7 +82,7 @@ Suggested index: (next_allowed_at, updated_at) for bounded eligible-host selecti
 6. Return persisted-row counts from D1 results; never infer counters from attempted requests or in-memory arrays.
 
 ## Admin-only read-only report
-The prepared route adapter in `lib/publisher-discovery-admin-route.mjs` is not wired into the Worker in this pilot. A future `GET /api/admin/publisher-discovery/report?limit=100` endpoint must be inserted inside the existing `/api/admin/*` handler only after the server-side X-Admin-Key hash check and existing admin rate limiter. Only then may the adapter set a trusted administrator principal; no client-supplied role may be trusted. The adapter caps page size at 200, returns `Cache-Control: no-store, private`, and fails closed with 503 while the migration is absent. The future endpoint must:
+The route adapter in `lib/publisher-discovery-admin-route.mjs` is wired by PR #408 into `GET /api/admin/publisher-discovery/report?limit=100` only after the existing `/api/admin/*` rate limiter and server-side X-Admin-Key hash check. No client-supplied role is trusted. The adapter caps page size at 200, returns `Cache-Control: no-store, private`, and fails closed with 503 while the migration is absent. The endpoint must:
 - Require an authenticated administrator on every request; deny by default if role/session validation is missing.
 - Return bounded aggregate counts with precise semantics: tracked host-attempt counter (capped at 100 per host), successful HTTP observations, candidate ad/media-kit links, links attached to human-reviewed verified_source observations, repeated host+URL observations across separate runs (not duplicate writes), robots blocks, HTTP blocks, timeouts, other failures, candidate signals, and pending human reviews.
 - Derive all counts from persisted observation rows and run metadata, not from client-supplied values.
@@ -90,9 +90,10 @@ The prepared route adapter in `lib/publisher-discovery-admin-route.mjs` is not w
 - Be read-only (GET only), paginated, bounded, and protected against cache leakage. No public listing of discovered prospects.
 
 ## Route adapter and production release boundary
-- A standalone route adapter exists and is not imported by `worker.js` in this issue's pilot.
-- Adapter tests cover successful empty output, invalid-limit rejection before DB access, private no-store caching, and fail-closed behavior when tables are absent.
-- No Worker integration, production deployment, remote D1 migration, or scheduled crawling is included.
+- PR #408 adds the Worker integration behind the established admin key guard and request rate limit.
+- The additive migration is applied to production D1; both tables and the aggregate report SQL were verified read-only after migration.
+- Adapter and Worker tests cover empty output, invalid limits, private no-store caching, fail-closed behavior, and rejection without the admin key.
+- The report is read-only. No crawler, scheduled execution, external fetch, contact harvesting, outreach, or listing creation is enabled.
 
 ## Acceptance tests required before implementation approval
 - Migration applies cleanly to an empty local D1 database and to a copy of the current schema.
@@ -115,4 +116,4 @@ The prepared route adapter in `lib/publisher-discovery-admin-route.mjs` is not w
 - Report deliberately distinguishes candidate ad links from links attached to human-reviewed `verified_source` rows. Repeated host/URL observations across runs are not labeled duplicate writes. Host attempt counters are capped at 100 and therefore are not lifetime request totals.
 
 ## Explicitly not done
-No Worker route, real session/role integration, remote D1 migration/write, admin UI, scheduled crawler, production deployment, outreach, or listing creation is implemented or enabled. The report helper's principal must be supplied only by a trusted server-side authentication layer; passing client-controlled role data would be unsafe. Those integrations require separate review and explicit release approval.
+No crawler, scheduled execution, external fetch, contact harvesting, outreach, admin UI, or listing creation is implemented or enabled. The Worker route remains pending PR #408 merge and deployment. The report helper is reachable only through the server-side admin key guard; passing client-controlled role data would be unsafe.
