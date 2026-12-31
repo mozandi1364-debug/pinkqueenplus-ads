@@ -1,9 +1,9 @@
 import { parse } from "parse5";
 
 const OMIT_TAGS = new Set(["script", "style", "template", "noscript", "iframe", "object", "embed", "svg", "canvas"]);
-const AD_SIGNALS = /\\b(advertis(?:e|es|ed|ing)|advertisement|media[ -]?kit|sponsor(?:ship|ed)?|display placements?|newsletter placements?|paid partnerships?)\\b/i;
-const DIRECTORY_SIGNALS = /\\b(directory|listed in|business listing|company profile|aggregator)\\b/i;
-const STALE_SIGNALS = /\\b(archived|no longer maintained|expired|through (?:19|20)\\d{2}|valid until (?:19|20)\\d{2})\\b/i;
+const AD_SIGNALS = /\b(advertis(?:e|es|ed|ing)|advertisement|media[ -]?kit|sponsor(?:ship|ed)?|display placements?|newsletter placements?|paid partnerships?)\b/i;
+const DIRECTORY_SIGNALS = /\b(directory|listed in|business listing|company profile|aggregator)\b/i;
+const STALE_SIGNALS = /\b(archived|no longer maintained|expired|through (?:19|20)\d{2}|valid until (?:19|20)\d{2})\b/i;
 
 function attrsOf(node) {
   return Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name.toLowerCase(), value]));
@@ -14,7 +14,7 @@ function hiddenClassNames(document) {
   const visit = (node) => {
     if (node.tagName === "style") {
       const css = (node.childNodes ?? []).filter((child) => child.nodeName === "#text").map((child) => child.value).join(" ");
-      const pattern = /\\.([_a-zA-Z][\\w-]*)[^{}]*\\{[^}]*\\b(?:display\\s*:\\s*none|visibility\\s*:\\s*hidden)\\b[^}]*\\}/gi;
+      const pattern = /\.([_a-zA-Z][\w-]*)[^{}]*\{[^}]*\b(?:display\s*:\s*none|visibility\s*:\s*hidden)\b[^}]*\}/gi;
       for (const match of css.matchAll(pattern)) hidden.add(match[1]);
     }
     for (const child of node.childNodes ?? []) visit(child);
@@ -25,7 +25,7 @@ function hiddenClassNames(document) {
 
 function collectVisibleText(node, hiddenClasses, output) {
   if (node.nodeName === "#text") {
-    const value = node.value.replace(/\\s+/g, " ").trim();
+    const value = node.value.replace(/\s+/g, " ").trim();
     if (value) output.push(value);
     return;
   }
@@ -37,8 +37,8 @@ function collectVisibleText(node, hiddenClasses, output) {
   const attrs = attrsOf(node);
   if (OMIT_TAGS.has(tag) || Object.hasOwn(attrs, "hidden") ||
       String(attrs["aria-hidden"] ?? "").toLowerCase() === "true" ||
-      /(?:^|;)\\s*(?:display\\s*:\\s*none|visibility\\s*:\\s*hidden)\\s*(?:;|$)/i.test(attrs.style ?? "") ||
-      (attrs.class ?? "").split(/\\s+/).some((name) => hiddenClasses.has(name))) return;
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:;|$)/i.test(attrs.style ?? "") ||
+      (attrs.class ?? "").split(/\s+/).some((name) => hiddenClasses.has(name))) return;
   for (const child of node.childNodes ?? []) collectVisibleText(child, hiddenClasses, output);
 }
 
@@ -87,7 +87,7 @@ export function extractPublisherEvidence({
   const hiddenClasses = hiddenClassNames(document);
   const visible = [];
   collectVisibleText(document, hiddenClasses, visible);
-  const text = visible.join(" ").replace(/\\s+/g, " ").trim();
+  const text = visible.join(" ").replace(/\s+/g, " ").trim();
   if (!text) return empty("no_visible_text");
 
   const excerpt = visible.find((part) => AD_SIGNALS.test(part)) ?? null;
