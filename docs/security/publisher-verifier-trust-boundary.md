@@ -76,3 +76,8 @@ The branch now contains `outreach/publisher-verifier-attestation.mjs`, an isolat
 ## Explicit non-goals
 
 This proposal does not authorize production implementation, D1 writes, secrets creation, DNS changes, outbound crawling, email/outreach, reviewer grants, merging, or deployment. Those steps require separate review and authorization. Free-tier constraints apply; no paid verification service is assumed.
+
+
+### Prepared D1 challenge persistence adapter
+
+The challenge module now hashes the random nonce with SHA-256 before passing it to storage. The injectable D1 adapter in `outreach/publisher-domain-challenge-d1.mjs` stores only the digest, retrieves the binding metadata, and consumes a challenge through one conditional `DELETE ... RETURNING` statement that checks the digest and expiry atomically. The prepared schema is `migrations/20261231_publisher_domain_challenges.sql`. Adapter tests use a fake D1 binding and assert SQL shape/parameters only; they do not connect to a database. The migration is not applied, no D1 binding is configured, and no production endpoint uses this adapter. Persistent-store availability, concurrency behavior on Cloudflare D1, retention/cleanup, rate limiting, and real DNS/HTTPS proof resolution remain unverified.
