@@ -5,6 +5,9 @@ import http.client
 import ipaddress
 import socket
 import ssl
+import queue
+import threading
+import time
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -29,12 +32,44 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
             raw.close()
             raise
 
-def _resolve_public_addresses(host):
+_DNS_LOOKUP_SLOTS = threading.BoundedSemaphore(4)
+
+def _bounded_getaddrinfo(host, port, timeout, resolver=None):
+    """Bound DNS wait time and cap orphaned resolver threads if the OS resolver hangs."""
+    if not isinstance(timeout, (int, float)) or timeout <= 0:
+        raise ValueError("DNS timeout must be positive")
+    lookup = resolver or socket.getaddrinfo
+    deadline = time.monotonic() + timeout
+    if not _DNS_LOOKUP_SLOTS.acquire(timeout=timeout):
+        raise TransportDenied("dns_resolution_capacity_exhausted")
+    result = queue.Queue(maxsize=1)
+
+    def run_lookup():
+        try:
+            result.put(("ok", lookup(host, port, type=socket.SOCK_STREAM)))
+        except Exception as exc:
+            result.put(("error", exc))
+        finally:
+            _DNS_LOOKUP_SLOTS.release()
+
+    worker = threading.Thread(target=run_lookup, name="pp-bounded-dns", daemon=True)
     try:
-        records = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-        addresses = sorted({record[4][0] for record in records})
-    except (OSError, ValueError) as exc:
+        worker.start()
+    except Exception as exc:
+        _DNS_LOOKUP_SLOTS.release()
         raise TransportDenied("dns_resolution_failed") from exc
+    remaining = max(0.0, deadline - time.monotonic())
+    try:
+        status, value = result.get(timeout=remaining)
+    except queue.Empty as exc:
+        raise TransportDenied("dns_resolution_timeout") from exc
+    if status == "error":
+        raise TransportDenied("dns_resolution_failed") from value
+    return value
+
+def resolve_public_addresses(host, timeout=8):
+    records = _bounded_getaddrinfo(host, 443, timeout)
+    addresses = sorted({record[4][0] for record in records})
     if not addresses:
         raise TransportDenied("dns_resolution_empty")
     try:
@@ -43,6 +78,9 @@ def _resolve_public_addresses(host):
     except ValueError as exc:
         raise TransportDenied("dns_address_invalid") from exc
     return addresses
+
+def _resolve_public_addresses(host, timeout=8):
+    return resolve_public_addresses(host, timeout)
 
 def _parse_https_url(url):
     try:
@@ -75,7 +113,7 @@ class PinnedHTTPSClient:
             raise ValueError("max_bytes must be a positive integer")
         if not isinstance(max_redirects, int) or max_redirects < 0:
             raise ValueError("max_redirects must be a non-negative integer")
-        self.resolver = resolver or _resolve_public_addresses
+        self.resolver = resolver or (lambda host: _resolve_public_addresses(host, timeout))
         self.connection_factory = connection_factory or (
             lambda host, ip, port, timeout: _PinnedHTTPSConnection(host, ip, port, timeout)
         )
