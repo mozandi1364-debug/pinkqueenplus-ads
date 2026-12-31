@@ -79,7 +79,7 @@ test("robots Crawl-delay is parsed for the matching user-agent", () => {
 
 test("soft 404 pages containing advertising words do not become candidate evidence", async () => {
   const fetchImpl = async url => {
-    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } });
     return new Response("<html><head><title>404 Page Not Found</title></head><body>Advertise with us — the page you requested was not found.</body></html>", { status: 200, headers: { "content-type": "text/html" } });
   };
   const report = await probePublisherDomains(["example.net"], { maxRequests: 7, delayMs: 0, fetchImpl });
@@ -90,7 +90,7 @@ test("soft 404 pages containing advertising words do not become candidate eviden
 
 test("publisher evidence includes canonical URL, site identity, sector hints and a bounded excerpt", async () => {
   const fetchImpl = async url => {
-    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } });
     return new Response('<html><head><title>Northstar Technology News</title><meta property="og:site_name" content="Northstar Media"><meta name="description" content="Technology and business reporting"><link rel="canonical" href="https://www.example.com/advertising/?campaign=abc"></head><body><p>Our advertising and sponsorship opportunities are available to relevant partners worldwide.</p></body></html>', { status: 200, headers: { "content-type": "text/html" } });
   };
   const report = await probePublisherDomains(["example.com"], { maxRequests: 7, delayMs: 0, fetchImpl });
