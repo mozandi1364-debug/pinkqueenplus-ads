@@ -2,7 +2,7 @@ import tempfile, unittest
 from unittest.mock import patch
 from pathlib import Path
 from scripts.publisher_discovery_pipeline import (
-    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence, safe_get, build_parser, process_domain
+    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence, safe_get, build_parser, process_domain, contains_monetary_data
 )
 
 class PipelineTests(unittest.TestCase):
@@ -103,6 +103,20 @@ class PipelineTests(unittest.TestCase):
             self.assertIn("sponsored newsletters", row["facts_json"])
             self.assertEqual(counters["prospects_added"], 1)
             db.close()
+
+    def test_monetary_values_are_rejected_even_when_quote_is_exact(self):
+        source = "Advertise with us. Sponsored newsletters are available for €250 per placement."
+        obj = {"facts": [{
+            "field": "advertising_product",
+            "value": "Sponsored newsletters for €250",
+            "evidence_quote": "Sponsored newsletters are available for €250 per placement"
+        }], "confidence": 0.9}
+        facts, rejected = validate_extraction(obj, source)
+        self.assertEqual(facts, [])
+        self.assertEqual(rejected, 1)
+        self.assertTrue(contains_monetary_data("€250 per placement"))
+        self.assertTrue(contains_monetary_data("500 USD"))
+        self.assertFalse(contains_monetary_data("Sponsored newsletters"))
 
     def test_pricing_is_not_an_allowed_extraction_field(self):
         from scripts.publisher_discovery_pipeline import FIELDS
