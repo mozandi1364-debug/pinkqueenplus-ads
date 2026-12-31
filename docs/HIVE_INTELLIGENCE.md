@@ -1,7 +1,7 @@
 # PinkQueenPlus Hive Intelligence
 
 ## Current operating model
-Hive Intelligence is a D1-backed bounded task coordinator in the PinkQueenPlus Ads Worker. It maintains logical specialist identities, queues, task events, results and quality findings. The live Worker Cron Trigger is `*/30 * * * *` (every 30 minutes), not once per minute. Each invocation processes bounded work; it does not start an unbounded swarm.
+Hive Intelligence is a D1-backed bounded task coordinator in the PinkQueenPlus Ads Worker. It maintains logical specialist identities, queues, task events, results and quality findings. The Worker Cron Trigger is currently disabled (no active schedules were returned by Cloudflare on 31 December 2026). The scheduled handler remains in the Worker code but is dormant until a trigger is explicitly configured. Each invocation, when enabled, processes bounded work; it does not start an unbounded swarm.
 
 ## Logical agents are not concurrent LLM instances
 The one-million figure is a logical capacity/namespace, not one million simultaneously running model instances. The 25 December 2026 production snapshot contains:
@@ -38,7 +38,7 @@ Agents can produce advisory findings and structured task results. They cannot ap
 Both are applied to production D1. The semantic usage table is currently empty.
 
 ## Worker integration
-The live Cron Trigger is `*/30 * * * *`. The scheduled handler invokes bounded geographic, campaign-operator, AI-draft and outreach-specialist work. The public marketplace currently has zero users, listings and campaigns, so supply/demand findings remain unresolved. No synthetic inventory is inserted.
+The Worker has no active Cron Trigger as of 31 December 2026. Its scheduled handler remains defined but does not run automatically while the trigger list is empty. If a trigger is explicitly re-enabled later, it can invoke bounded Hive, geographic, campaign-operator and AI-draft work. The public marketplace currently has zero users, listings and campaigns, so supply/demand findings remain unresolved. No synthetic inventory is inserted.
 
 Admin endpoints (require the existing admin key; the public admin page remains disabled):
 - `GET /api/admin/hive/status`

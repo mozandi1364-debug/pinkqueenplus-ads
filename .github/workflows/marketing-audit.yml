@@ -1,9 +1,9 @@
 name: PinkQueenPlus Free Marketing Audit
 
 on:
+  # Manual only while Cloudflare's canonical homepage mitigation remains unresolved.
+  # Re-enable the weekly schedule only after the canonical homepage returns HTTP 200.
   workflow_dispatch:
-  schedule:
-    - cron: "23 6 * * 1"
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
           node-version: 22
       - name: Run read-only public-site audit
         env:
-          SITE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+          SITE_URL: https://pinkqueenplus-ads-preview.pages.dev/
           AUDIT_OUTPUT: artifacts/marketing-seo-audit.md
         run: node scripts/marketing-seo-audit.mjs
       - name: Run offline audit unit tests

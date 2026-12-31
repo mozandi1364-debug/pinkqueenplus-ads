@@ -26,6 +26,12 @@ on:
       - "404.html"
       - ".github/workflows/browser-quality-smoke.yml"
   workflow_dispatch:
+    inputs:
+      persist_evidence:
+        description: "Explicitly persist audit evidence to production D1 (requires approval)"
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -109,9 +115,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test production homepage on mobile and desktop
         env:
-          SMOKE_URL: https://mozandi1364-debug.github.io/pinkqueenplus-ads/
+          SMOKE_URL: https://pinkqueenplus-ads-preview.pages.dev/
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
-          HIVE_ADMIN_KEY: ${{ github.event_name == 'pull_request' && 'skip' || secrets.HIVE_ADMIN_KEY }}
+          HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
+          HIVE_PERSIST_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.persist_evidence == true && 'true' || 'false' }}
         run: node scripts/browser-quality-smoke.mjs
       - name: Resolve Cloudflare Pages deployment URL
         shell: bash

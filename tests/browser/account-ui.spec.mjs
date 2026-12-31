@@ -65,6 +65,12 @@ for (const viewport of [
     test("campaign matcher route renders the brief read-only on desktop and mobile", async ({ page }) => {
       const pageErrors = [];
       const writeRequests = [];
+      // Keep this read-only UI test deterministic when the preview has no /api/me route.
+      await page.route("**/api/me", route => route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Unauthorized" })
+      }));
       page.on("pageerror", error => pageErrors.push(error.message));
       const matcherURL = new URL("matching/", baseURL).toString();
       const matcherOrigin = new URL(matcherURL).origin;
