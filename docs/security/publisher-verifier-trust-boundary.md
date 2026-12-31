@@ -63,6 +63,13 @@ The branch also contains `outreach/publisher-domain-challenge.mjs`. It creates a
 
 The branch now contains `outreach/publisher-verifier-attestation.mjs`, an isolated HMAC-SHA-256 token primitive using Web Crypto, with strict issuer/audience/candidate/hostname/time binding and a required atomic `consumeJti` callback. The caller must supply server-verified claims; this module does not perform domain or registry verification. The signing key is supplied as a non-exportable `CryptoKey` and is not stored in source. This is an offline prototype only: no Worker secret, D1/KV replay store, endpoint, DNS operation, or production integration has been created. The dedicated tests are wired into Browser quality smoke CI.
 
+
+### Staging-gated Worker route prototype
+
+The branch now wires a moderator-session-protected `POST /api/admin/publisher-candidates/:id/domain-challenge` route. It is disabled unless `PUBLISHER_DOMAIN_CHALLENGE_TEST_MODE=enabled` and a separate `PUBLISHER_DOMAIN_CHALLENGE_DB` binding are supplied. The hostname is loaded from the candidate row in that dedicated database; the caller cannot choose or override it. The route creates a challenge only. It does not resolve DNS/HTTPS proofs, verify a domain, issue a verifier attestation, approve a publisher, or approve inventory.
+
+The route unit tests pass in GitHub Actions, including disabled-mode, malformed-ID, unknown-candidate and digest-only persistence cases. The dedicated staging D1 currently has zero candidate rows, so an end-to-end HTTP request against a real candidate cannot be exercised without a separately authorized synthetic candidate fixture. No staging Worker binding/flag has been configured and no Worker has been deployed from this branch. Production remains untouched.
+
 ## Required tests before any integration
 
 - forged client booleans and copied challenge strings are rejected;
