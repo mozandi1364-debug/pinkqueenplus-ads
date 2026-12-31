@@ -85,7 +85,10 @@ class PinnedHTTPSClient:
             current_parsed, host, path = _parse_https_url(current)
             if _origin(current_parsed) != expected_origin:
                 raise TransportDenied("cross_origin_redirect_blocked")
-            addresses = self.resolver(host)
+            try:
+                addresses = self.resolver(host)
+            except (OSError, ValueError) as exc:
+                raise TransportDenied("dns_resolution_failed") from exc
             if not addresses:
                 raise TransportDenied("dns_resolution_empty")
             try:
