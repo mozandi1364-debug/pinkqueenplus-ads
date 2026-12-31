@@ -1,6 +1,6 @@
 # Publisher discovery storage design
 
-Status: design-only proposal for issue #407. This document is not a migration and is not connected to the Worker, D1, cron, or any public/admin route.
+Status: isolated implementation and test branch for issue #407. The additive migration, local persistence adapter, bounded retry planner, and read-only report module exist here; none is connected to the Worker, remote D1, cron, or a public/admin route. The migration has only been exercised against temporary local SQLite test databases.
 
 ## Guardrails
 - Read-only public-site inspection only; no messages, email/contact harvesting, account creation, or marketplace listing creation.
@@ -78,7 +78,7 @@ Suggested index: (next_allowed_at, updated_at) for bounded eligible-host selecti
 ## Admin-only read-only report
 A future route should be added only after checking the repository's current authentication and authorization helpers. It must:
 - Require an authenticated administrator on every request; deny by default if role/session validation is missing.
-- Return aggregate counts only: attempted, fetched, candidate signals, official ad/media-kit URLs, duplicates, robots blocks, HTTP blocks, timeouts, other failures, and pending human reviews.
+- Return bounded aggregate counts with precise semantics: tracked host-attempt counter (capped at 100 per host), successful HTTP observations, candidate ad/media-kit links, links attached to human-reviewed verified_source observations, repeated host+URL observations across separate runs (not duplicate writes), robots blocks, HTTP blocks, timeouts, other failures, candidate signals, and pending human reviews.
 - Derive all counts from persisted observation rows and run metadata, not from client-supplied values.
 - Avoid exposing host-level evidence to non-admin users. If an admin evidence view is later added, show source URL, observed timestamp, HTTP status, and bounded excerpt together.
 - Be read-only (GET only), paginated, bounded, and protected against cache leakage. No public listing of discovered prospects.
@@ -95,5 +95,13 @@ A future route should be added only after checking the repository's current auth
 - No raw HTML or personal contact data is stored.
 - No scheduled trigger, production D1 binding, deployment, outreach, or listing creation is enabled by this change.
 
+## Isolated implementation present on this branch
+- Additive migration: `migrations/20261231_publisher_discovery_observations.sql`.
+- D1-compatible persistence adapter: `lib/publisher-discovery-storage.mjs`; not connected to a Worker binding.
+- Bounded retry planner: `lib/publisher-discovery-retry.mjs`.
+- Read-only report query module: `lib/publisher-discovery-admin-report.mjs`; requires a trusted authenticated admin principal from a future Worker auth layer and denies other principals before querying.
+- Local tests cover schema, SQLite persistence/idempotency, retry/cooldown, and report authorization/counts.
+- Report deliberately distinguishes candidate ad links from links attached to human-reviewed `verified_source` rows. Repeated host/URL observations across runs are not labeled duplicate writes. Host attempt counters are capped at 100 and therefore are not lifetime request totals.
+
 ## Explicitly not done
-This design does not implement the tables, migration, persistence writer, retries, cooldown, admin report, Worker integration, or production behavior. Those require a separately reviewed implementation change and explicit release approval.
+No Worker route, real session/role integration, remote D1 migration/write, admin UI, scheduled crawler, production deployment, outreach, or listing creation is implemented or enabled. The report helper's principal must be supplied only by a trusted server-side authentication layer; passing client-controlled role data would be unsafe. Those integrations require separate review and explicit release approval.
