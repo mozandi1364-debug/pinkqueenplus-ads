@@ -8,7 +8,7 @@ on:
       - ".github/workflows/publisher-discovery-pipeline-tests.yml"
       - "scripts/publisher-live-pilot-seeds.txt"
   push:
-    branches: [publisher-discovery-pipeline-v1]
+    branches: [publisher-discovery-pipeline-v1, poc/deterministic-publisher-discovery-no-pricing]
     paths:
       - "scripts/publisher_discovery_pipeline.py"
       - "tests/test_publisher_discovery_pipeline.py"
