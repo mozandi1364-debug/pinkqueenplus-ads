@@ -44,3 +44,19 @@ This local pilot does not yet complete the full publisher-discovery issue. Still
 Canonical-URL deduplication is currently used for extracted page evidence, but persisted observations, bounded retry/failure persistence, durable per-host cooldown across runs, and an admin-only read-only report with persisted counters are not implemented.
 
 Only after a human reviews a successful bounded pilot should a separate PR propose any Worker/D1 integration. That PR must include persisted evidence and counters, admin-only reporting, retry budgets, per-host throttling, and migration review. Production migration, deployment, scheduled crawling, outreach, and listing creation require separate review and explicit approval.
+
+## AI-assisted discovery and pinned transport (2027-01-01)
+
+The separate AI-assisted pipeline is implemented in `scripts/publisher_discovery_pipeline.py`; its network boundary is `scripts/safe_publisher_transport.py`. The pinned transport is HTTPS-only, rejects URL credentials and non-standard ports, resolves and validates public IP addresses, connects to the validated address while retaining TLS hostname verification, and revalidates every same-origin redirect. It fetches and evaluates `robots.txt` before page retrieval and enforces bounded response size, timeout, redirect count, and per-host delay. Cross-origin redirects and non-200 page responses fail closed; HTTP 206 partial content is rejected.
+
+The pipeline uses local SQLite checkpoints and JSONL/CSV outputs. It does not write to production D1 or create marketplace listings. A candidate remains `prospect_needs_human_review`; neither a discovered domain nor an advertising-page signal is a verified publisher or confirmed available inventory.
+
+### Measured live-pilot result
+
+The earlier bounded Actions pilot attempted 8 domains, processed 0, and recorded 8 failures (including local Ollama timeouts and robots response/redirect failures). It produced no processed candidates, verified publishers, or approved inventory. No outreach or Production D1/Worker writes occurred. Future CI workflows run offline tests only; no live public-web crawl or Ollama pilot is launched by CI.
+
+### Current-main integration
+
+The discovery branch was integrated with the then-current `main` tree using a two-parent merge commit. For three paths changed on both sides, the newer `main` versions were retained: `.github/workflows/playwright.yml`, `matching/index.html`, and `tests/browser/account-ui.spec.mjs`. The branch-only discovery files were retained. Fresh CI on the resulting merge commit is required before the parent PR can be merged.
+
+Operational acceptance still requires a real, separately approved local run on a supported machine with the required dependencies. That run must report exact domains attempted/processed, robots outcomes, pages fetched, errors, evidence-qualified candidates, and artifacts. It must not contact publishers or write to production.
