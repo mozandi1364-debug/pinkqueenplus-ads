@@ -36,7 +36,7 @@ test('admin counters and evidence are derived from persisted SQLite rows', async
   sqlite.prepare('INSERT INTO pp_publisher_discovery_host_state (host_key,attempt_count,failure_count) VALUES (?,?,?)').run('example.com',2,0);
   const report=await getPublisherDiscoveryAdminReport({db:adapter(sqlite),principal:{authenticated:true,role:'admin'}});
   assert.equal(report.counts.trackedHostAttempts,2); assert.equal(report.counts.fetched,2);
-   assert.equal(report.counts.humanVerifiedSourceLinks,1); assert.equal(report.counts.candidateAdLinks,2);
+   assert.equal(report.counts.humanVerifiedSourceLinks,1); assert.equal(report.counts.observedAdLinks,2);
    assert.equal(report.counts.repeatedHostUrlObservations,1); assert.equal(report.counts.robotsBlocks,1);
   assert.equal(report.counts.reviewQueue,1); assert.equal(report.counts.persistedObservations,3);
   assert.equal(report.observations.length,3);
