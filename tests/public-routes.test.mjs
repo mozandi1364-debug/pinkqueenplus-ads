@@ -73,7 +73,7 @@ test("public capability registry has a fresh revision, unique entries and no sen
     assert.equal(typeof item.note, "string");
     assert.ok(item.note.trim().length > 0);
   }
-  for (const required of ["Email verification", "Password recovery", "Multi-factor authentication (MFA)", "Authentication", "Messaging", "Listing moderation", "API availability", "Database availability", "Payment processing"]) {
+  for (const required of ["Email verification", "Password recovery", "Multi-factor authentication (MFA)", "Authentication", "Messaging", "Listing moderation", "API availability", "Database availability"]) {
     assert.ok(names.includes(required), "Missing public capability: " + required);
   }
   assert.doesNotMatch(JSON.stringify(registry), /token|secret|password_hash|database_id|admin_key/i);
@@ -133,6 +133,33 @@ test("public marketplace copy explains discovery without pricing promotion", asy
   assert.match(platform, /For publishers/);
   const platformCopy = platform.replace(/https?:\/\/[^\s"\']+/g, "");
   assert.doesNotMatch(platformCopy, /pricing|\\bfees?\\b|\\bfree\\b|\\bpaid\\b|\\bpayment\\b|\\bcommission\\b|\\bcurrency\\b|\\brate\\b/i);
+});
+
+test("public non-legal surfaces contain no monetary or pricing copy", async () => {
+  const paths = [
+    "../index.html",
+    "../listings/index.html",
+    "../listing/index.html",
+    "../publishers/index.html",
+    "../publisher-opportunities/index.html",
+    "../advertisers/index.html",
+    "../about/index.html",
+    "../trust/index.html",
+    "../campaign-kit/index.html",
+    "../campaigns/index.html",
+    "../pricing/index.html",
+    "../status/index.html"
+  ];
+  const pages = await Promise.all(paths.map(read));
+  const visibleCopy = pages.map(source => source
+    .replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/https?:\\/\\/[^\\s"'<>]+/g, " ")
+  ).join(" ");
+  assert.doesNotMatch(visibleCopy, /\\b(?:free|pricing|prices?|paid|payments?|commission|currency|fees?|rates?|costs?)\\b/i);
+  const capabilities = JSON.stringify(JSON.parse(await read("../status/capabilities.json")));
+  assert.doesNotMatch(capabilities, /\\b(?:free|pricing|prices?|paid|payments?|commission|currency|fees?|rates?|costs?)\\b/i);
 });
 
 test("semantic matching is optional, multilingual, transparent and accurately inventory-gated", async () => {
