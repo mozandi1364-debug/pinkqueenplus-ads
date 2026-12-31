@@ -199,5 +199,7 @@ class SafePublisherTransportTests(unittest.TestCase):
         client = PinnedHTTPSClient(resolver=lambda host: ["93.184.216.34"])
         with self.assertRaises(ValueError):
             client.fetch("https://publisher.example/", max_bytes=-1)
-\nif __name__ == "__main__":
+
+
+if __name__ == "__main__":
     unittest.main()
