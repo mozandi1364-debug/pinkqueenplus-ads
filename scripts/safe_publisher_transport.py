@@ -69,6 +69,12 @@ def _origin(parsed):
 
 class PinnedHTTPSClient:
     def __init__(self, resolver=None, connection_factory=None, timeout=8, max_bytes=1_500_000, max_redirects=3):
+        if not isinstance(timeout, (int, float)) or timeout <= 0:
+            raise ValueError("timeout must be positive")
+        if not isinstance(max_bytes, int) or max_bytes < 1:
+            raise ValueError("max_bytes must be a positive integer")
+        if not isinstance(max_redirects, int) or max_redirects < 0:
+            raise ValueError("max_redirects must be a non-negative integer")
         self.resolver = resolver or _resolve_public_addresses
         self.connection_factory = connection_factory or (
             lambda host, ip, port, timeout: _PinnedHTTPSConnection(host, ip, port, timeout)
@@ -81,6 +87,8 @@ class PinnedHTTPSClient:
         current = url
         redirects = 0
         limit = self.max_bytes if max_bytes is None else max_bytes
+        if not isinstance(limit, int) or limit < 1:
+            raise ValueError("max_bytes must be a positive integer")
         while True:
             current_parsed, host, path = _parse_https_url(current)
             if _origin(current_parsed) != expected_origin:
@@ -150,7 +158,7 @@ class PinnedHTTPSClient:
         canonical = "https://" + parsed.hostname.rstrip(".").lower()
         result = self.fetch(canonical + "/robots.txt", max_bytes=64 * 1024,
                             expected_content_types=["text/plain"])
-        if not 200 <= result["status"] < 300:
+        if result["status"] != 200:
             raise TransportDenied("robots_http_status_denied")
         body = result["body"].decode("utf-8-sig", "replace")
         if not any(line.split("#", 1)[0].strip().lower().startswith("user-agent:")
@@ -171,6 +179,6 @@ class PinnedHTTPSClient:
         if not robots_policy["parser"].can_fetch(BOT_TOKEN, url):
             raise TransportDenied("robots_path_disallowed")
         result = self.fetch(url, expected_content_types=["text/html", "application/xhtml+xml"])
-        if not 200 <= result["status"] < 300:
+        if result["status"] != 200:
             raise TransportDenied("page_http_status_denied")
         return result
