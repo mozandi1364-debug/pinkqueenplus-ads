@@ -215,5 +215,38 @@ class SafePublisherTransportTests(unittest.TestCase):
         self.assertLess(elapsed, 0.20)
 
 
+    def test_dns_resolver_concurrency_is_capped(self):
+        import threading
+        from scripts.safe_publisher_transport import _bounded_getaddrinfo
+        release = threading.Event()
+        started = []
+        def blocked_resolver(*args, **kwargs):
+            started.append(True)
+            release.wait(1)
+            return []
+        workers = []
+        try:
+            for _ in range(4):
+                worker = threading.Thread(
+                    target=lambda: self.assertRaises(
+                        TransportDenied,
+                        _bounded_getaddrinfo,
+                        "publisher.example", 443, 0.03, blocked_resolver
+                    )
+                )
+                workers.append(worker)
+                worker.start()
+            deadline = time.monotonic() + 0.2
+            while len(started) < 4 and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertEqual(len(started), 4)
+            with self.assertRaises(TransportDenied) as error:
+                _bounded_getaddrinfo("publisher.example", 443, 0.03, blocked_resolver)
+            self.assertEqual(error.exception.reason, "dns_resolution_capacity_exhausted")
+        finally:
+            release.set()
+            for worker in workers:
+                worker.join(0.2)
+
 if __name__ == "__main__":
     unittest.main()
