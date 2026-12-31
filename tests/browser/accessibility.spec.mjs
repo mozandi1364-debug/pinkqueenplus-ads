@@ -27,7 +27,7 @@ async function runAxe(page) {
 
 for (const viewport of viewports) {
   test.describe(`accessibility — ${viewport.name}`, () => {
-    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+    test.use({ viewport: { width: viewport.width, height: viewport.height }, bypassCSP: true });
 
     for (const route of ["/", "/matching/"]) {
       test(`WCAG 2.1 A/AA scan ${route}`, async ({ page }) => {
