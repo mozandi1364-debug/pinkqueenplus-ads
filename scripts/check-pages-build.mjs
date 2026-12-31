@@ -16,7 +16,11 @@ for (const file of [
   assert.ok((await stat(path.join(root, file))).isFile(), "Missing Pages output file: " + file);
 }
 
-await assert.rejects(stat(path.join(root, "admin")), { code: "ENOENT" }, "Admin workspaces must not be published in the public Pages build.");
+// Only the noindex moderator login workspace is public in the build output.
+assert.ok((await stat(path.join(root, "admin", "index.html"))).isFile(), "Moderator login workspace must be present in the Pages build.");
+for (const file of ["hive.html", "outreach.html", "prospects.html"]) {
+  await assert.rejects(stat(path.join(root, "admin", file)), { code: "ENOENT" }, "Legacy admin tool must not be published: " + file);
+}
 
 const index = await read("index.html");
 assert.ok(index.includes("https://static.cloudflareinsights.com/beacon.min.js"), "Homepage must include the Cloudflare Web Analytics beacon.");
