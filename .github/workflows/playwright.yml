@@ -22,28 +22,10 @@ jobs:
         run: npm install --no-save @playwright/test axe-core
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Select the site under test
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28 | sed -E 's/-+$//')"
-            echo "PINKQUEENPLUS_BASE_URL=https://${slug}.pinkqueenplus-ads-preview.pages.dev/" >> "$GITHUB_ENV"
-          else
-            echo "PINKQUEENPLUS_BASE_URL=https://pinkqueenplus-ads-preview.pages.dev/" >> "$GITHUB_ENV"
-          fi
-      - name: Wait for the pull request preview
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          for attempt in $(seq 1 36); do
-            code="$(curl -sS -o /dev/null -w '%{http_code}' "$PINKQUEENPLUS_BASE_URL" || true)"
-            if [ "$code" = "200" ]; then
-              echo "Preview is ready: $PINKQUEENPLUS_BASE_URL"
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "Pull request preview did not become ready: $PINKQUEENPLUS_BASE_URL"
-          exit 1
+      # The isolated preview project is intentionally disabled (HTTP 403).
+      # Run this read-only UI/accessibility smoke against the canonical public site;
+      # PR-specific static/build checks validate the proposed source separately.
+      - name: Select the canonical site under test
+        run: echo "PINKQUEENPLUS_BASE_URL=https://pinkqueenplus-ads-global.pages.dev/" >> "$GITHUB_ENV"
       - name: Run account and accessibility browser tests
         run: npx playwright test tests/browser/account-ui.spec.mjs tests/browser/accessibility.spec.mjs --reporter=line

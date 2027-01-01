@@ -6,7 +6,7 @@ import { addSitemapLastmod, gitLastmod } from "./sitemap.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.resolve(root, process.env.PAGES_OUTPUT_DIR || "dist");
-const siteUrl = (process.env.PAGES_SITE_URL || "https://pinkqueenplus-ads-preview.pages.dev").replace(/\/+$/, "");
+const siteUrl = (process.env.PAGES_SITE_URL || "https://pinkqueenplus-ads-global.pages.dev").replace(/\/+$/, "");
 const excluded = new Set([
   ".git", ".github", "node_modules", "dist", "functions", "scripts", "tests",
   "docs", "migrations", "hive", "outreach", "admin", "google-apps-script"
