@@ -10,6 +10,12 @@ from urllib.parse import urljoin, urlparse, urldefrag
 import requests
 import jsonschema
 from requests.exceptions import RequestException
+try:
+    from scripts.monetary_safety import contains_monetary_data
+except ModuleNotFoundError as exc:
+    if exc.name != "scripts":
+        raise
+    from monetary_safety import contains_monetary_data
 from urllib.robotparser import RobotFileParser
 try:
     from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied, resolve_public_addresses
@@ -23,7 +29,7 @@ BOT = "PinkQueenPlusResearchBot"
 USER_AGENT = BOT + "/1.0 (+https://github.com/mozandi1364-debug/pinkqueenplus-ads)"
 PATHS = ("/advertise", "/advertising", "/media-kit", "/mediakit", "/sponsor", "/partnerships", "/")
 TERMS = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partnership|newsletter|podcast|digital.?edition", re.I)
-FIELDS = {"publisher_name", "publisher_type", "advertising_product", "pricing", "audience", "country", "language", "format"}
+FIELDS = {"publisher_name", "publisher_type", "advertising_product", "audience", "country", "language", "format"}
 
 def utcnow():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -173,11 +179,11 @@ def ollama_extract(text, page_url, model, ollama_url, timeout):
     schema={"type":"object","properties":{
       "facts":{"type":"array","items":{"type":"object","properties":{
         "field":{"type":"string","enum":sorted(FIELDS)},"value":{"type":"string"},
-        "evidence_quote":{"type":"string"}},"required":["field","value","evidence_quote"]}},
+        "evidence_quote":{"type":"string"}},"required":["field","value","evidence_quote"],"additionalProperties":False}},
       "confidence":{"type":"number","minimum":0,"maximum":1}},
-      "required":["facts","confidence"]}
-    prompt=("Extract only facts explicitly stated on this public publisher page. Do not infer price, audience, "
-      "geography, language, formats, availability or inventory. Return a facts array; every fact must have "
+      "required":["facts","confidence"],"additionalProperties":False}
+    prompt=("Extract only facts explicitly stated on this public publisher page. Do not infer audience, "
+      "geography, language, formats, availability or inventory. Never extract, infer, store, or return prices, rates, budgets, currencies, or other monetary data. Return a facts array; every fact must have "
       "an exact verbatim evidence_quote from the page. Omit unsupported facts. Do not output people, emails "
       "or phone numbers. Page URL: "+page_url+"\nPAGE TEXT:\n"+text[:24000])
     response=requests.post(ollama_url.rstrip("/")+"/api/chat",json={
@@ -201,7 +207,7 @@ def validate_extraction(obj, source_text):
     for fact in obj["facts"]:
         quote=fact["evidence_quote"]
         value=fact["value"].strip()
-        if evidence_present(quote,source_text) and value and evidence_present(value,quote):
+        if evidence_present(quote,source_text) and value and evidence_present(value,quote) and not contains_monetary_data(value) and not contains_monetary_data(quote):
             accepted.append({"field":fact["field"],"value":value,"evidence_quote":" ".join(quote.split())})
         else: rejected+=1
     return accepted,rejected
