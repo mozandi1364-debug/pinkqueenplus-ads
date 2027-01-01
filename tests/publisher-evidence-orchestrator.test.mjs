@@ -22,8 +22,7 @@ const officialRecord = Object.freeze({
   registrationId: "REG123",
   legalName: "Publisher Example Ltd",
   status: "ACTIVE",
-  recordUpdatedAt: "2026-12-31T12:00:00.000Z",
-  websiteDomains: ["publisher.example"]
+  recordUpdatedAt: "2026-12-31T12:00:00.000Z"
 });
 
 function createResponse(record = officialRecord) {
@@ -79,6 +78,7 @@ test("only server-loaded candidate plus official registry and live DNS challenge
   assert.equal(result.eligibleForInventoryApproval, false);
   assert.equal(result.evidence.registry.sourceId, "registry-test");
   assert.equal(result.evidence.domain.method, "dns_txt");
+  assert.ok(result.limitations.some(item => item.toLowerCase().includes("relationship")));
 });
 
 test("caller-supplied evidence flags cannot substitute for trusted verifier dependencies", async () => {
