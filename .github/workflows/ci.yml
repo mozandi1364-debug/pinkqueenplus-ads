@@ -9,7 +9,6 @@ permissions:
   contents: read
 jobs:
   Ci:
-    if: ${{ github.ref != 'refs/heads/feat/registry-verifier-offline-clean' && github.head_ref != 'feat/registry-verifier-offline-clean' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +52,6 @@ jobs:
         run: node scripts/mfa-staging-smoke.mjs
 
   MarketingReadOnlyAudit:
-    if: ${{ github.ref != 'refs/heads/feat/registry-verifier-offline-clean' && github.head_ref != 'feat/registry-verifier-offline-clean' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
