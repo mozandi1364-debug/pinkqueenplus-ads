@@ -26,7 +26,7 @@ function validateTrustedSource(source) {
   const originUrl = new URL(requiredString(source.origin, "registry_origin", 512));
   if (originUrl.protocol !== "https:" || originUrl.username || originUrl.password || originUrl.pathname !== "/" || originUrl.search || originUrl.hash) throw new Error("invalid_registry_origin");
   const pathPrefix = requiredString(source.pathPrefix, "registry_path_prefix", 256);
-  if (!pathPrefix.startsWith("/") || pathPrefix.startsWith("//") || pathPrefix.includes("..")) throw new Error("invalid_registry_path_prefix");
+  if (!pathPrefix.startsWith("/") || !pathPrefix.endsWith("/") || pathPrefix.startsWith("//") || pathPrefix.includes("//") || pathPrefix.includes("..") || pathPrefix.includes("\\\\") || /%2e|%2f|%5c/i.test(pathPrefix)) throw new Error("invalid_registry_path_prefix");
   const id = requiredString(source.id, "registry_source_id", 128);
   const allowedContentTypes = Array.isArray(source.allowedContentTypes) ? source.allowedContentTypes.filter(value => typeof value === "string" && value.length <= 128) : [];
   const activeStatuses = Array.isArray(source.activeStatuses) ? source.activeStatuses.filter(value => typeof value === "string" && value.length <= 64) : [];
