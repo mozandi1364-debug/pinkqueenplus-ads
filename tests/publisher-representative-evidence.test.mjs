@@ -198,3 +198,35 @@ test("snapshots submitted bytes before asynchronous signature verification", asy
   assert.equal(result.eligibleForHumanReview, true);
   assert.equal(result.eligibleForInventoryApproval, false);
 });
+
+test("snapshots verified signer claims before awaiting the official registry adapter", async () => {
+  const signed = {
+    signatureValid: true,
+    documentDigest: digest,
+    documentType: "board_resolution",
+    candidateRegistrationId: "REG-123",
+    candidateLegalName: candidate.legalName,
+    candidateHostname: candidate.hostname,
+    scope: ["advertising_partnership", "publisher_profile_submission"],
+    issuedAt: now - 60000,
+    expiresAt: now + 86400000,
+    signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64), subjectName: "Director Example" }]
+  };
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifySignedAuthorization: async () => signed,
+    verifyOfficialOfficerRecord: async () => {
+      signed.signers[0].subjectHash = "d".repeat(64);
+      signed.signers[0].subjectName = "Mutated Identity";
+      signed.scope.splice(0, signed.scope.length, "unrelated_scope");
+      return {
+        verified: true, sourceId: "official-register", registrationId: "REG123",
+        legalName: candidate.legalName, retrievedAt: now,
+        officers: [{ subjectHash: signerHash, role: "director", appointedAt: now - 86400000, resignedAt: null }]
+      };
+    }
+  }));
+  assert.equal(result.status, "representative_evidence_pending_human_review");
+  assert.equal(result.eligibleForHumanReview, true);
+  assert.equal(result.eligibleForInventoryApproval, false);
+  assert.equal(result.evidence.signerCount, 1);
+});
