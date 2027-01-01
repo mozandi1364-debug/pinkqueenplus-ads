@@ -72,6 +72,9 @@ test("publisher account can submit a listing for moderation", async () => {
   const body = await response.json();
   assert.equal(body.listing.status, "pending");
   assert.equal(mock.writes.filter(x => x.sql.includes("INSERT INTO pp_listings")).length, 1);
+  const insert = mock.writes.find(x => x.sql.includes("INSERT INTO pp_listings"));
+  assert.doesNotMatch(insert.sql, /price_text|pricing_model/i, "Listing creation must rely on the schema default and never write legacy pricing fields.");
+  assert.equal(insert.params.includes("negotiable"), false, "Listing creation must not persist a legacy pricing label.");
 });
 
 test("both-role account can submit a listing for moderation", async () => {
