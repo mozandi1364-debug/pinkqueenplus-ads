@@ -41,3 +41,29 @@ test("fails closed for malformed replay claims and missing D1 binding", async ()
     candidateId: "x", documentDigest: "bad", expiresAt: 0, now: 1
   }), /invalid_replay_claim/);
 });
+
+test("allows exactly one winner when concurrent requests claim the same authorization", async () => {
+  const claimedKeys = new Set();
+  const db = {
+    prepare() {
+      return { bind(candidateId, digest) {
+        return { async run() {
+          // Simulate the atomic uniqueness outcome returned by D1.
+          const key = candidateId + ":" + digest;
+          if (claimedKeys.has(key)) return { meta: { changes: 0 } };
+          claimedKeys.add(key);
+          await Promise.resolve();
+          return { meta: { changes: 1 } };
+        } };
+      } };
+    }
+  };
+  const store = createD1AuthorizationReplayStore(db);
+  const claim = () => store.claimOnce({
+    candidateId: "candidate_12345678", documentDigest: "b".repeat(64),
+    expiresAt: 1800000000000, now: 1790000000000
+  });
+  const results = await Promise.all(Array.from({ length: 20 }, claim));
+  assert.equal(results.filter(Boolean).length, 1);
+  assert.equal(results.filter(value => value === false).length, 19);
+});
