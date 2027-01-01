@@ -36,7 +36,7 @@ function base(overrides = {}) {
       scope: ["advertising_partnership", "publisher_profile_submission"],
       issuedAt: now - 60000,
       expiresAt: now + 86400000,
-      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64) }]
+      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64), subjectName: "Director Example" }]
     }),
     now,
     ...overrides
@@ -91,7 +91,7 @@ test("rejects a signed document for another hostname or legal entity", async () 
       candidateHostname: "other.example",
       scope: ["advertising_partnership", "publisher_profile_submission"],
       issuedAt: now - 60000, expiresAt: now + 86400000,
-      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64) }]
+      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64), subjectName: "Director Example" }]
     })
   }));
   assert.equal(result.eligibleForHumanReview, false);
@@ -117,11 +117,30 @@ test("rejects a document without the required partnership and profile scope", as
       candidateRegistrationId: "REG-123", candidateLegalName: candidate.legalName,
       candidateHostname: candidate.hostname, scope: ["general_correspondence"],
       issuedAt: now - 60000, expiresAt: now + 86400000,
-      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64) }]
+      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64), subjectName: "Director Example" }]
     })
   }));
   assert.equal(result.eligibleForHumanReview, false);
   assert.equal(result.reason, "authorization_scope_insufficient");
+});
+
+
+test("official officer adapter receives only cryptographically verified signer identity claims", async () => {
+  let received;
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifyOfficialOfficerRecord: async input => {
+      received = input.signerIdentities;
+      return {
+        verified: true, sourceId: "official-register", registrationId: "REG123",
+        legalName: candidate.legalName, retrievedAt: now,
+        officers: [{ subjectHash: signerHash, role: "director", appointedAt: now - 86400000, resignedAt: null }]
+      };
+    }
+  }));
+  assert.equal(result.eligibleForHumanReview, true);
+  assert.equal(received.length, 1);
+  assert.equal(received[0].subjectName, "Director Example");
+  assert.equal(received[0].subjectHash, signerHash);
 });
 
 test("does not claim to establish legal authority or approve inventory", async () => {
