@@ -133,14 +133,18 @@ test("rejects registration ID and exact legal-name mismatches", async () => {
   }
 });
 
-test("does not treat an entity-only match as proof that the publisher controls the domain", async () => {
+test("accepts an official entity identity match without claiming the registry links the entity to the domain", async () => {
+  const { websiteDomains: _ignored, ...entityOnlyRecord } = record;
   const result = await verifyOfficialRegistryEvidence({
     candidate, source, recordUrl: "https://registry.example/api/companies/REG-123",
-    fetchImpl: async () => response({ ...record, websiteDomains: ["different.example"] }),
+    fetchImpl: async () => response(entityOnlyRecord),
     parseRecord, now
   });
-  assert.equal(result.reason, "publisher_domain_not_linked_in_official_record");
-  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.status, "official_record_match_pending_human_review");
+  assert.equal(result.eligibleForHumanReview, true);
+  assert.equal(result.eligibleForInventoryApproval, false);
+  assert.equal(result.evidence.registrationId, "REG123");
+  assert.ok(result.limitations.some(item => item.toLowerCase().includes("domain")));
 });
 
 test("rejects malformed records and missing trusted fetch dependencies", async () => {
