@@ -114,3 +114,10 @@ A valid digital signature and an official officer listing do not, by themselves,
 The UK Companies House Public Data API documents an officers endpoint and officer appointment fields. Its documented endpoint requires an API key. This is a promising source for a UK-only adapter after the key's access terms and any costs are confirmed; it is not yet approved for the zero-cost production path. Do not configure it with an assumed free tier. Other jurisdictions need their own official position-holder sources and legally appropriate identity/signature trust anchors.
 
 No real signed document, officer record, candidate, or certificate was tested. Tests use fake in-memory records and a stubbed cryptographic verifier. No adapter is implemented for any country, and no Worker/D1/production integration exists.
+
+
+### Certificate-to-officer identity binding refinement
+
+The signed-document verifier runs before the official-officer lookup. Only after the signature adapter validates the document and certificate chain does it pass the verified certificate subject name, certificate fingerprint, and a pseudonymous subject hash to the official-register adapter. That adapter must perform a jurisdiction-appropriate, exact identity match against the official officer list and return the corresponding pseudonymous subject hash. Fuzzy name matching, caller-provided identity matches, and unverified certificate subject strings are not acceptable. The raw subject name is transient adapter input and must not be logged or persisted in ordinary telemetry.
+
+This contract still requires a real country-specific certificate trust store, revocation checking, and official officer parser. None is implemented or configured in this offline prototype.
