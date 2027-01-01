@@ -39,14 +39,6 @@ function validateRecordUrl(value, source) {
   if (url.protocol !== "https:" || url.origin !== source.origin || url.username || url.password || url.hash || !url.pathname.startsWith(source.pathPrefix) || url.pathname.length <= source.pathPrefix.length) throw new Error("registry_record_url_not_allowlisted");
   return url;
 }
-function domainLinked(hostname, domains) {
-  if (!Array.isArray(domains) || domains.length === 0 || domains.length > 50) return false;
-  return domains.some(value => {
-    try { const domain = normalizeHostname(value); return hostname === domain || hostname.endsWith("." + domain); }
-    catch { return false; }
-  });
-}
-
 /**
  * Server-side registry fetch boundary. source and parseRecord MUST be selected
  * by trusted server configuration, never directly from a client. parseRecord
@@ -109,7 +101,6 @@ export async function verifyOfficialRegistryEvidence({
     if (!policy.activeStatuses.includes(requiredString(record.status, "registry_status", 64).toUpperCase())) return fail("registry_entity_not_active");
     const updatedAt = Date.parse(requiredString(record.recordUpdatedAt, "record_updated_at", 64));
     if (!Number.isFinite(updatedAt) || updatedAt > now || now - updatedAt > MAX_RECORD_AGE_DAYS * DAY_MS) return fail("registry_record_stale_or_future_dated");
-    if (!domainLinked(hostname, record.websiteDomains)) return fail("publisher_domain_not_linked_in_official_record");
     return {
       status: "official_record_match_pending_human_review",
       eligibleForHumanReview: true,
@@ -121,8 +112,10 @@ export async function verifyOfficialRegistryEvidence({
         entityStatus: record.status.toUpperCase(), hostname, evidenceType: "official_registry_record"
       },
       limitations: [
-        "This confirms only the fields returned by the configured official registry adapter.",
-        "Human review is still required to confirm contracting authority and advertising inventory.",
+        "This confirms only the official registry entity identity and status fields.",
+        "The registry record does not establish that the legal entity owns, operates, or authorizes the publisher hostname.",
+        "Domain control must be checked separately and still does not prove the legal entity's relationship to that domain.",
+        "Human review must obtain independent relationship and contracting-authority evidence before any publisher approval.",
         "This result does not approve a publisher or any advertising inventory."
       ]
     };
