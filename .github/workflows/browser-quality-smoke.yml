@@ -124,14 +124,7 @@ jobs:
           HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
           HIVE_PERSIST_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.persist_evidence == true && 'true' || 'false' }}
         run: node scripts/browser-quality-smoke.mjs
-      - name: Resolve Cloudflare Pages deployment URL
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28 | sed -E 's/-+$//')"
-            echo "PAGES_PREVIEW_URL=https://${slug}.pinkqueenplus-ads-global.pages.dev" >> "$GITHUB_ENV"
-          else
-            echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-global.pages.dev" >> "$GITHUB_ENV"
-          fi
-      - name: Test current Cloudflare Pages production alias and HttpOnly proxy
+      - name: Resolve deployed Cloudflare Pages URL
+        run: echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-global.pages.dev" >> "$GITHUB_ENV"
+      - name: Test deployed Cloudflare Pages production alias and HttpOnly proxy
         run: node scripts/pages-preview-smoke.mjs
