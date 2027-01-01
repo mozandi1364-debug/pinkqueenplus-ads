@@ -121,3 +121,25 @@ No real signed document, officer record, candidate, or certificate was tested. T
 The signed-document verifier runs before the official-officer lookup. Only after the signature adapter validates the document and certificate chain does it pass the verified certificate subject name, certificate fingerprint, and a pseudonymous subject hash to the official-register adapter. That adapter must perform a jurisdiction-appropriate, exact identity match against the official officer list and return the corresponding pseudonymous subject hash. Fuzzy name matching, caller-provided identity matches, and unverified certificate subject strings are not acceptable. The raw subject name is transient adapter input and must not be logged or persisted in ordinary telemetry.
 
 This contract still requires a real country-specific certificate trust store, revocation checking, and official officer parser. None is implemented or configured in this offline prototype.
+
+
+
+## Belgium CBE follow-up — domain-linkage gate remains blocked (1 Jan 2027)
+
+A follow-up review examined Belgium because the general CBE Public Search description lists a website contact field and the CBE offers a free Public Search web service.
+
+Important distinction:
+- The ordinary CBE Public Search consultation page displays a website field, but its terms explicitly prohibit reuse of data obtained through that consultation interface. It is not an integration source for this product.
+- The separate reusable Public Search web-service data catalogue was inspected directly. It lists the reusable contact-data fields only as contact-data type and start date; it does not list the website value itself. The published reusable entity catalogue therefore does not establish that the website URL is available through the free web-service license.
+- The free web-service account is subject to registration and acceptance of the license. Its permitted purpose must be declared; personal data may not be used for direct marketing. The verifier must not process natural-person entities or use the service as a lead-generation/outreach source.
+- The complete CBE file is free only for non-commercial reuse; the official page states a €30,000 annual fee for commercial use. It is excluded under this project's zero-cost/no-fee constraints.
+
+Decision: Belgium is NOT an approved domain-to-entity adapter. Do not scrape or reuse the ordinary Public Search website field, and do not infer that the free reusable web-service license includes a website URL. Belgium may be reconsidered only if CBE confirms in writing that a specific permitted free service exposes the actual website value for this verification purpose. No account was created, no request was sent, and no registry data was retrieved.
+
+Primary official references:
+- CBE Public Search (website field, but consultation-only data reuse prohibited): https://economie.fgov.be/en/themes/enterprises/crossroads-bank-enterprises/services-everyone/consultation-and-research-data/cbe-public-search
+- CBE Public Search web service (free registered access; purpose and personal-data restrictions): https://economie.fgov.be/en/themes/enterprises/crossroads-bank-enterprises/services-everyone/public-data-available-reuse/cbe-public-search-web-service
+- Exact reusable web-service data catalogue (website value not listed): https://economie.fgov.be/sites/default/files/Files/Entreprises/BCE/Catalogue-des-donnees-reutilisables-Service-web-Public-Search.pdf
+- CBE reusable data access and commercial-use fee for complete file: https://economie.fgov.be/en/themes/enterprises/crossroads-bank-enterprises/services-everyone/public-data-available-reuse
+
+This review is documentation-only. It does not enable an adapter or change any production setting.
