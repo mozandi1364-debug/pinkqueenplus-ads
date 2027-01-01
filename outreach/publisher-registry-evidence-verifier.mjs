@@ -74,9 +74,30 @@ export async function verifyOfficialRegistryEvidence({
     if (!policy.allowedContentTypes.includes(contentType)) return fail("registry_content_type_not_allowed");
     const declaredLength = Number(response.headers?.get("content-length"));
     if (Number.isFinite(declaredLength) && declaredLength > policy.maxBytes) return fail("registry_response_too_large");
-    if (typeof response.text !== "function") return fail("registry_response_unreadable");
-    const body = await response.text();
-    if (new TextEncoder().encode(body).byteLength > policy.maxBytes) return fail("registry_response_too_large");
+    if (!response.body || typeof response.body.getReader !== "function") return fail("registry_response_unreadable");
+    const reader = response.body.getReader();
+    const chunks = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > policy.maxBytes) {
+          await reader.cancel("registry_response_too_large");
+          return fail("registry_response_too_large");
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const combined = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) { combined.set(chunk, offset); offset += chunk.byteLength; }
+    let body;
+    try { body = new TextDecoder("utf-8", { fatal: true }).decode(combined); }
+    catch { return fail("registry_response_invalid_utf8"); }
     let payload;
     try { payload = JSON.parse(body); } catch { return fail("registry_response_invalid_json"); }
     const record = await parseRecord(payload);
