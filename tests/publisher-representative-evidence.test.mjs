@@ -10,7 +10,7 @@ const candidate = Object.freeze({
   registrationId: "REG-123"
 });
 const documentBytes = new TextEncoder().encode("signed authorization document fixture");
-const digest = "a".repeat(64);
+const digest = "5a24e3d24b31baf548cd52bada17bf6e65f7109ddd6df142c576a13dc55b5af4";
 const signerHash = "b".repeat(64);
 
 function base(overrides = {}) {
