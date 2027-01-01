@@ -90,6 +90,8 @@ jobs:
       - name: Validate Pages cookie-session client wiring
         run: node scripts/check-pages-cookie-session.mjs
       - name: Build Cloudflare Pages preview output
+        env:
+          PAGES_SITE_URL: https://pinkqueenplus-ads-global.pages.dev
         run: node scripts/build-pages.mjs
       - name: Validate Cloudflare Pages preview output
         run: node scripts/check-pages-build.mjs
@@ -115,7 +117,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test production homepage on mobile and desktop
         env:
-          SMOKE_URL: https://pinkqueenplus-ads-preview.pages.dev/
+          SMOKE_URL: https://pinkqueenplus-ads-global.pages.dev/
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
           HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
           HIVE_PERSIST_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.persist_evidence == true && 'true' || 'false' }}
@@ -125,9 +127,9 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28 | sed -E 's/-+$//')"
-            echo "PAGES_PREVIEW_URL=https://${slug}.pinkqueenplus-ads-preview.pages.dev" >> "$GITHUB_ENV"
+            echo "PAGES_PREVIEW_URL=https://${slug}.pinkqueenplus-ads-global.pages.dev" >> "$GITHUB_ENV"
           else
-            echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-preview.pages.dev" >> "$GITHUB_ENV"
+            echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-global.pages.dev" >> "$GITHUB_ENV"
           fi
       - name: Test current Cloudflare Pages production alias and HttpOnly proxy
         run: node scripts/pages-preview-smoke.mjs
