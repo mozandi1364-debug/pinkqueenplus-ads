@@ -262,3 +262,37 @@ test("snapshots candidate identity before asynchronous verification adapters run
   assert.equal(registryInput.legalName, candidate.legalName);
   assert.equal(registryInput.registrationId, candidate.registrationId);
 });
+
+test("requires an atomic replay store and rejects an authorization already consumed", async () => {
+  const consumed = new Set();
+  const authorizationReplayStore = {
+    claimOnce: async ({ key }) => {
+      if (consumed.has(key)) return false;
+      consumed.add(key);
+      return true;
+    }
+  };
+  const input = base({ authorizationReplayStore });
+  const first = await verifyPublisherRepresentativeEvidence(input);
+  const second = await verifyPublisherRepresentativeEvidence(input);
+  assert.equal(first.eligibleForHumanReview, true);
+  assert.equal(second.eligibleForHumanReview, false);
+  assert.equal(second.reason, "authorization_replay_detected");
+});
+
+test("fails closed when the durable atomic replay store is unavailable", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    authorizationReplayStore: { claimOnce: async () => { throw new Error("store unavailable"); } }
+  }));
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.eligibleForInventoryApproval, false);
+  assert.equal(result.reason, "authorization_replay_store_unavailable");
+});
+
+test("does not treat an absent replay store as replay protection", async () => {
+  const input = base();
+  delete input.authorizationReplayStore;
+  const result = await verifyPublisherRepresentativeEvidence(input);
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "authorization_replay_store_missing");
+});
