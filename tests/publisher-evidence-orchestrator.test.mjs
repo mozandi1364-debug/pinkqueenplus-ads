@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createDomainControlChallenge } from "../outreach/publisher-domain-challenge.mjs";
 import { verifyPublisherEvidenceForHumanReview } from "../outreach/publisher-evidence-orchestrator.mjs";
 
 const now = Date.parse("2027-01-01T12:00:00.000Z");
@@ -9,31 +10,70 @@ const candidate = Object.freeze({
   legalName: "Publisher Example Ltd",
   registrationId: "REG-123"
 });
-const registryEvidence = {
-  status: "official_record_match_pending_human_review",
-  eligibleForHumanReview: true,
-  eligibleForInventoryApproval: false,
-  evidence: { evidenceType: "official_registry_record", sourceId: "registry-test" }
-};
-const domainEvidence = {
-  ok: true,
-  status: 200,
-  verification: { verified: true, method: "dns_txt", candidateId: candidate.candidateId, hostname: candidate.hostname }
-};
-const deps = () => ({
-  candidateId: candidate.candidateId,
-  challengeId: "a".repeat(32),
-  candidateStore: { getById: async id => id === candidate.candidateId ? candidate : null },
-  registrySource: { id: "registry-test" },
-  registryRecordUrlForCandidate: async () => "https://registry.example/api/companies/REG-123",
-  parseRegistryRecord: async () => ({}),
-  verifyRegistryEvidence: async () => registryEvidence,
-  verifyDomainChallenge: async () => domainEvidence,
-  now
+const source = Object.freeze({
+  id: "registry-test",
+  origin: "https://registry.example",
+  pathPrefix: "/api/companies/",
+  allowedContentTypes: ["application/json"],
+  activeStatuses: ["ACTIVE"],
+  maxBytes: 4096
+});
+const officialRecord = Object.freeze({
+  registrationId: "REG123",
+  legalName: "Publisher Example Ltd",
+  status: "ACTIVE",
+  recordUpdatedAt: "2026-12-31T12:00:00.000Z",
+  websiteDomains: ["publisher.example"]
 });
 
-test("only server-loaded candidate plus both live verifier results can enter human review", async () => {
-  const result = await verifyPublisherEvidenceForHumanReview(deps());
+function createResponse(record = officialRecord) {
+  return new Response(JSON.stringify(record), {
+    status: 200,
+    headers: { "content-type": "application/json" }
+  });
+}
+
+async function setup(overrides = {}) {
+  const records = new Map();
+  const challengeStore = {
+    async put(record) { records.set(record.challengeId, record); },
+    async get(id) { return records.get(id) || null; },
+    async consume(id, digest, time) {
+      const record = records.get(id);
+      if (!record || record.nonceDigest !== digest || record.expiresAt <= time) return false;
+      records.delete(id);
+      return true;
+    }
+  };
+  const challenge = await createDomainControlChallenge({
+    candidateId: candidate.candidateId,
+    hostname: candidate.hostname,
+    store: challengeStore,
+    now
+  });
+  const input = {
+    candidateId: candidate.candidateId,
+    challengeId: challenge.challengeId,
+    candidateStore: { getById: async id => id === candidate.candidateId ? candidate : null },
+    challengeStore,
+    registrySource: source,
+    registryRecordUrlForCandidate: async () => "https://registry.example/api/companies/REG-123",
+    parseRegistryRecord: async payload => payload,
+    proofResolver: async () => ({
+      hostname: candidate.hostname,
+      method: "dns_txt",
+      value: challenge.dnsTxt.value
+    }),
+    fetchImpl: async () => createResponse(),
+    now,
+    ...overrides
+  };
+  return { input, challenge, challengeStore };
+}
+
+test("only server-loaded candidate plus official registry and live DNS challenge can enter human review", async () => {
+  const { input } = await setup();
+  const result = await verifyPublisherEvidenceForHumanReview(input);
   assert.equal(result.status, "human_review_required");
   assert.equal(result.eligibleForHumanReview, true);
   assert.equal(result.eligibleForInventoryApproval, false);
@@ -41,38 +81,38 @@ test("only server-loaded candidate plus both live verifier results can enter hum
   assert.equal(result.evidence.domain.method, "dns_txt");
 });
 
-test("caller-supplied evidence flags cannot substitute for verifier results", async () => {
-  const input = {
-    ...deps(),
+test("caller-supplied evidence flags cannot substitute for trusted verifier dependencies", async () => {
+  const result = await verifyPublisherEvidenceForHumanReview({
+    candidateId: candidate.candidateId,
+    challengeId: "a".repeat(32),
     evidence: [
       { kind: "domain_control", verification: { verified: true, method: "dns_txt" } },
       { kind: "official_relationship", independent: true, entityMatch: true }
     ],
     verification: { verified: true, independent: true, entityMatch: true }
-  };
-  delete input.verifyRegistryEvidence;
-  delete input.verifyDomainChallenge;
-  const result = await verifyPublisherEvidenceForHumanReview(input);
+  });
   assert.equal(result.eligibleForHumanReview, false);
   assert.equal(result.status, "unverified_publisher_evidence");
+  assert.equal(result.reason, "trusted_server_dependencies_missing");
 });
 
-test("registry mismatch blocks review even if domain control succeeds", async () => {
-  const input = { ...deps(), verifyRegistryEvidence: async () => ({
-    status: "unverified_registry_evidence",
-    eligibleForHumanReview: false,
-    eligibleForInventoryApproval: false,
-    reason: "registry_legal_name_mismatch"
-  }) };
+test("registry identity mismatch blocks review even if a DNS challenge is available", async () => {
+  const { input } = await setup({
+    fetchImpl: async () => createResponse({ ...officialRecord, legalName: "Different Company Ltd" })
+  });
   const result = await verifyPublisherEvidenceForHumanReview(input);
   assert.equal(result.eligibleForHumanReview, false);
   assert.equal(result.reason, "registry_legal_name_mismatch");
 });
 
 test("domain challenge failure blocks review even if official registry matches", async () => {
-  const input = { ...deps(), verifyDomainChallenge: async () => ({
-    ok: false, status: 409, error: "domain_control_proof_mismatch"
-  }) };
+  const { input } = await setup({
+    proofResolver: async () => ({
+      hostname: candidate.hostname,
+      method: "dns_txt",
+      value: "pinkqueenplus-verification=" + "f".repeat(64)
+    })
+  });
   const result = await verifyPublisherEvidenceForHumanReview(input);
   assert.equal(result.status, "registry_identity_evidenced");
   assert.equal(result.eligibleForHumanReview, false);
@@ -80,24 +120,39 @@ test("domain challenge failure blocks review even if official registry matches",
 });
 
 test("candidate identity must come from the server-side candidate store", async () => {
-  const input = { ...deps(), candidateStore: { getById: async () => null } };
+  const { input } = await setup({
+    candidateStore: { getById: async () => null }
+  });
   const result = await verifyPublisherEvidenceForHumanReview(input);
   assert.equal(result.reason, "candidate_not_found");
   assert.equal(result.eligibleForHumanReview, false);
 });
 
-test("domain proof must bind to the exact stored candidate and hostname", async () => {
-  const input = { ...deps(), verifyDomainChallenge: async () => ({
-    ok: true, status: 200,
-    verification: { verified: true, method: "dns_txt", candidateId: candidate.candidateId, hostname: "attacker.example" }
-  }) };
+test("domain proof must bind to the exact hostname loaded from the candidate store", async () => {
+  const { input } = await setup({
+    candidateStore: { getById: async () => ({
+      ...candidate,
+      hostname: "attacker.example"
+    }) }
+  });
   const result = await verifyPublisherEvidenceForHumanReview(input);
-  assert.equal(result.reason, "domain_challenge_binding_mismatch");
+  assert.equal(result.status, "registry_identity_evidenced");
   assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.eligibleForInventoryApproval, false);
+});
+
+test("challenge cannot be replayed after a successful human-review evidence check", async () => {
+  const { input } = await setup();
+  const first = await verifyPublisherEvidenceForHumanReview(input);
+  const second = await verifyPublisherEvidenceForHumanReview(input);
+  assert.equal(first.status, "human_review_required");
+  assert.equal(second.status, "registry_identity_evidenced");
+  assert.equal(second.eligibleForHumanReview, false);
 });
 
 test("no result from this orchestrator can approve inventory", async () => {
-  const result = await verifyPublisherEvidenceForHumanReview(deps());
+  const { input } = await setup();
+  const result = await verifyPublisherEvidenceForHumanReview(input);
   assert.equal(result.eligibleForInventoryApproval, false);
   assert.equal(result.status, "human_review_required");
 });
