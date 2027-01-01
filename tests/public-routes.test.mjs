@@ -211,3 +211,10 @@ test("all CI browser and SEO checks avoid the intentionally blocked Preview Page
   assert.match(combined, /pinkqueenplus-ads-global\.pages\.dev/);
   assert.doesNotMatch(combined, /pinkqueenplus-ads-preview\.pages\.dev/);
 });
+
+test("Pages smoke audit checks the canonical Global hostname, not the blocked Preview hostname", async () => {
+  const smoke = await read("../scripts/pages-preview-smoke.mjs");
+  assert.match(smoke, /PAGES_CANONICAL_URL/);
+  assert.match(smoke, /sitemap\.text\.includes\(canonicalHost\)/);
+  assert.doesNotMatch(smoke, /pinkqueenplus-ads-preview\.pages\.dev/);
+});
