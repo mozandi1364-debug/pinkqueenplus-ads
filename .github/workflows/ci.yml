@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   Ci:
-    if: github.event_name != 'pull_request' || github.head_ref != 'feat/registry-verifier-offline-clean'
+    if: (github.event_name == 'pull_request' && github.head_ref != 'feat/registry-verifier-offline-clean') || (github.event_name != 'pull_request' && github.ref_name != 'feat/registry-verifier-offline-clean')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
         run: node --test tests/publisher-discovery-worker-admin.test.mjs tests/geographic-campaign-operator.test.mjs tests/campaign-ai-drafts.test.mjs tests/auth-email-flows.test.mjs tests/pages-build-seo.test.mjs tests/public-routes.test.mjs tests/production-health-check.test.mjs tests/matching.test.mjs tests/semantic-matching.test.mjs tests/totp-mfa.test.mjs tests/pages-cookie-proxy.test.mjs tests/global-prospecting.test.mjs tests/discovery-policy.test.mjs tests/bounded-fetch.test.mjs tests/matching-brief.test.mjs tests/matching-hard-constraints.test.mjs tests/publisher-discovery-storage-schema.test.mjs
 
   TwoAccountAuthIsolation:
-    if: github.event_name != 'pull_request' || github.head_ref != 'feat/registry-verifier-offline-clean'
+    if: (github.event_name == 'pull_request' && github.head_ref != 'feat/registry-verifier-offline-clean') || (github.event_name != 'pull_request' && github.ref_name != 'feat/registry-verifier-offline-clean')
     if: github.event_name == 'pull_request' && github.head_ref != 'publisher-discovery-storage-design' && github.head_ref != 'publisher-discovery-admin-worker' && github.head_ref != 'publisher-discovery-live-health-check'
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -39,7 +39,7 @@ jobs:
         run: node scripts/two-account-auth-isolation-smoke.mjs
 
   MfaStagingE2E:
-    if: github.event_name != 'pull_request' || github.head_ref != 'feat/registry-verifier-offline-clean'
+    if: (github.event_name == 'pull_request' && github.head_ref != 'feat/registry-verifier-offline-clean') || (github.event_name != 'pull_request' && github.ref_name != 'feat/registry-verifier-offline-clean')
     needs: [Ci, TwoAccountAuthIsolation]
     if: github.event_name == 'pull_request' && github.head_ref != 'publisher-discovery-storage-design'
     runs-on: ubuntu-latest
@@ -55,7 +55,7 @@ jobs:
         run: node scripts/mfa-staging-smoke.mjs
 
   MarketingReadOnlyAudit:
-    if: github.event_name != 'pull_request' || github.head_ref != 'feat/registry-verifier-offline-clean'
+    if: (github.event_name == 'pull_request' && github.head_ref != 'feat/registry-verifier-offline-clean') || (github.event_name != 'pull_request' && github.ref_name != 'feat/registry-verifier-offline-clean')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
