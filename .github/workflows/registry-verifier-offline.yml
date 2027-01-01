@@ -16,6 +16,7 @@ on:
       - "outreach/publisher-authorization-replay-d1.mjs"
       - "tests/publisher-authorization-replay-d1.test.mjs"
       - "tests/publisher-authorization-replay-worker-binding.test.mjs"
+      - "tests/publisher-authorization-replay-sqlite.test.mjs"
       - "worker.js"
       - "migrations/20270101_publisher_authorization_replays.sql"
       - ".github/workflows/registry-verifier-offline.yml"
@@ -53,4 +54,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run isolated offline registry verifier tests
-        run: node --test tests/publisher-registry-evidence-verifier.test.mjs tests/publisher-evidence-orchestrator.test.mjs tests/publisher-representative-evidence.test.mjs tests/publisher-authorization-replay-d1.test.mjs tests/publisher-authorization-replay-worker-binding.test.mjs
+        run: node --test tests/publisher-registry-evidence-verifier.test.mjs tests/publisher-evidence-orchestrator.test.mjs tests/publisher-representative-evidence.test.mjs tests/publisher-authorization-replay-d1.test.mjs tests/publisher-authorization-replay-worker-binding.test.mjs tests/publisher-authorization-replay-sqlite.test.mjs
