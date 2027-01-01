@@ -64,7 +64,7 @@ test("all geographic market pages are noindex and excluded from the XML sitemap"
     const page = await read(path);
     assert.match(page, /<meta name=["']robots["'] content=["']noindex,nofollow["']>/i, path);
   }
-  assert.match(headers, /\/markets\/\*\\n  X-Robots-Tag: noindex, nofollow/);
+  assert.match(headers, /"\\/markets\\/\\*"/);\n  assert.match(headers, /"  X-Robots-Tag: noindex, nofollow"/);
   assert.doesNotMatch(sitemap, /<loc>[^<]*\/markets\//i);
 });
 
