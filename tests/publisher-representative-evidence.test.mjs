@@ -1,0 +1,132 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { verifyPublisherRepresentativeEvidence } from "../outreach/publisher-representative-evidence.mjs";
+
+const now = Date.parse("2027-01-01T12:00:00.000Z");
+const candidate = Object.freeze({
+  candidateId: "candidate_12345678",
+  hostname: "publisher.example",
+  legalName: "Publisher Example Ltd",
+  registrationId: "REG-123"
+});
+const documentBytes = new TextEncoder().encode("signed authorization document fixture");
+const digest = "a".repeat(64);
+const signerHash = "b".repeat(64);
+
+function base(overrides = {}) {
+  return {
+    candidateId: candidate.candidateId,
+    documentBytes,
+    candidateStore: { getById: async id => id === candidate.candidateId ? candidate : null },
+    verifyOfficialOfficerRecord: async () => ({
+      verified: true,
+      sourceId: "official-register",
+      registrationId: "REG123",
+      legalName: candidate.legalName,
+      retrievedAt: now,
+      officers: [{ subjectHash: signerHash, role: "director", appointedAt: now - 86400000, resignedAt: null }]
+    }),
+    verifySignedAuthorization: async () => ({
+      signatureValid: true,
+      documentDigest: digest,
+      documentType: "board_resolution",
+      candidateRegistrationId: "REG-123",
+      candidateLegalName: candidate.legalName,
+      candidateHostname: candidate.hostname,
+      scope: ["advertising_partnership", "publisher_profile_submission"],
+      issuedAt: now - 60000,
+      expiresAt: now + 86400000,
+      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64) }]
+    }),
+    now,
+    ...overrides
+  };
+}
+
+test("matching active official officer and verified scoped authorization enters human review only", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base());
+  assert.equal(result.status, "representative_evidence_pending_human_review");
+  assert.equal(result.eligibleForHumanReview, true);
+  assert.equal(result.eligibleForInventoryApproval, false);
+  assert.equal(result.evidence.signerCount, 1);
+});
+
+test("browser-supplied verification flags cannot replace trusted verification adapters", async () => {
+  const result = await verifyPublisherRepresentativeEvidence({
+    candidateId: candidate.candidateId,
+    documentBytes,
+    verified: true,
+    signatureValid: true,
+    officers: [{ subjectHash: signerHash, role: "director" }]
+  });
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "trusted_authority_verifiers_missing");
+});
+
+test("rejects a signer who is not listed as an active officer in the official record", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifyOfficialOfficerRecord: async () => ({
+      verified: true, sourceId: "official-register", registrationId: "REG123",
+      legalName: candidate.legalName, retrievedAt: now,
+      officers: [{ subjectHash: "d".repeat(64), role: "director", appointedAt: now - 1000, resignedAt: null }]
+    })
+  }));
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "signer_not_in_active_officer_record");
+});
+
+test("rejects unsigned or invalid authorization documents", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifySignedAuthorization: async () => ({ signatureValid: false })
+  }));
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "authorization_signature_invalid");
+});
+
+test("rejects a signed document for another hostname or legal entity", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifySignedAuthorization: async () => ({
+      signatureValid: true, documentDigest: digest, documentType: "board_resolution",
+      candidateRegistrationId: "REG-123", candidateLegalName: candidate.legalName,
+      candidateHostname: "other.example",
+      scope: ["advertising_partnership", "publisher_profile_submission"],
+      issuedAt: now - 60000, expiresAt: now + 86400000,
+      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64) }]
+    })
+  }));
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "authorization_candidate_binding_mismatch");
+});
+
+test("rejects expired, future-dated, or stale official officer evidence", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifyOfficialOfficerRecord: async () => ({
+      verified: true, sourceId: "official-register", registrationId: "REG123",
+      legalName: candidate.legalName, retrievedAt: now - 91 * 86400000,
+      officers: [{ subjectHash: signerHash, role: "director", appointedAt: now - 86400000, resignedAt: null }]
+    })
+  }));
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "official_officer_record_stale");
+});
+
+test("rejects a document without the required partnership and profile scope", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifySignedAuthorization: async () => ({
+      signatureValid: true, documentDigest: digest, documentType: "board_resolution",
+      candidateRegistrationId: "REG-123", candidateLegalName: candidate.legalName,
+      candidateHostname: candidate.hostname, scope: ["general_correspondence"],
+      issuedAt: now - 60000, expiresAt: now + 86400000,
+      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64) }]
+    })
+  }));
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "authorization_scope_insufficient");
+});
+
+test("does not claim to establish legal authority or approve inventory", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base());
+  assert.equal(result.eligibleForInventoryApproval, false);
+  assert.equal(result.status, "representative_evidence_pending_human_review");
+  assert.ok(result.limitations.some(value => value.includes("does not establish legal authority")));
+});
