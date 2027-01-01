@@ -46,7 +46,7 @@ test("legacy listing pricing migration removes only the obsolete columns and pre
     assert.ok(columns.includes("status"));
 
     const listing = db.prepare("SELECT id, owner_id, title, monthly_reach FROM pp_listings WHERE id = ?").get("listing-1");
-    assert.deepEqual(listing, {
+    assert.deepEqual({ ...listing }, {
       id: "listing-1",
       owner_id: "owner-1",
       title: "Publisher",
