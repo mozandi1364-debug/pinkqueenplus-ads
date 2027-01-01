@@ -52,7 +52,7 @@ function activeOfficer(officer, now) {
  */
 export async function verifyPublisherRepresentativeEvidence({
   candidateId, documentBytes, candidateStore,
-  verifyOfficialOfficerRecord, verifySignedAuthorization,
+  verifyOfficialOfficerRecord, verifySignedAuthorization, authorizationReplayStore,
   now = Date.now()
 } = {}) {
   try {
@@ -63,6 +63,9 @@ export async function verifyPublisherRepresentativeEvidence({
         typeof verifyOfficialOfficerRecord !== "function" ||
         typeof verifySignedAuthorization !== "function") {
       return fail("trusted_authority_verifiers_missing");
+    }
+    if (!authorizationReplayStore || typeof authorizationReplayStore.claimOnce !== "function") {
+      return fail("authorization_replay_store_missing");
     }
     if (!Number.isSafeInteger(now) || now < 0) return fail("invalid_verifier_clock");
     if (!(documentBytes instanceof Uint8Array) || documentBytes.byteLength < 1 ||
@@ -181,6 +184,22 @@ export async function verifyPublisherRepresentativeEvidence({
       if (!officers.some(officer => officer.subjectHash === signer.subjectHash)) {
         return fail("signer_not_in_active_officer_record");
       }
+    }
+
+    // Atomically consume this authorization only after all evidence checks pass.
+    // Production adapters must implement claimOnce as a durable, cross-instance
+    // atomic insert-if-absent with expiry; a process-local Set is not sufficient.
+    try {
+      const claimed = await authorizationReplayStore.claimOnce(Object.freeze({
+        key: `${candidateId}:${authorizationDigest}`,
+        candidateId,
+        documentDigest: authorizationDigest,
+        expiresAt: authorizationExpiresAt,
+        now
+      }));
+      if (claimed !== true) return fail("authorization_replay_detected");
+    } catch {
+      return fail("authorization_replay_store_unavailable");
     }
 
     return {
