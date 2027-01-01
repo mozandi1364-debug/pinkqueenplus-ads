@@ -164,5 +164,6 @@ test("records source and observation metadata but never approves inventory", asy
   assert.equal(result.evidence.sourceId, "test-registry");
   assert.equal(result.evidence.observedAt, new Date(now).toISOString());
   assert.equal(result.evidence.recordUrl, "https://registry.example/api/companies/REG-123");
+  assert.match(result.evidence.evidenceSha256, /^[a-f0-9]{64}$/);
   assert.equal(result.eligibleForInventoryApproval, false);
 });
