@@ -102,6 +102,8 @@ export async function verifyOfficialRegistryEvidence({
     try { payload = JSON.parse(body); } catch { return fail("registry_response_invalid_json"); }
     const record = await parseRecord(payload);
     if (!record || typeof record !== "object" || Array.isArray(record)) return fail("registry_record_not_found_or_malformed");
+    const digestBuffer = await globalThis.crypto.subtle.digest("SHA-256", combined);
+    const evidenceSha256 = Array.from(new Uint8Array(digestBuffer), byte => byte.toString(16).padStart(2, "0")).join("");
     if (normalizeRegistrationId(record.registrationId) !== registrationId) return fail("registry_registration_id_mismatch");
     if (normalizeLegalName(record.legalName) !== legalName) return fail("registry_legal_name_mismatch");
     if (!policy.activeStatuses.includes(requiredString(record.status, "registry_status", 64).toUpperCase())) return fail("registry_entity_not_active");
@@ -114,7 +116,7 @@ export async function verifyOfficialRegistryEvidence({
       eligibleForInventoryApproval: false,
       candidateId,
       evidence: {
-        sourceId: policy.id, recordUrl: url.href, observedAt: new Date(now).toISOString(),
+        sourceId: policy.id, recordUrl: url.href, observedAt: new Date(now).toISOString(), evidenceSha256,
         recordUpdatedAt: new Date(updatedAt).toISOString(), registrationId, legalName,
         entityStatus: record.status.toUpperCase(), hostname, evidenceType: "official_registry_record"
       },
