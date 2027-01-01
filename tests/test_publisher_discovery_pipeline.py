@@ -116,6 +116,10 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(rejected, 1)
         self.assertTrue(contains_monetary_data("€250 per placement"))
         self.assertTrue(contains_monetary_data("500 USD"))
+        self.assertTrue(contains_monetary_data("250€ per placement"))
+        self.assertTrue(contains_monetary_data("250 € per placement"))
+        self.assertTrue(contains_monetary_data("250 per ad"))
+        self.assertTrue(contains_monetary_data("EUR 250 per story"))
         self.assertFalse(contains_monetary_data("Sponsored newsletters"))
 
     def test_pricing_is_not_an_allowed_extraction_field(self):
