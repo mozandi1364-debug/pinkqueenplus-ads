@@ -1,6 +1,13 @@
 name: Offline registry evidence verifier tests
 
 on:
+  push:
+    branches:
+      - feat/registry-verifier-offline-clean
+    paths:
+      - "outreach/publisher-registry-evidence-verifier.mjs"
+      - "tests/publisher-registry-evidence-verifier.test.mjs"
+      - ".github/workflows/registry-verifier-offline.yml"
   pull_request:
     branches:
       - main
