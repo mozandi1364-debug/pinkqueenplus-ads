@@ -84,29 +84,6 @@ export async function verifyPublisherRepresentativeEvidence({
 
     let official, signed;
     try {
-      official = await verifyOfficialOfficerRecord(Object.freeze({
-        candidateId, legalName: candidate.legalName,
-        registrationId: candidate.registrationId, now
-      }));
-    } catch {
-      return fail("official_officer_record_unavailable");
-    }
-    if (!official || official.verified !== true ||
-        typeof official.sourceId !== "string" || !official.sourceId.trim() ||
-        normalizeRegistrationId(official.registrationId) !== registrationId ||
-        normalizeName(official.legalName) !== legalName) {
-      return fail("official_officer_record_mismatch");
-    }
-    if (!Number.isSafeInteger(official.retrievedAt) ||
-        official.retrievedAt > now ||
-        now - official.retrievedAt > MAX_OFFICER_RECORD_AGE_DAYS * DAY_MS) {
-      return fail("official_officer_record_stale");
-    }
-    if (!Array.isArray(official.officers) || official.officers.length > 500) {
-      return fail("official_officer_list_invalid");
-    }
-
-    try {
       signed = await verifySignedAuthorization(documentBytes, Object.freeze({
         candidateId, legalName: candidate.legalName,
         registrationId: candidate.registrationId, hostname: candidate.hostname, now
@@ -135,8 +112,42 @@ export async function verifyPublisherRepresentativeEvidence({
         signed.expiresAt <= signed.issuedAt) {
       return fail("authorization_document_expired_or_stale");
     }
-    if (!Array.isArray(signed.signers) || signed.signers.length < 1 || signed.signers.length > 5) {
+    if (!Array.isArray(signed.signers) || signed.signers.length < 1 || signed.signers.length > 5 ||
+        signed.signers.some(signer => !signer || !isHash(signer.subjectHash) ||
+          !isHash(signer.certificateFingerprint) ||
+          typeof signer.subjectName !== "string" || !signer.subjectName.trim() || signer.subjectName.length > 256)) {
       return fail("authorization_signers_invalid");
+    }
+
+    // The cryptographic adapter has verified each certificate/signature.
+    // Pass only those verified signer identities to the official-register
+    // adapter so it can perform an exact, jurisdiction-specific identity match.
+    try {
+      official = await verifyOfficialOfficerRecord(Object.freeze({
+        candidateId, legalName: candidate.legalName,
+        registrationId: candidate.registrationId, now,
+        signerIdentities: signed.signers.map(signer => Object.freeze({
+          subjectHash: signer.subjectHash,
+          subjectName: signer.subjectName,
+          certificateFingerprint: signer.certificateFingerprint
+        }))
+      }));
+    } catch {
+      return fail("official_officer_record_unavailable");
+    }
+    if (!official || official.verified !== true ||
+        typeof official.sourceId !== "string" || !official.sourceId.trim() ||
+        normalizeRegistrationId(official.registrationId) !== registrationId ||
+        normalizeName(official.legalName) !== legalName) {
+      return fail("official_officer_record_mismatch");
+    }
+    if (!Number.isSafeInteger(official.retrievedAt) ||
+        official.retrievedAt > now ||
+        now - official.retrievedAt > MAX_OFFICER_RECORD_AGE_DAYS * DAY_MS) {
+      return fail("official_officer_record_stale");
+    }
+    if (!Array.isArray(official.officers) || official.officers.length > 500) {
+      return fail("official_officer_list_invalid");
     }
     const officers = official.officers.filter(officer => activeOfficer(officer, now));
     const signerHashes = new Set();
