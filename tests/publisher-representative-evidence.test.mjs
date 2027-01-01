@@ -128,5 +128,5 @@ test("does not claim to establish legal authority or approve inventory", async (
   const result = await verifyPublisherRepresentativeEvidence(base());
   assert.equal(result.eligibleForInventoryApproval, false);
   assert.equal(result.status, "representative_evidence_pending_human_review");
-  assert.ok(result.limitations.some(value => value.includes("does not establish legal authority")));
+  assert.ok(result.limitations.some(value => value.includes("does not establish that the signers have sufficient legal authority")));
 });
