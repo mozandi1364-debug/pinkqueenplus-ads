@@ -58,3 +58,37 @@ The current domain proof implementation uses a narrowly scoped DNS TXT challenge
 The legacy offline `evaluatePublisherProvenance` helper still evaluates caller-provided evidence objects and must not be used as a production trust boundary. Production/server integration must call the new composition module with trusted server dependencies, not accept its output fields from clients.
 
 No candidate database, Worker route, staging, or production system is connected by this change. The tests use in-memory stores and fixture responses only.
+
+
+## Additional official-source review — domain-to-entity linkage (1 Jan 2027)
+
+A second pass checked whether another free government register can supply the missing official website/domain-to-legal-entity relationship. This review was documentation-only: no API calls to registries, no account creation, no domain/DNS lookup, and no crawl.
+
+| Jurisdiction/source | What the official source documents | Website/domain linkage | Decision |
+|---|---|---|---|
+| Singapore — ACRA Open Data | Free datasets and APIs; current entity dataset exposes UEN, status, name, entity type, registration date and registered address fields. | No website/domain field in the published open dataset schema. The separate Business Profile API is part of the ACRA API Marketplace and requires an EIQ subscription. | Use only for free identity/status matching; do not use the subscription API. |
+| India — MCA / OGD Company Master Data | CIN, legal name, status, class/category, registration details and related company master fields; official catalogue shows monthly data and an API resource. | No website/domain field in the published catalogue/schema examined. | Identity/status only; no domain linkage. |
+| Hong Kong — Companies Registry / DATA.GOV.HK | Official machine-readable API for live local companies' registered office address, updated daily. | The documented resource is an address dataset; no company website/domain field is documented. | Useful for identity/address cross-check only. |
+| United Kingdom — Companies House | Free public company data and official profile API; profile operation is `GET /company/{companyNumber}`. | Companies House states it does not collect company website addresses, so it cannot be the domain-linkage authority. | Identity/status only. |
+| Singapore — Companies.sg | Third-party API requires account sign-in and a token; its fields include a public directory URL. | Not the official registry and not a government-issued company-domain attestation. | Excluded from authoritative proof; no external account/token or paid/credit service. |
+
+### Important trust-boundary conclusion
+
+The combination of (a) an official record proving that a legal entity exists and (b) a DNS challenge proving that someone controls a hostname **does not prove that the legal entity owns, operates, or authorizes that hostname**. The two facts may refer to different parties.
+
+Therefore the orchestrator's positive result must continue to mean only **eligible for human review**, never “verified publisher”, “company-owned domain”, or “approved inventory”. Human reviewers must obtain a third relationship/authority item before accepting the publisher, such as an independently verifiable official filing, regulator/licensing record, government supplier record, or signed authorization from a person whose authority is independently checked. A self-uploaded letter or an email address alone is not independent proof.
+
+No currently reviewed zero-cost official source provides a universal machine-readable domain-to-entity field for the pilot jurisdictions. Do not build a country adapter that infers the link from name similarity, website footer, WHOIS, DNS control alone, or a third-party directory. Keep automatic publisher approval disabled.
+
+### Primary references reviewed
+
+- Singapore ACRA Open Data Initiative (free machine-readable datasets; published fields): https://www.acra.gov.sg/resources/open-data-initiative/
+- Singapore ACRA registered-entity dataset schema and Open Data Licence: https://data.gov.sg/datasets/d_3f960c10fed6145404ca7b821f263b87/view
+- Singapore ACRA Business Profile API subscription notice: https://www.acra.gov.sg/news-events/news-announcements/905/
+- India MCA Company Master Data catalogue: https://data.gov.in/catalog/company-master-data
+- Hong Kong DATA.GOV.HK official registered-office-address API: https://data.gov.hk/en-data/dataset/hk-cr-crdata-list-addr/resource/1214e348-7069-440e-8144-6483fc944090
+- UK Companies House official company-profile API: https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/company-profile
+- UK Companies House public-register guidance: https://www.gov.uk/guidance/searching-the-companies-house-register
+- UK Companies House developer forum statement that website addresses are not collected: https://forum.companieshouse.gov.uk/t/website-field-in-the-api/12907
+
+This remains a dated feasibility review, not a live registry verification or legal opinion.
