@@ -63,7 +63,7 @@ test("six dedicated market pages retain canonical metadata but are noindex and e
 test("public capability registry has a fresh revision, unique entries and no sensitive fields", async () => {
   const registry = JSON.parse(await read("../status/capabilities.json"));
   assert.equal(registry.revision, "2027-01-01.1");
-  assert.equal(registry.reviewedAt, "2026-12-31");
+  assert.equal(registry.reviewedAt, "2027-01-01");
   assert.ok(Array.isArray(registry.capabilities) && registry.capabilities.length >= 9);
   const names = registry.capabilities.map(item => item.name);
   assert.equal(new Set(names).size, names.length, "Capability names must be unique.");
