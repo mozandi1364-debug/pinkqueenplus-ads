@@ -92,9 +92,10 @@ export async function verifyPublisherEvidenceForHumanReview({
     },
     approval: "human_approval_required",
     limitations: [
-      "Both checks establish only the configured official-record match and current domain control.",
-      "They do not establish signatory authority, consent to advertising, audience metrics, or free inventory.",
-      "Human review is mandatory; publisher and inventory approval remain false."
+      "The registry check establishes only the legal-entity identity and status fields published by the configured official source.",
+      "The DNS challenge establishes control of the hostname by the challenge respondent, not that the legal entity owns, operates, or authorizes that hostname.",
+      "The combined checks do not establish the legal entity's relationship to the hostname, signatory authority, consent to advertising, audience metrics, or free inventory.",
+      "Human review must obtain independent entity-to-domain and contracting-authority evidence; publisher and inventory approval remain false."
     ]
   };
 }
