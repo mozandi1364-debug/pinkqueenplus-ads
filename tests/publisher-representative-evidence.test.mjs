@@ -169,3 +169,32 @@ test("rejects a verifier digest that is not the SHA-256 of the submitted documen
   assert.equal(result.eligibleForHumanReview, false);
   assert.equal(result.reason, "authorization_document_digest_mismatch");
 });
+
+test("snapshots submitted bytes before asynchronous signature verification", async () => {
+  const submitted = new TextEncoder().encode("signed authorization document fixture");
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    documentBytes: submitted,
+    verifySignedAuthorization: async bytes => {
+      const verifiedDigest = Array.from(
+        new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes)),
+        byte => byte.toString(16).padStart(2, "0")
+      ).join("");
+      submitted[0] ^= 0xff;
+      return {
+        signatureValid: true,
+        documentDigest: verifiedDigest,
+        documentType: "board_resolution",
+        candidateRegistrationId: "REG-123",
+        candidateLegalName: candidate.legalName,
+        candidateHostname: candidate.hostname,
+        scope: ["advertising_partnership", "publisher_profile_submission"],
+        issuedAt: now - 60000,
+        expiresAt: now + 86400000,
+        signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64), subjectName: "Director Example" }]
+      };
+    }
+  }));
+  assert.equal(result.status, "representative_evidence_pending_human_review");
+  assert.equal(result.eligibleForHumanReview, true);
+  assert.equal(result.eligibleForInventoryApproval, false);
+});
