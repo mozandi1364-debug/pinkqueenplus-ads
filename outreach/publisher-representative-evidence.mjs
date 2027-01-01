@@ -73,11 +73,16 @@ export async function verifyPublisherRepresentativeEvidence({
     catch { return fail("candidate_store_unavailable"); }
     if (!candidate || candidate.candidateId !== candidateId) return fail("candidate_not_found");
 
+    // Copy candidate identity primitives immediately; the store may return
+    // a mutable object that must not change across later asynchronous calls.
+    const candidateLegalName = candidate.legalName;
+    const candidateRegistrationId = candidate.registrationId;
+    const candidateHostname = candidate.hostname;
     let legalName, registrationId, hostname;
     try {
-      legalName = normalizeName(candidate.legalName);
-      registrationId = normalizeRegistrationId(candidate.registrationId);
-      hostname = normalizeHostname(candidate.hostname);
+      legalName = normalizeName(candidateLegalName);
+      registrationId = normalizeRegistrationId(candidateRegistrationId);
+      hostname = normalizeHostname(candidateHostname);
     } catch {
       return fail("candidate_identity_incomplete");
     }
@@ -89,8 +94,8 @@ export async function verifyPublisherRepresentativeEvidence({
     let official, signed;
     try {
       signed = await verifySignedAuthorization(new Uint8Array(documentSnapshot), Object.freeze({
-        candidateId, legalName: candidate.legalName,
-        registrationId: candidate.registrationId, hostname: candidate.hostname, now
+        candidateId, legalName: candidateLegalName,
+        registrationId: candidateRegistrationId, hostname: candidateHostname, now
       }));
     } catch {
       return fail("authorization_signature_unverifiable");
@@ -144,8 +149,8 @@ export async function verifyPublisherRepresentativeEvidence({
     // Pass only snapshotted verified identities to the official-register adapter.
     try {
       official = await verifyOfficialOfficerRecord(Object.freeze({
-        candidateId, legalName: candidate.legalName,
-        registrationId: candidate.registrationId, now,
+        candidateId, legalName: candidateLegalName,
+        registrationId: candidateRegistrationId, now,
         signerIdentities: verifiedSigners.map(signer => Object.freeze({ ...signer }))
       }));
     } catch {
