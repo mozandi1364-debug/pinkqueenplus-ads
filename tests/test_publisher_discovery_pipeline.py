@@ -2,7 +2,7 @@ import tempfile, unittest
 from unittest.mock import patch
 from pathlib import Path
 from scripts.publisher_discovery_pipeline import (
-    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence, safe_get
+    normalize_domain, same_origin, evidence_present, parse_html, init_db, ingest, validate_extraction, official_ad_urls, normalize_confidence, safe_get, FIELDS, contains_monetary_data
 )
 
 class PipelineTests(unittest.TestCase):
@@ -32,11 +32,24 @@ class PipelineTests(unittest.TestCase):
         source="Our publication offers sponsored newsletters to industry readers."
         obj={"facts":[
             {"field":"advertising_product","value":"Sponsored newsletters","evidence_quote":"offers sponsored newsletters to industry readers"},
-            {"field":"pricing","value":"$500","evidence_quote":"Pricing starts at $500 per placement"}],
+            {"field":"audience","value":"Business readers","evidence_quote":"This unsupported quote is not on the source"}],
             "confidence":0.9}
         facts,rejected=validate_extraction(obj,source)
         self.assertEqual(len(facts),1)
         self.assertEqual(rejected,1)
+
+    def test_monetary_fields_and_values_are_rejected(self):
+        self.assertNotIn("pricing", FIELDS)
+        self.assertNotIn("budget", FIELDS)
+        self.assertNotIn("currency", FIELDS)
+        self.assertTrue(contains_monetary_data("€250 per placement"))
+        self.assertTrue(contains_monetary_data("USD 500 monthly"))
+        self.assertFalse(contains_monetary_data("Sponsored newsletter"))
+        source = "Advertise with us for €250 per placement."
+        payload = {"facts": [{"field": "advertising_product", "value": "€250 per placement", "evidence_quote": "Advertise with us for €250 per placement"}], "confidence": 0.9}
+        accepted, rejected = validate_extraction(payload, source)
+        self.assertEqual(accepted, [])
+        self.assertEqual(rejected, 1)
 
     def test_confidence_percentage_is_normalized(self):
         self.assertEqual(normalize_confidence({"confidence":100})["confidence"],1.0)
