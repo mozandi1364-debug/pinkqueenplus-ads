@@ -20,7 +20,8 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
   await check("worker_health_and_database", worker + "/api/health", 200,
     ({ body }) => body?.status === "operational" && body?.database === "connected");
   await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", [401, 403]);
-  await check("unauthenticated_publisher_discovery_report_denied", worker + "/api/admin/publisher-discovery/report", 403);
+  // Both 401 (unauthenticated) and 403 (forbidden) correctly deny an unauthenticated admin request.
+  await check("unauthenticated_publisher_discovery_report_denied", worker + "/api/admin/publisher-discovery/report", [401, 403]);
   const cacheBust = "?_healthcheck=" + Date.now();
   await check("public_homepage_available", pages + "/" + cacheBust, 200,
     ({ bodyText, response }) => (response.headers.get("content-type") || "").includes("text/html") && /<html[\s>]/i.test(bodyText));

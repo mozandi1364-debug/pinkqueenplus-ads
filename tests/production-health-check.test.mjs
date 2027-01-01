@@ -99,3 +99,22 @@ test("production monitor accepts 401 and 403 for unauthenticated admin listings"
     assert.equal(result.checks.find(item => item.name === "unauthenticated_admin_api_denied").actualStatus, status);
   }
 });
+
+
+test("production monitor accepts 401 and 403 for both unauthenticated admin endpoints", async () => {
+  for (const [listingsStatus, reportStatus] of [[401, 401], [401, 403], [403, 401], [403, 403]]) {
+    const fetcher = async url => {
+      if (url.endsWith("/api/health")) return response(200, { status: "operational", database: "connected" });
+      if (url.endsWith("/api/admin/listings")) return response(listingsStatus, { error: "denied" });
+      if (url.endsWith("/api/admin/publisher-discovery/report")) return response(reportStatus, { error: "denied" });
+      if (url.startsWith("https://pinkqueenplus-ads-global.pages.dev/?_healthcheck=")) return response(200, "<!doctype html><html><body>PinkQueenPlus Ads</body></html>", "text/html; charset=utf-8");
+      if (url.startsWith("https://pinkqueenplus-ads-global.pages.dev/admin/?")) return response(200, '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"></head><body><h1>Restricted workspace</h1></body></html>', "text/html; charset=utf-8");
+      if (url.includes("/listing/")) return response(404);
+      if (url.includes("/sitemap.xml?")) return response(200, "<urlset></urlset>", "application/xml");
+      if (url.endsWith("/status/capabilities.json")) return response(200, { capabilities: ["Authentication", "Messaging", "Moderation", "Email", "Marketplace"].map(name => ({ name })) });
+      throw new Error("Unexpected URL " + url);
+    };
+    const result = await runProductionChecks(fetcher);
+    assert.equal(result.ok, true, listingsStatus + "/" + reportStatus);
+  }
+});
