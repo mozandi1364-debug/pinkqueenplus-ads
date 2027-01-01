@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const axePath = require.resolve("axe-core/axe.min.js");
-const url = process.env.SMOKE_URL || "https://pinkqueenplus-ads-preview.pages.dev/";
+const url = process.env.SMOKE_URL || "https://pinkqueenplus-ads-global.pages.dev/";
 const api = process.env.HIVE_API_URL || "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
 const adminKey = process.env.HIVE_ADMIN_KEY;
 const persistEvidence = process.env.HIVE_PERSIST_EVIDENCE === "true";
