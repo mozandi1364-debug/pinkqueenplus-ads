@@ -96,6 +96,15 @@ test("rejects oversized registry responses before parsing", async () => {
   assert.equal(result.reason, "registry_response_too_large");
 });
 
+test("bounds streamed response bodies even when content-length is missing", async () => {
+  const oversized = new Response("x".repeat(20_000), { headers: { "content-type": "application/json" } });
+  const result = await verifyOfficialRegistryEvidence({
+    candidate, source, recordUrl: "https://registry.example/api/companies/REG-123",
+    fetchImpl: async () => oversized, parseRecord, now
+  });
+  assert.equal(result.reason, "registry_response_too_large");
+});
+
 test("rejects inactive, stale, or future-dated official records", async () => {
   const cases = [
     { ...record, status: "DISSOLVED" },
