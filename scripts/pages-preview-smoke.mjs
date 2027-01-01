@@ -1,4 +1,5 @@
-const base = (process.env.PAGES_PREVIEW_URL || "https://pinkqueenplus-ads-preview.pages.dev").replace(/\/+$/, "");
+const base = (process.env.PAGES_PREVIEW_URL || "https://pinkqueenplus-ads-global.pages.dev").replace(/\/+$/, "");
+const canonicalHost = new URL(process.env.PAGES_CANONICAL_URL || "https://pinkqueenplus-ads-global.pages.dev").hostname;
 const failures = [];
 const checks = {};
 async function request(path, options = {}) {
@@ -88,10 +89,10 @@ check("root_manifest", manifest.response.status === 200 && manifestBody?.start_u
 
 const sitemap = await request("/sitemap.xml");
 check("pages_sitemap", sitemap.response.status === 200 &&
-  sitemap.text.includes("pinkqueenplus-ads-preview.pages.dev") &&
+  sitemap.text.includes(canonicalHost) &&
   !sitemap.text.includes("mozandi1364-debug.github.io"), {
   status: sitemap.response.status,
-  pagesCanonicalPresent: sitemap.text.includes("pinkqueenplus-ads-preview.pages.dev"),
+  pagesCanonicalPresent: sitemap.text.includes(canonicalHost),
   githubHostPresent: sitemap.text.includes("mozandi1364-debug.github.io"),
   snippet: sitemap.text.slice(0, 500)
 });

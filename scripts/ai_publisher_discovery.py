@@ -17,6 +17,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse, urljoin, urldefrag
+try:
+    from scripts.monetary_safety import contains_monetary_data, sanitize_extracted_text_fields
+except ModuleNotFoundError as exc:
+    if exc.name != "scripts":
+        raise
+    from monetary_safety import contains_monetary_data, sanitize_extracted_text_fields
 
 AD_PATHS = ("/", "/advertise", "/advertising", "/media-kit", "/mediakit", "/sponsor", "/partnerships", "/about")
 AD_TERMS = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partnership|newsletter|podcast", re.I)
@@ -87,15 +93,15 @@ def evidence_is_present(quote: str, source_text: str) -> bool:
     return len(quote) >= 12 and quote.casefold() in source.casefold()
 
 
-def ollama_extract(text: str, page_url: str, model: str, ollama_url: str) -> dict:
-    schema = {
+def extraction_schema() -> dict:
+    """Structured output schema deliberately excludes every monetary field."""
+    return {
         "type": "object",
         "properties": {
             "publisher_name": {"type": "string"},
             "publisher_type": {"type": "string"},
             "has_advertising_offer": {"type": "boolean"},
             "advertising_products": {"type": "array", "items": {"type": "string"}},
-            "pricing": {"type": "array", "items": {"type": "string"}},
             "audience": {"type": "array", "items": {"type": "string"}},
             "countries": {"type": "array", "items": {"type": "string"}},
             "languages": {"type": "array", "items": {"type": "string"}},
@@ -103,11 +109,21 @@ def ollama_extract(text: str, page_url: str, model: str, ollama_url: str) -> dic
             "evidence_quotes": {"type": "array", "items": {"type": "string"}},
             "confidence": {"type": "number"}
         },
-        "required": ["publisher_name", "publisher_type", "has_advertising_offer", "advertising_products", "pricing", "audience", "countries", "languages", "official_advertising_urls", "evidence_quotes", "confidence"]
+        "required": [
+            "publisher_name", "publisher_type", "has_advertising_offer",
+            "advertising_products", "audience", "countries", "languages",
+            "official_advertising_urls", "evidence_quotes", "confidence"
+        ],
+        "additionalProperties": False
     }
+
+
+def ollama_extract(text: str, page_url: str, model: str, ollama_url: str) -> dict:
+    schema = extraction_schema()
     prompt = (
         "Extract only facts explicitly supported by this public publisher page. "
-        "Do not guess missing prices, audience sizes, geography, languages, or inventory. "
+        "Do not guess missing audience sizes, geography, languages, or inventory. "
+        "Never extract, infer, store, or return monetary amounts, prices, rates, budgets, or currencies. "
         "A publisher is a media owner (news site, magazine, newsletter, podcast, creator, etc.). "
         "A real advertising offer requires an explicit ad, sponsorship, media-kit, or rate-card offer. "
         "Do not extract personal names, email addresses, or phone numbers. "
@@ -180,7 +196,7 @@ async def discover(domains: list[str], args) -> list[dict]:
                         if not same_origin_url(final_url, origin):
                             continue
                         page_text = extract_markdown(result)
-                        if page_text:
+                        if page_text and not contains_monetary_data(final_url):
                             pages.append({"url": final_url, "text": page_text})
                     except Exception:
                         continue
@@ -196,12 +212,14 @@ async def discover(domains: list[str], args) -> list[dict]:
                     except Exception as error:
                         output.append({"domain": domain, "status": "ai_extraction_error", "page_url": page["url"], "reason": type(error).__name__})
                         continue
+                    original_quote_count = len(extracted.get("evidence_quotes", []))
+                    extracted = sanitize_extracted_text_fields(extracted)
                     quotes = extracted.get("evidence_quotes", [])
                     verified_quotes = [q for q in quotes if evidence_is_present(q, page["text"])]
                     ad_urls = []
                     for raw_url in extracted.get("official_advertising_urls", []):
                         absolute = urljoin(page["url"], raw_url)
-                        if same_origin_url(absolute, origin):
+                        if same_origin_url(absolute, origin) and not contains_monetary_data(absolute):
                             ad_urls.append(urldefrag(absolute).url)
                     has_offer = bool(extracted.get("has_advertising_offer")) and bool(verified_quotes) and bool(ad_urls)
                     output.append({
@@ -211,10 +229,10 @@ async def discover(domains: list[str], args) -> list[dict]:
                         "publisher_type": extracted.get("publisher_type", ""),
                         "has_advertising_offer": bool(extracted.get("has_advertising_offer")),
                         "advertising_products": extracted.get("advertising_products", []),
-                        "pricing": extracted.get("pricing", []), "audience": extracted.get("audience", []),
+                        "audience": extracted.get("audience", []),
                         "countries": extracted.get("countries", []), "languages": extracted.get("languages", []),
                         "official_advertising_urls": sorted(set(ad_urls)),
-                        "evidence_quotes": verified_quotes, "unverified_quote_count": len(quotes) - len(verified_quotes),
+                        "evidence_quotes": verified_quotes, "unverified_quote_count": original_quote_count - len(verified_quotes),
                         "confidence": extracted.get("confidence", 0),
                         "verification_rule": "candidate only; exact source quote and same-origin advertising URL required; human review still mandatory"
                     })

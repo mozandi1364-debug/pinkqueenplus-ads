@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - ai-publisher-discovery
+      - poc/deterministic-publisher-discovery-no-pricing
     paths:
       - "scripts/ai_publisher_discovery.py"
       - "tests/test_ai_publisher_discovery.py"

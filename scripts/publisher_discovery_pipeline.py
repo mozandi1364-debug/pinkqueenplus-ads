@@ -10,6 +10,12 @@ from urllib.parse import urljoin, urlparse, urldefrag
 import requests
 import jsonschema
 from requests.exceptions import RequestException
+try:
+    from scripts.monetary_safety import contains_monetary_data
+except ModuleNotFoundError as exc:
+    if exc.name != "scripts":
+        raise
+    from monetary_safety import contains_monetary_data
 from urllib.robotparser import RobotFileParser
 try:
     from scripts.safe_publisher_transport import PinnedHTTPSClient, TransportDenied, resolve_public_addresses
@@ -23,7 +29,7 @@ BOT = "PinkQueenPlusResearchBot"
 USER_AGENT = BOT + "/1.0 (+https://github.com/mozandi1364-debug/pinkqueenplus-ads)"
 PATHS = ("/advertise", "/advertising", "/media-kit", "/mediakit", "/sponsor", "/partnerships", "/")
 TERMS = re.compile(r"advertis|media.?kit|sponsor|rate.?card|partnership|newsletter|podcast|digital.?edition", re.I)
-FIELDS = {"publisher_name", "publisher_type", "advertising_product", "pricing", "audience", "country", "language", "format"}
+FIELDS = {"publisher_name", "publisher_type", "advertising_product", "audience", "country", "language", "format"}
 
 def utcnow():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -94,6 +100,40 @@ def official_ad_urls(page_url, links, origin):
     if same_origin(page_url,origin) and TERMS.search(urlparse(page_url).path):
         urls.add(urldefrag(page_url).url)
     return sorted(urls)
+
+
+
+def deterministic_extract(page_text, page_url, links, origin):
+    """Return a review-only candidate from explicit page wording and official same-origin links."""
+    ad_urls = official_ad_urls(page_url, links, origin)
+    if not ad_urls:
+        return None
+    normalized = " ".join((page_text or "").split())
+    patterns = (
+        re.compile(r"\badvertis(?:e|ing)\s+with\s+us\b", re.I),
+        re.compile(r"\b(?:sponsored|sponsorship)\s+(?:newsletter|podcast|content|article|video|post|edition)s?\b", re.I),
+        re.compile(r"\b(?:newsletter|podcast|magazine|publication)\s+sponsorships?\b", re.I),
+        re.compile(r"\b(?:advertising|sponsorship)\s+(?:opportunities|options|solutions|packages)\b", re.I),
+    )
+    quotes = []
+    for pattern in patterns:
+        for match in pattern.finditer(normalized):
+            quote = match.group(0).strip()
+            if evidence_present(quote, normalized) and quote.casefold() not in {q.casefold() for q in quotes}:
+                quotes.append(quote)
+    if not quotes:
+        return None
+    facts = [
+        {"field": "advertising_product", "value": quote, "evidence_quote": quote}
+        for quote in quotes[:5]
+    ]
+    return {
+        "status": "prospect_needs_human_review",
+        "advertising_url": ad_urls[0],
+        "evidence_quotes": quotes[:5],
+        "facts": facts,
+    }
+
 
 def init_db(path):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -201,7 +241,7 @@ def validate_extraction(obj, source_text):
     for fact in obj["facts"]:
         quote=fact["evidence_quote"]
         value=fact["value"].strip()
-        if evidence_present(quote,source_text) and value and evidence_present(value,quote):
+        if evidence_present(quote,source_text) and value and evidence_present(value,quote) and not contains_monetary_data(value) and not contains_monetary_data(quote):
             accepted.append({"field":fact["field"],"value":value,"evidence_quote":" ".join(quote.split())})
         else: rejected+=1
     return accepted,rejected
@@ -237,7 +277,7 @@ def process_domain(db, domain, args, counters):
             continue
         final,html=data
         page_text,links=parse_html(html,final,origin)
-        if page_text:
+        if page_text and not contains_monetary_data(final):
             pages.append((final,page_text,links,hashlib.sha256(page_text.encode()).hexdigest()))
         counters["pages_fetched"]+=1
     if not pages and counters["page_errors"]>domain_page_errors:
@@ -245,15 +285,20 @@ def process_domain(db, domain, args, counters):
     candidate_count=0
     for page_url,page_text,links,digest in pages:
         if not TERMS.search(page_text) and not links: continue
-        if args.no_ai: continue
-        try:
-            extracted=ollama_extract(page_text,page_url,args.model,args.ollama_url,args.ollama_timeout)
-        except Exception as exc:
-            counters["ai_errors"]+=1
-            raise RuntimeError("ollama_error:"+type(exc).__name__) from exc
-        facts,rejected=validate_extraction(extracted,page_text)
-        counters["invalid_or_unsupported_facts"]+=rejected
-        verified_urls=official_ad_urls(page_url,links,origin)
+        verified_urls=[url for url in official_ad_urls(page_url,links,origin) if not contains_monetary_data(url)]
+        if not args.use_local_ai:
+            extracted=deterministic_extract(page_text,page_url,links,origin)
+            if not extracted:
+                continue
+            facts=extracted["facts"]
+        else:
+            try:
+                extracted=ollama_extract(page_text,page_url,args.model,args.ollama_url,args.ollama_timeout)
+            except Exception as exc:
+                counters["ai_errors"]+=1
+                raise RuntimeError("ollama_error:"+type(exc).__name__) from exc
+            facts,rejected=validate_extraction(extracted,page_text)
+            counters["invalid_or_unsupported_facts"]+=rejected
         if not verified_urls or not any(f["field"] in ("advertising_product","format") for f in facts):
             continue
         for ad_url in verified_urls:
@@ -286,15 +331,20 @@ def export_results(db, jsonl_path, csv_path):
         writer=csv.DictWriter(f,fieldnames=fields); writer.writeheader()
         for row in rows: writer.writerow({k:row[k] for k in fields})
 
-def main():
+def build_parser():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("seeds",type=Path); p.add_argument("--db",type=Path,default=Path("publisher-discovery.sqlite3"))
     p.add_argument("--jsonl",type=Path,default=Path("publisher-prospects.jsonl")); p.add_argument("--csv",type=Path,default=Path("publisher-prospects.csv"))
     p.add_argument("--limit",type=int,default=10); p.add_argument("--delay",type=float,default=1.0); p.add_argument("--timeout",type=int,default=20)
     p.add_argument("--max-pages-per-domain",type=int,default=len(PATHS)); p.add_argument("--ollama-timeout",type=int,default=120)
     p.add_argument("--max-retries",type=int,default=2); p.add_argument("--model",default="qwen2.5:3b")
-    p.add_argument("--ollama-url",default="http://127.0.0.1:11434"); p.add_argument("--no-ai",action="store_true",help="crawl and measure only; does not create prospect records")
-    args=p.parse_args()
+    p.add_argument("--ollama-url",default="http://127.0.0.1:11434"); p.add_argument("--use-local-ai",action="store_true",help="opt in to local Ollama extraction; deterministic extraction is the default")
+    return p
+
+
+def main(argv=None):
+    p=build_parser()
+    args=p.parse_args(argv)
     if args.limit<1 or args.max_pages_per_domain<1 or args.delay<0 or args.max_retries<0 or args.timeout<1 or args.ollama_timeout<1: p.error("limit and max-pages-per-domain must be positive; delay/retries cannot be negative")
     db=init_db(args.db); ingestion=ingest(db,args.seeds)
     counters={k:0 for k in ["robots_fetched","robots_not_found","robots_disallowed","http_requests","pages_fetched","page_not_found","page_errors","ai_errors","invalid_or_unsupported_facts","duplicate_records","evidence_quotes","prospects_added"]}
@@ -325,7 +375,7 @@ def main():
       "total_unique_prospects":db.execute("SELECT COUNT(*) FROM results").fetchone()[0],
       "domains_per_minute":round(processed/elapsed*60,2),"metrics":counters,
       "outputs":{"database":str(args.db),"jsonl":str(args.jsonl),"csv":str(args.csv)},
-      "mode":"crawl_only_no_ai" if args.no_ai else "local_ollama",
+      "mode":"deterministic_no_ai" if not args.use_local_ai else "local_ollama",
       "inventory_status":"prospects_only; no confirmed available inventory"}
     print(json.dumps(summary,ensure_ascii=False,indent=2)); db.close()
 

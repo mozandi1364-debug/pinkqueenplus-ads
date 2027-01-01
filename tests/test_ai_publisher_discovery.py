@@ -1,6 +1,6 @@
 import unittest
 from scripts.ai_publisher_discovery import (
-    normalize_domain, parse_robots, robots_allowed, same_origin_url, evidence_is_present
+    normalize_domain, parse_robots, robots_allowed, same_origin_url, evidence_is_present, extraction_schema, sanitize_extracted_text_fields, contains_monetary_data
 )
 
 
@@ -22,6 +22,33 @@ class DiscoveryHelpersTest(unittest.TestCase):
         self.assertTrue(same_origin_url("https://example.com/advertise", origin))
         self.assertFalse(same_origin_url("https://evil.example/advertise", origin))
         self.assertFalse(same_origin_url("http://example.com/advertise", origin))
+
+    def test_ai_result_sanitizer_removes_monetary_values_from_all_text_fields(self):
+        payload = {
+            "publisher_name": "Example Publisher",
+            "publisher_type": "Magazine",
+            "advertising_products": ["Sponsored newsletter", "Sponsored post for €250"],
+            "audience": ["Technology readers", "500 USD monthly budget"],
+            "countries": ["Germany"],
+            "languages": ["English"],
+            "official_advertising_urls": ["https://example.com/advertise"],
+            "evidence_quotes": ["Advertise with us", "Rate is €250 per placement"],
+            "confidence": 0.9
+        }
+        clean = sanitize_extracted_text_fields(payload)
+        self.assertEqual(clean["advertising_products"], ["Sponsored newsletter"])
+        self.assertEqual(clean["audience"], ["Technology readers"])
+        self.assertEqual(clean["evidence_quotes"], ["Advertise with us"])
+        self.assertEqual(clean["publisher_name"], "Example Publisher")
+        self.assertTrue(contains_monetary_data("€250 per placement"))
+        self.assertFalse(contains_monetary_data("Advertise with us"))
+
+    def test_extraction_schema_has_no_monetary_fields(self):
+        schema = extraction_schema()
+        self.assertNotIn("pricing", schema["properties"])
+        self.assertNotIn("budget", schema["properties"])
+        self.assertNotIn("currency", schema["properties"])
+        self.assertFalse(schema.get("additionalProperties", True))
 
     def test_evidence_requires_exact_nontrivial_quote(self):
         text = "Our magazine offers sponsored newsletters for industry advertisers."

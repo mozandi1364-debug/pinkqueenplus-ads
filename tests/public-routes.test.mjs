@@ -198,3 +198,23 @@ test("public listing surfaces do not expose pricing fields or price styling", as
   assert.doesNotMatch(listingPage, /\.price\s*\{|price_text|pricing_model/i, "Public listing detail page must not contain price styling or financial fields.");
   assert.doesNotMatch(homepage, /name=["'](?:price|priceText|price_text|pricingModel|pricing_model|currency)["']/i, "Public listing submission form must not request monetary or pricing fields.");
 });
+
+test("all CI browser and SEO checks avoid the intentionally blocked Preview Pages project", async () => {
+  const paths = [
+    "../.github/workflows/ci.yml",
+    "../.github/workflows/playwright.yml",
+    "../.github/workflows/browser-quality-smoke.yml",
+    "../.github/workflows/marketing-audit.yml"
+  ];
+  const workflows = await Promise.all(paths.map(read));
+  const combined = workflows.join("\n");
+  assert.match(combined, /pinkqueenplus-ads-global\.pages\.dev/);
+  assert.doesNotMatch(combined, /pinkqueenplus-ads-preview\.pages\.dev/);
+});
+
+test("Pages smoke audit checks the canonical Global hostname, not the blocked Preview hostname", async () => {
+  const smoke = await read("../scripts/pages-preview-smoke.mjs");
+  assert.match(smoke, /PAGES_CANONICAL_URL/);
+  assert.match(smoke, /sitemap\.text\.includes\(canonicalHost\)/);
+  assert.doesNotMatch(smoke, /pinkqueenplus-ads-preview\.pages\.dev/);
+});

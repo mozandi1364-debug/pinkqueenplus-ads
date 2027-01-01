@@ -4,44 +4,44 @@ This is the next research engine for PinkQueenPlus Ads. It uses **Crawl4AI** for
 
 ## What it does
 
-1. Reads a supplied domain seed list and removes duplicates.
-2. Checks each publisher's HTTPS `robots.txt`; an unavailable/denied robots file blocks that domain.
-3. Reads a small, fixed set of likely advertising pages, obeying disallow rules and same-origin restrictions.
-4. Uses local Ollama to extract publisher type, advertising products, prices (only when stated), audience, geography, languages, official ad URLs and exact evidence quotations.
-5. Rejects candidate status unless an exact quotation is present in the crawled source text and at least one official advertising URL is same-origin.
-6. Deduplicates repeated page observations and writes JSONL locally.
+The supported discovery path is `scripts/publisher_discovery_pipeline.py`.
 
-A candidate is **not** a confirmed available ad slot, a verified audience metric, publisher consent, or an agreement. Human review remains mandatory. No email addresses, phone numbers, personal names, outreach, marketplace listing creation, production Worker/D1 writes, or publication are performed.
+- Uses the pinned HTTPS transport, public-IP validation, DNS connection pinning, TLS hostname verification, same-origin redirect checks and robots-first policy enforcement.
+- Deterministic evidence extraction is the default; local Ollama is optional and requires the explicit `--use-local-ai` flag.
+- Creates only local `prospect_needs_human_review` records when an official same-origin advertising URL and an exact advertising phrase are both present.
+- No monetary data is collected or stored. Pricing fields are absent, and monetary values are rejected from extracted facts, free-text fields, evidence quotes and URLs.
+- No contact details, outreach, marketplace listing creation, Production Worker/D1 writes or automatic publisher approval.
+
+A candidate is not a confirmed available ad slot, verified audience metric, publisher consent, or an agreement. Human review remains mandatory.
+
+**Legacy script warning:** `scripts/ai_publisher_discovery.py` is an older Crawl4AI prototype and does not use the pinned transport. Do not use it for live discovery. Its extraction helpers are retained for compatibility tests only. All controlled pilot work must use `scripts/publisher_discovery_pipeline.py`.
 
 ## Requirements
 
 - Python 3.10+
-- A computer able to run Chromium through Crawl4AI (Android/Termux is not a supported target for the browser dependency).
-- Ollama installed locally with a model pulled once.
-- Internet access from the machine running the crawler.
+- Install the bounded transport dependencies from `requirements-publisher-discovery.txt`.
+- A UTF-8 seed file containing operator-supplied HTTPS domains.
+- Ollama is not required for the default deterministic mode.
 
 Install:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-ai-discovery.txt
-crawl4ai-setup
-ollama pull qwen2.5:3b
-ollama serve
+pip install -r requirements-publisher-discovery.txt
 ```
 
-On Windows, activate the virtual environment with `.venv\\Scripts\\activate`. Keep Ollama running in a separate terminal.
+## Controlled pilot command (not yet authorized or executed)
 
-## Run a small, real pilot
-
-Create a UTF-8 file with one domain per line, then run:
+After an operator supplies and reviews the seed list, the bounded deterministic pilot command is:
 
 ```bash
-python scripts/ai_publisher_discovery.py scripts/publisher-pilot-domains.txt --max-domains 10 --concurrency 2 --delay 1.5 --output publisher-ai-results.jsonl
+python scripts/publisher_discovery_pipeline.py scripts/publisher-pilot-domains.txt --limit 10 --delay 1.5 --max-pages-per-domain 7 --db publisher-discovery.sqlite3 --jsonl publisher-prospects.jsonl --csv publisher-prospects.csv
 ```
 
-For a larger run, increase `--max-domains` only after reviewing the first output and ensuring the machine, network, and each publisher's terms/robots policy permit the load. Concurrency is deliberately capped at four and the default delay is 1.5 seconds between page requests. The current tool does not discover millions of domains by itself; it processes a domain corpus supplied by the operator. A separate compliant domain-source ingestion stage is required before claiming million-domain coverage.
+This command writes only local SQLite/JSONL/CSV files. It does not write to Production D1 or the Worker. Do not execute a live crawl until the owner explicitly approves the seed set and pilot.
+
+For optional local inference, install and run Ollama separately, then add `--use-local-ai`. The safe transport and monetary-data filters remain mandatory.
 
 ## Free-scale reality and next gate
 
