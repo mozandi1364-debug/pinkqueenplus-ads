@@ -167,6 +167,13 @@ export default {
       const escapeAttribute = value => String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[character]);
+      const canonicalSlug = String(listing.title || "listing").normalize("NFKD")
+        .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "listing";
+      const expectedSlug = canonicalSlug + "-" + listingId.toLowerCase();
+      if (slug !== expectedSlug) {
+        return new Response(null, { status: 301, headers: { Location: url.origin + "/listing/" + expectedSlug + "/", "Cache-Control": "public, max-age=300" } });
+      }
       const title = String(listing.title || "Advertising opportunity").slice(0, 120);
       const description = String(listing.description || "Review this approved advertising opportunity.").slice(0, 250);
       html = html.replace(/<title>[\\s\\S]*?<\\/title>/i, "<title>" + escapeAttribute(title) + " | PinkQueenPlus Ads</title>");
@@ -187,7 +194,8 @@ export default {
         "audience": listing.audience_description || undefined,
         "url": canonical
       }).replace(/</g, "\\\\u003c");
-      html = html.replace("</head>", '<meta name="robots" content="index,follow"><script type="application/ld+json">' + structured + "</script></head>");
+      html = html.replace(/<meta name="robots" content="[^"]*">/i, '<meta name="robots" content="index,follow">');
+      html = html.replace("</head>", '<script type="application/ld+json">' + structured + "</script></head>");
       const headers = new Headers(asset.headers);
       headers.set("Content-Type", "text/html; charset=utf-8");
       headers.set("Cache-Control", "no-store");
@@ -258,6 +266,9 @@ const headersFile = [
   "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
   "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
   "  Content-Security-Policy: " + csp,
+  "",
+  "/markets/*",
+  "  X-Robots-Tag: noindex, nofollow",
   "",
   "/api/*",
   "  Cache-Control: no-store",
