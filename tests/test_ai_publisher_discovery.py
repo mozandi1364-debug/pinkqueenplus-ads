@@ -43,6 +43,11 @@ class DiscoveryHelpersTest(unittest.TestCase):
         self.assertTrue(contains_monetary_data("€250 per placement"))
         self.assertFalse(contains_monetary_data("Advertise with us"))
 
+    def test_numeric_ad_rates_without_currency_symbols_are_rejected(self):
+        for value in ("CPM 5", "CPC: 0.25", "5 per 1,000 impressions"):
+            with self.subTest(value=value):
+                self.assertTrue(contains_monetary_data(value), value)
+
     def test_extraction_schema_has_no_monetary_fields(self):
         schema = extraction_schema()
         self.assertNotIn("pricing", schema["properties"])
