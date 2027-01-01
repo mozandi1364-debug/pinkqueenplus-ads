@@ -143,3 +143,26 @@ Primary official references:
 - CBE reusable data access and commercial-use fee for complete file: https://economie.fgov.be/en/themes/enterprises/crossroads-bank-enterprises/services-everyone/public-data-available-reuse
 
 This review is documentation-only. It does not enable an adapter or change any production setting.
+
+
+
+## Singapore ACRA free-data schema recheck — identity-only (1 Jan 2027)
+
+The current official Data.gov.sg collection page confirms that ACRA's corporate-entity collection is published as 27 monthly CSV datasets. Its linked dataset schema exposes fields such as UEN, entity name, entity type, company type, status, and registration/incorporation dates. The collection is reusable for business and research purposes; individual dataset pages state the Open Data Licence is free for personal or commercial use.
+
+The schema and ACRA's own Open Data Initiative description do not expose a registered website/domain field. This is useful as a free official identity/status source, but it cannot bind a company to a submitted hostname.
+
+ACRA separately offers the Business Profile API through its API Marketplace / Entity Information Query subscription. ACRA describes it as a subscription service for real-time profile access. No zero-cost entitlement or website/domain field was established in this review, so it is not approved for the project's free automation path.
+
+Decision:
+- Singapore ACRA Open Data: eligible only for entity identity/status corroboration, subject to dataset licence and data minimisation.
+- Singapore company-to-domain verification: still blocked; no domain relationship can be inferred from UEN/name/status, business activity, or position-holder records.
+- Do not implement a domain-verification adapter from this dataset.
+- No API key was created, no subscription was opened, no records were queried or stored, and no production system was changed.
+
+Official references:
+- ACRA Open Data Initiative: https://www.acra.gov.sg/resources/open-data-initiative/
+- Official Data.gov.sg ACRA entity collection and monthly CSV catalogue: https://developers.data.gov.sg/collections/2/view
+- Example dataset schema and free commercial-use licence: https://data.gov.sg/datasets/d_c0650f23e94c42e7a20921f4c5b75c24/view
+- ACRA Business Profile API subscription description: https://www.acra.gov.sg/news-events/news-announcements/905/
+- ACRA API Marketplace: https://www.acra.gov.sg/resources/eservice-tools-portals/api-marketplace/
