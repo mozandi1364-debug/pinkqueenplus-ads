@@ -1,5 +1,5 @@
 const WORKER = process.env.PINKQUEENPLUS_WORKER_URL || "https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev";
-const PAGES = process.env.PINKQUEENPLUS_PAGES_URL || "https://pinkqueenplus-ads-preview.pages.dev";
+const PAGES = process.env.PINKQUEENPLUS_PAGES_URL || "https://pinkqueenplus-ads-global.pages.dev";
 
 export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pages = PAGES } = {}) {
   const checks = [];
@@ -9,18 +9,18 @@ export async function runProductionChecks(fetcher = fetch, { worker = WORKER, pa
       const bodyText = await response.text();
       let body = null;
       try { body = bodyText ? JSON.parse(bodyText) : null; } catch {}
-      const expectedStatuses = Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus];
-      const valid = expectedStatuses.includes(response.status) && validate({ body, bodyText, response });
-      checks.push({ name, ok: valid, expectedStatus: expectedStatuses.length === 1 ? expectedStatuses[0] : expectedStatuses, actualStatus: response.status, detail: valid ? "ok" : "unexpected response" });
+      const acceptedStatuses = Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus];
+      const valid = acceptedStatuses.includes(response.status) && validate({ body, bodyText, response });
+      checks.push({ name, ok: valid, expectedStatus, actualStatus: response.status, detail: valid ? "ok" : "unexpected response" });
     } catch (error) {
-      checks.push({ name, ok: false, expectedStatus: Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus], actualStatus: null, detail: String(error?.message || error).slice(0, 180) });
+      checks.push({ name, ok: false, expectedStatus, actualStatus: null, detail: String(error?.message || error).slice(0, 180) });
     }
   }
 
   await check("worker_health_and_database", worker + "/api/health", 200,
     ({ body }) => body?.status === "operational" && body?.database === "connected");
-  // Both 401 (unauthenticated) and 403 (forbidden) correctly deny an unauthenticated admin request.
   await check("unauthenticated_admin_api_denied", worker + "/api/admin/listings", [401, 403]);
+  // Both 401 (unauthenticated) and 403 (forbidden) correctly deny an unauthenticated admin request.
   await check("unauthenticated_publisher_discovery_report_denied", worker + "/api/admin/publisher-discovery/report", [401, 403]);
   const cacheBust = "?_healthcheck=" + Date.now();
   await check("public_homepage_available", pages + "/" + cacheBust, 200,
