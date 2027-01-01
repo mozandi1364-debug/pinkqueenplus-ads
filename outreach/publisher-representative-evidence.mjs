@@ -126,18 +126,27 @@ export async function verifyPublisherRepresentativeEvidence({
       return fail("authorization_signers_invalid");
     }
 
+    // Snapshot every verified claim before the next asynchronous boundary.
+    // Adapter-owned arrays/objects must not be able to change the identity
+    // subsequently compared with the official officer record.
+    const authorizationDigest = signed.documentDigest;
+    const authorizationDocumentType = signed.documentType;
+    const authorizationIssuedAt = signed.issuedAt;
+    const authorizationExpiresAt = signed.expiresAt;
+    const verifiedScope = Object.freeze([...signed.scope]);
+    const verifiedSigners = Object.freeze(signed.signers.map(signer => Object.freeze({
+      subjectHash: signer.subjectHash,
+      subjectName: signer.subjectName,
+      certificateFingerprint: signer.certificateFingerprint
+    })));
+
     // The cryptographic adapter has verified each certificate/signature.
-    // Pass only those verified signer identities to the official-register
-    // adapter so it can perform an exact, jurisdiction-specific identity match.
+    // Pass only snapshotted verified identities to the official-register adapter.
     try {
       official = await verifyOfficialOfficerRecord(Object.freeze({
         candidateId, legalName: candidate.legalName,
         registrationId: candidate.registrationId, now,
-        signerIdentities: signed.signers.map(signer => Object.freeze({
-          subjectHash: signer.subjectHash,
-          subjectName: signer.subjectName,
-          certificateFingerprint: signer.certificateFingerprint
-        }))
+        signerIdentities: verifiedSigners.map(signer => Object.freeze({ ...signer }))
       }));
     } catch {
       return fail("official_officer_record_unavailable");
@@ -158,7 +167,7 @@ export async function verifyPublisherRepresentativeEvidence({
     }
     const officers = official.officers.filter(officer => activeOfficer(officer, now));
     const signerHashes = new Set();
-    for (const signer of signed.signers) {
+    for (const signer of verifiedSigners) {
       if (!signer || !isHash(signer.subjectHash) ||
           !isHash(signer.certificateFingerprint) || signerHashes.has(signer.subjectHash)) {
         return fail("authorization_signer_identity_invalid");
@@ -177,11 +186,11 @@ export async function verifyPublisherRepresentativeEvidence({
       evidence: {
         officialOfficerSourceId: official.sourceId,
         officialOfficerRecordRetrievedAt: new Date(official.retrievedAt).toISOString(),
-        authorizationDocumentDigest: signed.documentDigest,
-        authorizationDocumentType: signed.documentType,
-        signerCount: signed.signers.length,
-        issuedAt: new Date(signed.issuedAt).toISOString(),
-        expiresAt: new Date(signed.expiresAt).toISOString(),
+        authorizationDocumentDigest: authorizationDigest,
+        authorizationDocumentType,
+        signerCount: verifiedSigners.length,
+        issuedAt: new Date(authorizationIssuedAt).toISOString(),
+        expiresAt: new Date(authorizationExpiresAt).toISOString(),
         scope: [...REQUIRED_SCOPE]
       },
       approval: "human_legal_review_required",
