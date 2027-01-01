@@ -133,7 +133,11 @@ test("domain proof must bind to the exact hostname loaded from the candidate sto
     candidateStore: { getById: async () => ({
       ...candidate,
       hostname: "attacker.example"
-    }) }
+    }) },
+    fetchImpl: async () => createResponse({
+      ...officialRecord,
+      websiteDomains: ["attacker.example"]
+    })
   });
   const result = await verifyPublisherEvidenceForHumanReview(input);
   assert.equal(result.status, "registry_identity_evidenced");
