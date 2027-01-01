@@ -13,8 +13,8 @@ test("public API health endpoint checks the D1 connection without exposing recor
 
 test("public status page reads the live API and approved listing count", async () => {
   const page = await read("../status/index.html");
-  assert.match(page, /fetch\(API\+"\/api\/health"/);
-  assert.match(page, /fetch\(API\+"\/api\/listings"/);
+  assert.match(page, /fetch\("\/api\/health"/);
+  assert.match(page, /fetch\("\/api\/listings"/);
   assert.match(page, /No secrets, tokens, private records or internal infrastructure details are exposed/);
   assert.match(page, /capabilities\.json/);
 });
@@ -46,22 +46,24 @@ test("status page is discoverable from the homepage and sitemap", async () => {
   assert.match(sitemap, /\/status\//);
 });
 
-test("six dedicated market pages have canonical metadata and sitemap entries", async () => {
+test("six dedicated market pages retain canonical metadata but are noindex and excluded from the sitemap", async () => {
   const sitemap = await read("../sitemap.xml");
   const markets = await read("../markets/index.html");
+  assert.match(markets, /<meta name="robots" content="noindex,nofollow">/i);
+  assert.doesNotMatch(sitemap, /<loc>[^<]*\/markets\//i);
   for (const slug of ["hamburg-germany", "northern-germany", "germany", "dach", "europe", "worldwide"]) {
     const page = await read("../markets/" + slug + "/index.html");
     assert.match(page, /<link rel="canonical"/);
     assert.match(page, /<meta property="og:url"/);
-    assert.match(sitemap, new RegExp("/markets/" + slug + "/"));
+    assert.match(page, /<meta name="robots" content="noindex,nofollow">/i);
     assert.match(markets, new RegExp('href="' + slug + '/"'));
   }
 });
 
 test("public capability registry has a fresh revision, unique entries and no sensitive fields", async () => {
   const registry = JSON.parse(await read("../status/capabilities.json"));
-  assert.equal(registry.revision, "2026-12-31.1");
-  assert.equal(registry.reviewedAt, "2026-12-31");
+  assert.equal(registry.revision, "2027-01-01.1");
+  assert.equal(registry.reviewedAt, "2027-01-01");
   assert.ok(Array.isArray(registry.capabilities) && registry.capabilities.length >= 9);
   const names = registry.capabilities.map(item => item.name);
   assert.equal(new Set(names).size, names.length, "Capability names must be unique.");

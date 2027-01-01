@@ -1,6 +1,8 @@
 {
-  "revision": "2026-12-31.1",
-  "reviewedAt": "2026-12-31",
+  "schemaVersion": 1,
+  "sourceOfTruth": "status/capabilities.json",
+  "revision": "2027-01-01.1",
+  "reviewedAt": "2027-01-01",
   "capabilities": [
     {
       "name": "Email verification",

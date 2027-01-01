@@ -43,6 +43,55 @@ const requiredHeaders = {
 };
 check("security_headers", Object.values(requiredHeaders).every(Boolean), requiredHeaders);
 
+const health = await request("/api/health");
+check("same_origin_health", health.response.status === 200 &&
+  health.body?.status === "operational" && health.body?.database === "connected", {
+  status: health.response.status, api: health.body?.status, database: health.body?.database
+});
+
+const statusPage = await request("/status/");
+check("status_page_uses_same_origin_health", statusPage.response.status === 200 &&
+  statusPage.text.includes('fetch("/api/health"') &&
+  statusPage.text.includes("capabilities.json"), {
+  status: statusPage.response.status,
+  sameOriginHealth: statusPage.text.includes('fetch("/api/health"'),
+  capabilityRegistry: statusPage.text.includes("capabilities.json")
+});
+
+const capabilityRegistry = await request("/status/capabilities.json");
+check("versioned_capability_registry", capabilityRegistry.response.status === 200 &&
+  capabilityRegistry.body?.schemaVersion === 1 &&
+  capabilityRegistry.body?.sourceOfTruth === "status/capabilities.json" &&
+  Array.isArray(capabilityRegistry.body?.capabilities), {
+  status: capabilityRegistry.response.status,
+  schemaVersion: capabilityRegistry.body?.schemaVersion,
+  sourceOfTruth: capabilityRegistry.body?.sourceOfTruth,
+  capabilityCount: capabilityRegistry.body?.capabilities?.length || 0
+});
+
+const listingShell = await request("/listing/");
+check("listing_shell_is_not_indexed", listingShell.response.status === 200 &&
+  /<meta name="robots" content="noindex,nofollow">/i.test(listingShell.text), {
+  status: listingShell.response.status,
+  noindex: /<meta name="robots" content="noindex,nofollow">/i.test(listingShell.text)
+});
+const invalidListing = await request("/listing/not-a-valid-id/");
+check("invalid_listing_slug_not_found", invalidListing.response.status === 404, {
+  status: invalidListing.response.status
+});
+
+const markets = await request("/markets/");
+const germanyMarket = await request("/markets/germany/");
+const marketNoindex = response => response.response.status === 200 &&
+  /<meta name="robots" content="noindex,nofollow">/i.test(response.text) &&
+  (response.response.headers.get("x-robots-tag") || "").toLowerCase().includes("noindex");
+check("market_pages_noindex", marketNoindex(markets) && marketNoindex(germanyMarket), {
+  indexStatus: markets.response.status,
+  indexHeader: markets.response.headers.get("x-robots-tag"),
+  germanyStatus: germanyMarket.response.status,
+  germanyHeader: germanyMarket.response.headers.get("x-robots-tag")
+});
+
 const listings = await request("/api/listings");
 check("same_origin_api_proxy", listings.response.status === 200 && Array.isArray(listings.body?.listings), {
   status: listings.response.status, hasListingsArray: Array.isArray(listings.body?.listings)
@@ -89,10 +138,11 @@ check("root_manifest", manifest.response.status === 200 && manifestBody?.start_u
 const sitemap = await request("/sitemap.xml");
 check("pages_sitemap", sitemap.response.status === 200 &&
   sitemap.text.includes("pinkqueenplus-ads-global.pages.dev") &&
-  !sitemap.text.includes("mozandi1364-debug.github.io"), {
+  !sitemap.text.includes("mozandi1364-debug.github.io") && !sitemap.text.includes("/markets/"), {
   status: sitemap.response.status,
   pagesCanonicalPresent: sitemap.text.includes("pinkqueenplus-ads-global.pages.dev"),
   githubHostPresent: sitemap.text.includes("mozandi1364-debug.github.io"),
+  marketPagesExcluded: !sitemap.text.includes("/markets/"),
   snippet: sitemap.text.slice(0, 500)
 });
 
