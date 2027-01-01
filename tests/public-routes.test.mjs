@@ -13,8 +13,8 @@ test("public API health endpoint checks the D1 connection without exposing recor
 
 test("public status page reads the live API and approved listing count", async () => {
   const page = await read("../status/index.html");
-  assert.match(page, /fetch\(API\+"\/api\/health"/);
-  assert.match(page, /fetch\(API\+"\/api\/listings"/);
+  assert.match(page, /fetch\("\/api\/health"/);
+  assert.match(page, /fetch\("\/api\/listings"/);
   assert.match(page, /No secrets, tokens, private records or internal infrastructure details are exposed/);
   assert.match(page, /capabilities\.json/);
 });
@@ -62,7 +62,7 @@ test("six dedicated market pages retain canonical metadata but are noindex and e
 
 test("public capability registry has a fresh revision, unique entries and no sensitive fields", async () => {
   const registry = JSON.parse(await read("../status/capabilities.json"));
-  assert.equal(registry.revision, "2026-12-31.1");
+  assert.equal(registry.revision, "2027-01-01.1");
   assert.equal(registry.reviewedAt, "2026-12-31");
   assert.ok(Array.isArray(registry.capabilities) && registry.capabilities.length >= 9);
   const names = registry.capabilities.map(item => item.name);
