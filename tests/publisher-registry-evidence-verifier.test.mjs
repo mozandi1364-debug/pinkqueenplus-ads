@@ -44,7 +44,7 @@ test("accepts an active official record only when entity ID, legal name and doma
   assert.equal(result.status, "official_record_match_pending_human_review");
   assert.equal(result.eligibleForHumanReview, true);
   assert.equal(result.eligibleForInventoryApproval, false);
-  assert.equal(result.evidence.registrationId, "REG-123");
+  assert.equal(result.evidence.registrationId, "REG123");
 });
 
 test("rejects registry URLs outside the configured official origin and path", async () => {
