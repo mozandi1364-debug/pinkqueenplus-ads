@@ -230,3 +230,35 @@ test("snapshots verified signer claims before awaiting the official registry ada
   assert.equal(result.eligibleForInventoryApproval, false);
   assert.equal(result.evidence.signerCount, 1);
 });
+
+test("snapshots candidate identity before asynchronous verification adapters run", async () => {
+  const mutableCandidate = { ...candidate };
+  let registryInput;
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    candidateStore: { getById: async () => mutableCandidate },
+    verifySignedAuthorization: async () => {
+      mutableCandidate.legalName = "Attacker Controlled Ltd";
+      mutableCandidate.registrationId = "REG-ATTACKER";
+      mutableCandidate.hostname = "attacker.example";
+      return {
+        signatureValid: true, documentDigest: digest, documentType: "board_resolution",
+        candidateRegistrationId: "REG-123", candidateLegalName: candidate.legalName,
+        candidateHostname: candidate.hostname,
+        scope: ["advertising_partnership", "publisher_profile_submission"],
+        issuedAt: now - 60000, expiresAt: now + 86400000,
+        signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64), subjectName: "Director Example" }]
+      };
+    },
+    verifyOfficialOfficerRecord: async input => {
+      registryInput = input;
+      return {
+        verified: true, sourceId: "official-register", registrationId: "REG123",
+        legalName: candidate.legalName, retrievedAt: now,
+        officers: [{ subjectHash: signerHash, role: "director", appointedAt: now - 86400000, resignedAt: null }]
+      };
+    }
+  }));
+  assert.equal(result.status, "representative_evidence_pending_human_review");
+  assert.equal(registryInput.legalName, candidate.legalName);
+  assert.equal(registryInput.registrationId, candidate.registrationId);
+});
