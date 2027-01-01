@@ -23,7 +23,7 @@ jobs:
           node-version: 22
       - name: Run read-only public-site audit
         env:
-          SITE_URL: https://pinkqueenplus-ads-preview.pages.dev/
+          SITE_URL: https://pinkqueenplus-ads-global.pages.dev/
           AUDIT_OUTPUT: artifacts/marketing-seo-audit.md
         run: node scripts/marketing-seo-audit.mjs
       - name: Run offline audit unit tests
