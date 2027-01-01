@@ -24,6 +24,8 @@ on:
       - "outreach/publisher-domain-proof-resolver.mjs"
       - "tests/publisher-registry-evidence-verifier.test.mjs"
       - "tests/publisher-evidence-orchestrator.test.mjs"
+      - "outreach/publisher-representative-evidence.mjs"
+      - "tests/publisher-representative-evidence.test.mjs"
       - ".github/workflows/registry-verifier-offline.yml"
 
 permissions:
