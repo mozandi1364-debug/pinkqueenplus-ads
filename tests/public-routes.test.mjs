@@ -185,7 +185,7 @@ test("semantic matching is optional, multilingual, transparent and accurately in
 
 test("advertiser navigation uses the platform overview label", async () => {
   const page = await read("../advertisers/index.html");
-  assert.ok(page.includes('href="../how-it-works/">How it works</a>'));
+  assert.ok(page.includes('href="../how-it-works/">Platform overview</a>'));
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
