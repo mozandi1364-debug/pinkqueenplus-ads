@@ -17,12 +17,13 @@ Its purpose is to support direct advertising conversations and partnerships betw
 
 ## Current service links
 
-- **Pages preview:** https://pinkqueenplus-ads-preview.pages.dev/
-- **Public trust standards:** https://pinkqueenplus-ads-preview.pages.dev/trust/
-- **Service status:** https://pinkqueenplus-ads-preview.pages.dev/status/
+- **Production website:** https://pinkqueenplus-ads-global.pages.dev/
+- **Public trust standards:** https://pinkqueenplus-ads-global.pages.dev/trust/
+- **Service status:** https://pinkqueenplus-ads-global.pages.dev/status/
+- **How the marketplace works:** https://pinkqueenplus-ads-global.pages.dev/how-it-works/
 - **API health:** https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev/api/health
 
-The Pages preview homepage is currently subject to a Cloudflare Trust & Safety restriction and may display an interstitial. The trust and status routes and API health endpoint are separate checks; their availability does not mean the homepage restriction is resolved.
+The isolated Pages preview project is not the public production website. Use the Global Pages URL above for public access and current service information.
 
 ## Product journeys
 
