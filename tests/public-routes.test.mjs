@@ -130,6 +130,7 @@ test("public marketplace copy explains discovery without pricing promotion", asy
   assert.doesNotMatch(home, /free basic listings|free access/i);
   assert.doesNotMatch(publishers, /free publisher listing|pricing information|placement fee|CPM/i);
   assert.match(publisherGuide, /Create your publisher listing/);
+  assert.doesNotMatch(publisherGuide, /\bincome\b/i, "Public publisher copy must not promote monetary outcomes.");
   assert.match(platform, /Discover. Compare. Connect./);
   assert.match(platform, /For advertisers/);
   assert.match(platform, /For publishers/);
