@@ -29,6 +29,9 @@ on:
       - "tests/publisher-evidence-orchestrator.test.mjs"
       - "outreach/publisher-representative-evidence.mjs"
       - "tests/publisher-representative-evidence.test.mjs"
+      - "outreach/publisher-authorization-replay-d1.mjs"
+      - "tests/publisher-authorization-replay-d1.test.mjs"
+      - "migrations/20270101_publisher_authorization_replays.sql"
       - ".github/workflows/registry-verifier-offline.yml"
 
 permissions:
