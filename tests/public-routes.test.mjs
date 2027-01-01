@@ -123,7 +123,7 @@ test("public marketplace copy explains discovery without pricing promotion", asy
   const home = await read("../index.html");
   const publishers = await read("../publishers/index.html");
   const publisherGuide = await read("../publisher-opportunities/index.html");
-  const platform = await read("../pricing/index.html");
+  const platform = await read("../how-it-works/index.html");
   assert.match(home, /How it works/);
   assert.doesNotMatch(home, /free basic listings|free access/i);
   assert.doesNotMatch(publishers, /free publisher listing|pricing information|placement fee|CPM/i);
@@ -149,7 +149,7 @@ test("public non-legal surfaces contain no monetary or pricing copy", async () =
     "../trust/index.html",
     "../campaign-kit/index.html",
     "../campaigns/index.html",
-    "../pricing/index.html",
+    "../how-it-works/index.html",
     "../status/index.html"
   ];
   const pages = await Promise.all(paths.map(read));
@@ -185,7 +185,7 @@ test("semantic matching is optional, multilingual, transparent and accurately in
 
 test("advertiser navigation uses the platform overview label", async () => {
   const page = await read("../advertisers/index.html");
-  assert.ok(page.includes('href="../pricing/">Platform overview</a>'));
+  assert.ok(page.includes('href="../how-it-works/">How it works</a>'));
   assert.ok(page.includes('href="../matching/">Preview publisher matches</a>'));
   assert.ok(!page.includes('href="../pricing/">Pricing</a>'));
 });
@@ -197,4 +197,15 @@ test("public listing surfaces do not expose pricing fields or price styling", as
   assert.doesNotMatch(worker, /NULL AS price_text|'free' AS pricing_model/, "Public listing APIs must not return legacy price or pricing-model fields.");
   assert.doesNotMatch(listingPage, /\.price\s*\{|price_text|pricing_model/i, "Public listing detail page must not contain price styling or financial fields.");
   assert.doesNotMatch(homepage, /name=["'](?:price|priceText|price_text|pricingModel|pricing_model|currency)["']/i, "Public listing submission form must not request monetary or pricing fields.");
+});
+
+
+test("legacy pricing route redirects to the neutral how-it-works guide", async () => {
+  const redirects = await read("../_redirects");
+  const guide = await read("../how-it-works/index.html");
+  assert.match(redirects, /^\/pricing \/how-it-works\/ 301$/m);
+  assert.match(redirects, /^\/pricing\/ \/how-it-works\/ 301$/m);
+  assert.match(redirects, /^\/pricing\/\* \/how-it-works\/ 301$/m);
+  assert.match(guide, /Discover. Compare. Connect./);
+  assert.doesNotMatch(guide, /\b(?:pricing|prices?|paid|payment|commission|currency|fees?|costs?)\b/i);
 });
