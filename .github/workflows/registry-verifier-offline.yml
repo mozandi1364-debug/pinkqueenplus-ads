@@ -7,6 +7,7 @@ on:
     paths:
       - "outreach/publisher-registry-evidence-verifier.mjs"
       - "tests/publisher-registry-evidence-verifier.test.mjs"
+      - "tests/publisher-evidence-orchestrator.test.mjs"
       - ".github/workflows/registry-verifier-offline.yml"
 
 permissions:
@@ -26,4 +27,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run isolated offline registry verifier tests
-        run: node --test tests/publisher-registry-evidence-verifier.test.mjs
+        run: node --test tests/publisher-registry-evidence-verifier.test.mjs tests/publisher-evidence-orchestrator.test.mjs
