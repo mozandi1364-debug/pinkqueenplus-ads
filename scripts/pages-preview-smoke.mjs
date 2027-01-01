@@ -88,10 +88,10 @@ check("root_manifest", manifest.response.status === 200 && manifestBody?.start_u
 
 const sitemap = await request("/sitemap.xml");
 check("pages_sitemap", sitemap.response.status === 200 &&
-  sitemap.text.includes("pinkqueenplus-ads-preview.pages.dev") &&
+  sitemap.text.includes("pinkqueenplus-ads-global.pages.dev") &&
   !sitemap.text.includes("mozandi1364-debug.github.io"), {
   status: sitemap.response.status,
-  pagesCanonicalPresent: sitemap.text.includes("pinkqueenplus-ads-preview.pages.dev"),
+  pagesCanonicalPresent: sitemap.text.includes("pinkqueenplus-ads-global.pages.dev"),
   githubHostPresent: sitemap.text.includes("mozandi1364-debug.github.io"),
   snippet: sitemap.text.slice(0, 500)
 });
