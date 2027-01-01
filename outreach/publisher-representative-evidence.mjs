@@ -82,9 +82,13 @@ export async function verifyPublisherRepresentativeEvidence({
       return fail("candidate_identity_incomplete");
     }
 
+    // Snapshot caller-owned bytes before crossing the asynchronous verifier boundary.
+    // Give the adapter its own copy so neither caller nor adapter can mutate the
+    // exact bytes whose digest is checked below.
+    const documentSnapshot = new Uint8Array(documentBytes);
     let official, signed;
     try {
-      signed = await verifySignedAuthorization(documentBytes, Object.freeze({
+      signed = await verifySignedAuthorization(new Uint8Array(documentSnapshot), Object.freeze({
         candidateId, legalName: candidate.legalName,
         registrationId: candidate.registrationId, hostname: candidate.hostname, now
       }));
@@ -93,7 +97,7 @@ export async function verifyPublisherRepresentativeEvidence({
     }
     if (!signed || signed.signatureValid !== true) return fail("authorization_signature_invalid");
     if (!isHash(signed.documentDigest)) return fail("authorization_document_digest_invalid");
-    const submittedDigest = await globalThis.crypto.subtle.digest("SHA-256", documentBytes);
+    const submittedDigest = await globalThis.crypto.subtle.digest("SHA-256", documentSnapshot);
     const submittedDigestHex = Array.from(new Uint8Array(submittedDigest), byte => byte.toString(16).padStart(2, "0")).join("");
     if (signed.documentDigest !== submittedDigestHex) return fail("authorization_document_digest_mismatch");
     if (!["board_resolution", "power_of_attorney"].includes(signed.documentType)) {
