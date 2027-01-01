@@ -1,0 +1,48 @@
+# Official registry source feasibility — 2027-01-01
+
+This is a source-feasibility review, not a registry crawl. No company lookup, account login, CAPTCHA bypass, bulk download, or automated request to any registry was performed. The purpose is to decide whether a country adapter can satisfy the verifier's fail-closed evidence contract without paid services.
+
+## Required evidence contract
+
+A production adapter may be enabled only when the official source provides, through a free and permitted stable interface:
+1. exact legal entity name and registration identifier;
+2. current legal status and a reliable update/observation date;
+3. an official record-to-website-domain relationship, not a value supplied by the candidate;
+4. an attributable official record URL and source policy;
+5. a documented or otherwise clearly permitted machine-readable access method.
+
+A company registry match alone does not establish that a publisher controls a domain, has authority to contract, consents to advertising, or has free inventory.
+
+## Country assessment
+
+| Country | Official source evidence | Free access / interface evidence | Domain linkage in documented fields | Decision |
+|---|---|---|---|---|
+| Singapore | ACRA Open Data provides registered-entity datasets; basic entity fields include name, UEN, incorporation/registration date, status and entity type. | ACRA says datasets are free, machine-readable, updated monthly and available by download/API through data.gov.sg. | No website/domain field is listed in the ACRA dataset description. | **Registry identity adapter may be feasible later; cannot satisfy domain-linkage gate from this dataset alone.** |
+| India | Ministry of Corporate Affairs Company Master Data is exposed through the Government of India OGD catalog/API. Catalog fields include CIN, company name, status, class/category and registration details. | OGD labels the resource open and indicates a catalog API; source data freshness/coverage must be verified before operational use. | No official website/domain field is listed in the catalog description. | **Potential identity-only adapter; not eligible for the current strict domain proof.** |
+| Vietnam | National Business Registration Portal is the official source. Article 74 of Decree 168/2025/ND-CP provides free public information including enterprise name/ID, head-office address, business lines, legal representative and legal status. | Official portal describes instant/advanced search. A stable public API or permitted machine-readable endpoint was not established in this review. | The published free fields do not include a website/domain. | **Manual official-source review only until a documented permitted API and domain evidence are established.** |
+| Malaysia | SSM is the official company registrar and identifies its appointed corporate-information portals. | SSM states company information is supplied through appointed portals and charges apply under the fee schedule; company profile/listing products are paid. | No free official domain-linkage field was identified. | **Do not integrate into the zero-cost automated verifier. Manual free evidence only if an official no-fee source is documented.** |
+| Indonesia | AHU Online is the official company profile source. | Official notice says the existing PT company-information service closes on 31 Dec 2026 and the new platform is available from 11 Jan 2027. As of this review date (1 Jan 2027), the transition window is in effect. | No domain-linkage field or stable public API was established. | **Blocked pending the announced platform reopening and fresh official documentation. No automated access now.** |
+| China | The National Enterprise Credit Information Publicity System (GSXT) is identified as the official company-information system. | Official search portal exists; a free, documented public API or permitted automated interface was not established. | No official domain-linkage field was established. | **Manual official-source review only; no scraper or unofficial API.** |
+
+## Implementation decision
+
+- Do not configure a live country adapter yet.
+- Keep the generic verifier disabled from production and discovery.
+- The first promising identity-data pilots are Singapore ACRA and India's OGD Company Master Data, but they cannot independently satisfy the website-domain linkage requirement based on the published field descriptions.
+- Domain ownership/control must be established separately with a challenge that the candidate completes on the exact domain, and still requires human review. A registry match and a domain challenge are separate evidence classes; neither alone approves inventory.
+- Reassess Indonesia only after 11 Jan 2027 using the official AHU platform's published terms and interface.
+- Never use paid SSM products, unofficial data brokers, CAPTCHA bypass, scraped undocumented endpoints, or candidate-provided `verified` flags as substitutes for official evidence.
+
+## Official and primary references
+
+- ACRA Open Data Initiative: https://www.acra.gov.sg/resources/open-data-initiative/
+- Singapore ACRA datasets: https://data.gov.sg/datasets
+- India OGD Company Master Data: https://data.gov.in/catalog/company-master-data
+- Vietnam National Business Registration Portal search guide: https://dangkykinhdoanh.gov.vn/en/News/616/4415/search-engine-on-the-national-business-registration-portal.aspx
+- Vietnam Decree 168/2025/ND-CP, Article 74 (secondary legal publication of the decree): https://english.luatvietnam.vn/decree-no-168-2025-nd-cp-dated-june-30-2025-of-the-government-on-enterprise-registration-404361-doc1.html
+- Malaysia SSM Corporate Information Supply Portal: https://www.ssm.com.my/Pages/Product/Corporate-Info.aspx
+- Malaysia SSM Company Information and fee information: https://www.ssm.com.my/Pages/Product/Company-Information.aspx
+- Indonesia AHU company profile portal and transition notice: https://ahu.go.id/profil-pt
+- China GSXT official system identified by the European Commission's IP Helpdesk: https://intellectual-property-helpdesk.ec.europa.eu/ip-management-and-resources/publications/how-search-basic-chinese-company-information-protect-your-ip_en
+
+Last reviewed: 2027-01-01. This matrix is a dated feasibility snapshot, not a guarantee that interfaces or access terms remain unchanged.
