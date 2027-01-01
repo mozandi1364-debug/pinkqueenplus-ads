@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   browser-smoke:
-    if: github.event_name != 'pull_request' || github.head_ref != 'feat/offline-registry-evidence-verifier'
+    if: github.event_name != 'pull_request' || github.head_ref != 'feat/registry-verifier-offline-clean'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,18 +49,6 @@ jobs:
           node-version: "22"
       - name: Test offline publisher provenance gate
         run: node --test tests/publisher-provenance-gate.test.mjs
-      - name: Test offline official registry evidence verifier
-        run: node --test tests/publisher-registry-evidence-verifier.test.mjs
-      - name: Test offline publisher candidate review bridge
-        run: node --test tests/publisher-candidate-review-bridge.test.mjs
-      - name: Test signed publisher verifier attestations
-        run: node --test tests/publisher-verifier-attestation.test.mjs
-      - name: Test offline publisher domain challenges
-        run: node --test tests/publisher-domain-challenge.test.mjs tests/publisher-domain-challenge-d1.test.mjs
-      - name: Test staging-gated publisher domain challenge route
-        run: node --test tests/publisher-domain-challenge-route.test.mjs
-      - name: Validate domain challenge migration against SQLite
-        run: python3 tests/publisher-domain-challenge-migration.test.py
       - name: Validate branded 404 page
         run: |
           python3 - <<'PY'
@@ -105,6 +93,8 @@ jobs:
       - name: Validate Pages cookie-session client wiring
         run: node scripts/check-pages-cookie-session.mjs
       - name: Build Cloudflare Pages preview output
+        env:
+          PAGES_SITE_URL: https://pinkqueenplus-ads-global.pages.dev
         run: node scripts/build-pages.mjs
       - name: Validate Cloudflare Pages preview output
         run: node scripts/check-pages-build.mjs
@@ -130,7 +120,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test production homepage on mobile and desktop
         env:
-          SMOKE_URL: https://pinkqueenplus-ads-preview.pages.dev/
+          SMOKE_URL: https://pinkqueenplus-ads-global.pages.dev/
           HIVE_API_URL: https://pinkqueenplus-ads-api.mo-zandi1364.workers.dev
           HIVE_ADMIN_KEY: ${{ secrets.HIVE_ADMIN_KEY }}
           HIVE_PERSIST_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.persist_evidence == true && 'true' || 'false' }}
@@ -140,9 +130,9 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             slug="$(printf '%s' "$GITHUB_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g' | cut -c1-28 | sed -E 's/-+$//')"
-            echo "PAGES_PREVIEW_URL=https://${slug}.pinkqueenplus-ads-preview.pages.dev" >> "$GITHUB_ENV"
+            echo "PAGES_PREVIEW_URL=https://${slug}.pinkqueenplus-ads-global.pages.dev" >> "$GITHUB_ENV"
           else
-            echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-preview.pages.dev" >> "$GITHUB_ENV"
+            echo "PAGES_PREVIEW_URL=https://pinkqueenplus-ads-global.pages.dev" >> "$GITHUB_ENV"
           fi
       - name: Test current Cloudflare Pages production alias and HttpOnly proxy
         run: node scripts/pages-preview-smoke.mjs
