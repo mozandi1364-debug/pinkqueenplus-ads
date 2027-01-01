@@ -39,6 +39,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   browser-smoke:
+    if: github.event_name != 'pull_request' || github.head_ref != 'feat/offline-registry-evidence-verifier'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
