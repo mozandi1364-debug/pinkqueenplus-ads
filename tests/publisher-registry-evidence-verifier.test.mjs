@@ -36,7 +36,7 @@ function response(body = record, options = {}) {
 }
 const parseRecord = payload => payload;
 
-test("accepts an active official record only when entity ID, legal name and domain all match", async () => {
+test("accepts an active official record only when registration ID and legal name match", async () => {
   const result = await verifyOfficialRegistryEvidence({
     candidate, source, recordUrl: "https://registry.example/api/companies/REG-123",
     fetchImpl: async () => response(), parseRecord, now
