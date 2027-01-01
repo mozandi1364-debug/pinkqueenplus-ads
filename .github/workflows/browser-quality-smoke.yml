@@ -39,7 +39,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   browser-smoke:
-    if: ${{ github.ref != 'refs/heads/feat/registry-verifier-offline-clean' && github.head_ref != 'feat/registry-verifier-offline-clean' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
