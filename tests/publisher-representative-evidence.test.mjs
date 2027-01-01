@@ -149,3 +149,23 @@ test("does not claim to establish legal authority or approve inventory", async (
   assert.equal(result.status, "representative_evidence_pending_human_review");
   assert.ok(result.limitations.some(value => value.includes("does not establish that the signers have sufficient legal authority")));
 });
+
+
+test("rejects a verifier digest that is not the SHA-256 of the submitted document bytes", async () => {
+  const result = await verifyPublisherRepresentativeEvidence(base({
+    verifySignedAuthorization: async () => ({
+      signatureValid: true,
+      documentDigest: "a".repeat(64),
+      documentType: "board_resolution",
+      candidateRegistrationId: "REG-123",
+      candidateLegalName: candidate.legalName,
+      candidateHostname: candidate.hostname,
+      scope: ["advertising_partnership", "publisher_profile_submission"],
+      issuedAt: now - 60000,
+      expiresAt: now + 86400000,
+      signers: [{ subjectHash: signerHash, certificateFingerprint: "c".repeat(64), subjectName: "Director Example" }]
+    })
+  }));
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "authorization_document_digest_mismatch");
+});
