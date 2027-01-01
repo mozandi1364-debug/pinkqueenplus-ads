@@ -5,6 +5,17 @@ import { runCampaignOperator, getCampaignAsset, renderCampaignAsset } from "./ca
 import { runCampaignAiDrafts } from "./campaigns/ai-drafts.mjs";
 import { validateMatchCriteria, matchesHardConstraints, scorePublisherMatch, semanticQueryText, semanticTextForListing, cosineSimilarity, combineSemanticMatch } from "./matching.mjs";
 import { publisherDiscoveryAdminReportResponse } from "./lib/publisher-discovery-admin-route.mjs";
+import { createD1AuthorizationReplayStore } from "./outreach/publisher-authorization-replay-d1.mjs";
+/**
+ * Creates the signed-authorization replay store from this Worker environment.
+ * The binding is deliberately injected; this helper does not migrate or write
+ * to D1 until claimOnce is called by a trusted server-side verifier.
+ */
+export function createPublisherAuthorizationReplayStore(env) {
+  if (!env?.DB) throw new Error("d1_database_required");
+  return createD1AuthorizationReplayStore(env.DB);
+}
+
 const ALLOWED_ORIGINS = new Set(["https://mozandi1364-debug.github.io", "https://pinkqueenplus-ads-preview.pages.dev", "https://pinkqueenplus-ads-global.pages.dev"]);
 
 export function matchingHardConstraintSql(criteria = {}) {

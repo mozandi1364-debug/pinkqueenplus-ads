@@ -1,0 +1,57 @@
+name: Offline registry evidence verifier tests
+
+on:
+  push:
+    branches:
+      - feat/registry-verifier-offline-clean
+    paths:
+      - "outreach/publisher-registry-evidence-verifier.mjs"
+      - "outreach/publisher-evidence-orchestrator.mjs"
+      - "outreach/publisher-domain-challenge.mjs"
+      - "outreach/publisher-domain-proof-resolver.mjs"
+      - "tests/publisher-registry-evidence-verifier.test.mjs"
+      - "tests/publisher-evidence-orchestrator.test.mjs"
+      - "outreach/publisher-representative-evidence.mjs"
+      - "tests/publisher-representative-evidence.test.mjs"
+      - "outreach/publisher-authorization-replay-d1.mjs"
+      - "tests/publisher-authorization-replay-d1.test.mjs"
+      - "tests/publisher-authorization-replay-worker-binding.test.mjs"
+      - "tests/publisher-authorization-replay-sqlite.test.mjs"
+      - "worker.js"
+      - "migrations/20270101_publisher_authorization_replays.sql"
+      - ".github/workflows/registry-verifier-offline.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "outreach/publisher-registry-evidence-verifier.mjs"
+      - "outreach/publisher-evidence-orchestrator.mjs"
+      - "outreach/publisher-domain-challenge.mjs"
+      - "outreach/publisher-domain-proof-resolver.mjs"
+      - "tests/publisher-registry-evidence-verifier.test.mjs"
+      - "tests/publisher-evidence-orchestrator.test.mjs"
+      - "outreach/publisher-representative-evidence.mjs"
+      - "tests/publisher-representative-evidence.test.mjs"
+      - "outreach/publisher-authorization-replay-d1.mjs"
+      - "tests/publisher-authorization-replay-d1.test.mjs"
+      - "migrations/20270101_publisher_authorization_replays.sql"
+      - ".github/workflows/registry-verifier-offline.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-verifier-offline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  registry-verifier-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run isolated offline registry verifier tests
+        run: node --test tests/publisher-registry-evidence-verifier.test.mjs tests/publisher-evidence-orchestrator.test.mjs tests/publisher-representative-evidence.test.mjs tests/publisher-authorization-replay-d1.test.mjs tests/publisher-authorization-replay-worker-binding.test.mjs tests/publisher-authorization-replay-sqlite.test.mjs
