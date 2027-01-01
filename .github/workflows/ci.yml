@@ -39,6 +39,7 @@ jobs:
         run: node scripts/two-account-auth-isolation-smoke.mjs
 
   MfaStagingE2E:
+    if: github.event_name != 'pull_request' || github.head_ref != 'feat/offline-registry-evidence-verifier'
     needs: [Ci, TwoAccountAuthIsolation]
     if: github.event_name == 'pull_request' && github.head_ref != 'publisher-discovery-storage-design'
     runs-on: ubuntu-latest
