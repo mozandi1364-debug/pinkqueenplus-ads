@@ -92,3 +92,25 @@ No currently reviewed zero-cost official source provides a universal machine-rea
 - UK Companies House developer forum statement that website addresses are not collected: https://forum.companieshouse.gov.uk/t/website-field-in-the-api/12907
 
 This remains a dated feasibility review, not a live registry verification or legal opinion.
+
+
+## Representative authority evidence gate — offline prototype (1 Jan 2027)
+
+A third evidence class is now modeled in `outreach/publisher-representative-evidence.mjs`:
+
+1. Load the candidate's legal name, registration identifier, and exact hostname from the trusted server-side candidate store.
+2. Obtain a fresh official officer/position-holder record through a country-specific trusted adapter. Match the legal entity and registration identifier; require the signatory's pseudonymous subject hash to correspond to a currently appointed director or company secretary.
+3. Verify the uploaded board resolution or power of attorney using a trusted server-side cryptographic signature adapter. Extract claims only from the verified signed payload, bind it to the exact legal entity, registration identifier, hostname, and required scopes (`advertising_partnership` and `publisher_profile_submission`), and check issue/expiry dates.
+4. Return only `representative_evidence_pending_human_review`. Never approve a publisher or inventory automatically.
+
+The module deliberately accepts no client-supplied `verified`, `signatureValid`, officer list, or signer identity assertions. The official-record adapter and signature-verification adapter are trusted server dependencies, not browser inputs. Only pseudonymous subject hashes and document digests are included in the returned evidence summary; raw personal identifiers and document bytes must not be logged or placed in ordinary application telemetry.
+
+### Legal and operational limit
+
+A valid digital signature and an official officer listing do not, by themselves, establish that the signatory has sufficient authority under the company's governing documents or local law. The reviewer must inspect the underlying resolution/power of attorney, the applicable signing rules, and any required co-signers. The prototype therefore does not say “authority verified”; it only packages evidence for human legal review.
+
+### Official officer-source feasibility
+
+The UK Companies House Public Data API documents an officers endpoint and officer appointment fields. Its documented endpoint requires an API key. This is a promising source for a UK-only adapter after the key's access terms and any costs are confirmed; it is not yet approved for the zero-cost production path. Do not configure it with an assumed free tier. Other jurisdictions need their own official position-holder sources and legally appropriate identity/signature trust anchors.
+
+No real signed document, officer record, candidate, or certificate was tested. Tests use fake in-memory records and a stubbed cryptographic verifier. No adapter is implemented for any country, and no Worker/D1/production integration exists.
