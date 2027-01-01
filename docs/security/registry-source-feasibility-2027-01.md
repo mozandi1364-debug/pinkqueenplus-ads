@@ -46,3 +46,15 @@ A company registry match alone does not establish that a publisher controls a do
 - China GSXT official system identified by the European Commission's IP Helpdesk: https://intellectual-property-helpdesk.ec.europa.eu/ip-management-and-resources/publications/how-search-basic-chinese-company-information-protect-your-ip_en
 
 Last reviewed: 2027-01-01. This matrix is a dated feasibility snapshot, not a guarantee that interfaces or access terms remain unchanged.
+
+## Server-side evidence composition update
+
+The branch now includes `outreach/publisher-evidence-orchestrator.mjs`. It loads the candidate from a trusted server-side store, runs the official registry verifier itself, then consumes a one-time DNS challenge through the domain-control verifier. Browser-supplied booleans such as `verified`, `independent`, or `entityMatch` are not accepted as evidence.
+
+The composition function is a server-only library boundary, not a public route. Its stores, registry source descriptor, record parser, URL builder, and proof resolver must be wired from trusted server configuration. Do not pass those dependencies through request JSON. The one-time challenge is consumed on success to prevent replay. A positive result remains `human_review_required`; inventory approval is always false.
+
+The current domain proof implementation uses a narrowly scoped DNS TXT challenge. This follows the general challenge-response model described in ACME (RFC 8555). Any future HTTPS `.well-known` implementation must explicitly bind the proof to the exact hostname/origin; RFC 8615 warns against assuming that a resource on one origin applies to sibling or parent hostnames. The current DNS resolver does not implement HTTP proof retrieval.
+
+The legacy offline `evaluatePublisherProvenance` helper still evaluates caller-provided evidence objects and must not be used as a production trust boundary. Production/server integration must call the new composition module with trusted server dependencies, not accept its output fields from clients.
+
+No candidate database, Worker route, staging, or production system is connected by this change. The tests use in-memory stores and fixture responses only.
