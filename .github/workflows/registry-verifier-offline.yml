@@ -1,0 +1,29 @@
+name: Offline registry evidence verifier tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "outreach/publisher-registry-evidence-verifier.mjs"
+      - "tests/publisher-registry-evidence-verifier.test.mjs"
+      - ".github/workflows/registry-verifier-offline.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-verifier-offline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  registry-verifier-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run isolated offline registry verifier tests
+        run: node --test tests/publisher-registry-evidence-verifier.test.mjs
