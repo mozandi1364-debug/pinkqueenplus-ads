@@ -41,7 +41,6 @@ try {
     mediaFormat: "Website banner",
     language: "English",
     audienceDescription: "Test-only fixture; no audience claims.",
-    pricingModel: "negotiable"
   };
   const created = await call("/api/listings", { method: "POST", token: tokens[1], body: listingData });
   assert.equal(created.status, 201, JSON.stringify(created.body));
