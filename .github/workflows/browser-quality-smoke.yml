@@ -48,6 +48,8 @@ jobs:
           node-version: "22"
       - name: Test offline publisher provenance gate
         run: node --test tests/publisher-provenance-gate.test.mjs
+      - name: Test offline official registry evidence verifier
+        run: node --test tests/publisher-registry-evidence-verifier.test.mjs
       - name: Test offline publisher candidate review bridge
         run: node --test tests/publisher-candidate-review-bridge.test.mjs
       - name: Test signed publisher verifier attestations
