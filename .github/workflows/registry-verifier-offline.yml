@@ -13,6 +13,8 @@ on:
       - "tests/publisher-evidence-orchestrator.test.mjs"
       - "outreach/publisher-representative-evidence.mjs"
       - "tests/publisher-representative-evidence.test.mjs"
+      - "outreach/publisher-authorization-replay-d1.mjs"
+      - "tests/publisher-authorization-replay-d1.test.mjs"
       - ".github/workflows/registry-verifier-offline.yml"
   pull_request:
     branches:
@@ -45,4 +47,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run isolated offline registry verifier tests
-        run: node --test tests/publisher-registry-evidence-verifier.test.mjs tests/publisher-evidence-orchestrator.test.mjs tests/publisher-representative-evidence.test.mjs
+        run: node --test tests/publisher-registry-evidence-verifier.test.mjs tests/publisher-evidence-orchestrator.test.mjs tests/publisher-representative-evidence.test.mjs tests/publisher-authorization-replay-d1.test.mjs
