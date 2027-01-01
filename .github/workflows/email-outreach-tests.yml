@@ -30,7 +30,6 @@ permissions:
 
 jobs:
   outreach-unit-tests:
-    if: ${{ github.ref != 'refs/heads/feat/registry-verifier-offline-clean' && github.head_ref != 'feat/registry-verifier-offline-clean' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
