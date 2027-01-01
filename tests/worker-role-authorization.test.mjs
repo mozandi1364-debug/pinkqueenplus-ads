@@ -13,7 +13,6 @@ const listing = {
   mediaFormat: "newsletter",
   language: "en",
   audienceDescription: "A business technology readership.",
-  pricingModel: "negotiable"
 };
 
 function makeEnv(role) {
