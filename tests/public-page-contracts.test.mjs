@@ -75,3 +75,15 @@ test("the main CI workflow runs the public-page contract tests", async () => {
   const workflow = await read("../.github/workflows/ci.yml");
   assert.match(workflow, /tests\/public-page-contracts\.test\.mjs/);
 });
+
+test("Cloudflare preview smoke exercises live health, capability registry, listing fallback and market noindex", async () => {
+  const smoke = await read("../scripts/pages-preview-smoke.mjs");
+  assert.ok(smoke.includes('request("/api/health")'));
+  assert.ok(smoke.includes('request("/status/")'));
+  assert.ok(smoke.includes('request("/status/capabilities.json")'));
+  assert.ok(smoke.includes('request("/listing/")'));
+  assert.ok(smoke.includes('request("/listing/not-a-valid-id/")'));
+  assert.ok(smoke.includes('request("/markets/")'));
+  assert.ok(smoke.includes('request("/markets/germany/")'));
+  assert.ok(smoke.includes('x-robots-tag'));
+});
