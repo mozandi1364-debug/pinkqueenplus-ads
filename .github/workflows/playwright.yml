@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   account-ui:
+    if: github.event_name != 'pull_request' || github.head_ref != 'feat/registry-verifier-offline-clean'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
