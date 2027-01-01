@@ -18,6 +18,14 @@ function base(overrides = {}) {
     candidateId: candidate.candidateId,
     documentBytes,
     candidateStore: { getById: async id => id === candidate.candidateId ? candidate : null },
+    authorizationReplayStore: (() => {
+      const claimed = new Set();
+      return { claimOnce: async ({ key }) => {
+        if (claimed.has(key)) return false;
+        claimed.add(key);
+        return true;
+      } };
+    })(),
     verifyOfficialOfficerRecord: async () => ({
       verified: true,
       sourceId: "official-register",
