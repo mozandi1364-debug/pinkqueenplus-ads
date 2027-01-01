@@ -51,6 +51,16 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(accepted, [])
         self.assertEqual(rejected, 1)
 
+    def test_rate_card_and_pricing_only_phrases_are_rejected(self):
+        self.assertTrue(contains_monetary_data("Rates available upon request"))
+        self.assertTrue(contains_monetary_data("Download our rate card"))
+        self.assertTrue(contains_monetary_data("Pricing information is available here"))
+        source = "Our advertising rates are available upon request."
+        payload = {"facts": [{"field": "advertising_product", "value": "Advertising rates available upon request", "evidence_quote": source}], "confidence": 0.9}
+        accepted, rejected = validate_extraction(payload, source)
+        self.assertEqual(accepted, [])
+        self.assertEqual(rejected, 1)
+
     def test_confidence_percentage_is_normalized(self):
         self.assertEqual(normalize_confidence({"confidence":100})["confidence"],1.0)
         self.assertEqual(normalize_confidence({"confidence":0.75})["confidence"],0.75)
