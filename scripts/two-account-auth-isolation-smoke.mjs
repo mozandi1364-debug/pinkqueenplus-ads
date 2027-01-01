@@ -61,7 +61,7 @@ try {
   const replay = await call("/api/auth/reset-password", { method: "POST", body: { token: resetToken, password: `${randomUUID()}Dd4!` } });
   assert.equal(replay.status, 400);
 
-  const listing = label => ({ title: `TEST ONLY — ${label}`, description: "Temporary isolated staging record; not a real offer.", category: "Technology", country: "Germany", city: "Hamburg", contact: "staging@example.invalid", mediaFormat: "Website banner", language: "English", audienceDescription: "Test-only; no audience or reach claims.", pricingModel: "negotiable" });
+  const listing = label => ({ title: `TEST ONLY — ${label}`, description: "Temporary isolated staging record; not a real offer.", category: "Technology", country: "Germany", city: "Hamburg", contact: "staging@example.invalid", mediaFormat: "Website banner", language: "English", audienceDescription: "Test-only; no audience or reach claims." });
   console.log(JSON.stringify({ stage: "create_two_private_listings" }));
   const la = await call("/api/listings", { method: "POST", token: tokens[0], body: listing("Account A") });
   const lb = await call("/api/listings", { method: "POST", token: tokens[1], body: listing("Account B") });
