@@ -1,15 +1,17 @@
-"""Shared guard against monetary data entering publisher-discovery outputs."""
+""""Shared guard against monetary data entering publisher-discovery outputs."""
 from __future__ import annotations
 
 import re
 from typing import Any
 
 _MONEY = re.compile(
-    r"(?:[$€£¥₹₽₺₩]\s*\d)"
-    r"|(?:\b(?:USD|EUR|GBP|CAD|AUD|NZD|INR|CNY|SGD|VND|MYR|IDR|JPY|CHF|AED|TRY)\s*\d)"
-    r"|(?:\b\d[\d,]*(?:\.\d+)?\s*(?:[$€£¥₹₽₺₩]|USD|EUR|GBP|CAD|AUD|NZD|INR|CNY|SGD|VND|MYR|IDR|JPY|CHF|AED|TRY|dollars?|euros?|pounds?|rupees?|yuan|yen|dirhams?|lira)(?=\s|/|per\b|$|[.,;:]))"
-    r"|(?:\b\d[\d,]*(?:\.\d+)?\s*(?:per|/)\s*(?:placement|ad|post|story|reel|article|video|mention|newsletter|podcast|month|week|day|campaign|impression|click|subscriber|CPM|CPC)\b)"
-    r"|(?:\b(?:price|pricing|budget|cost|fee|rate|rate card|rates)\s*(?:is|of|:|=|starts?\s+at|from)?\s*(?:[$€£¥₹₽₺₩]\s*)?\d)",
+    r"(?:[$€£¥₹₽₺₩]\\s*\\d)"
+    r"|(?:\\b(?:USD|EUR|GBP|CAD|AUD|NZD|INR|CNY|SGD|VND|MYR|IDR|JPY|CHF|AED|TRY)\\s*\\d)"
+    r"|(?:\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:[$€£¥₹₽₺₩]|USD|EUR|GBP|CAD|AUD|NZD|INR|CNY|SGD|VND|MYR|IDR|JPY|CHF|AED|TRY|dollars?|euros?|pounds?|rupees?|yuan|yen|dirhams?|lira)(?=\\s|/|per\\b|$|[.,;:]))"
+    r"|(?:\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:per|/)\\s*(?:placement|ad|post|story|reel|article|video|mention|newsletter|podcast|month|week|day|campaign|impression|click|subscriber|CPM|CPC)\\b)"
+    r"|(?:\\b(?:CPM|CPC|CPA|CPV|CPL|CPI)\\s*(?:rate\\s*)?[:=]?\\s*\\d[\\d,]*(?:\\.\\d+)?)"
+    r"|(?:\\b\\d[\\d,]*(?:\\.\\d+)?\\s*(?:per|/)\\s*(?:1,?000|thousand)\\s+impressions?\\b)"
+    r"|(?:\\b(?:price|pricing|budget|cost|fee|rate|rate card|rates)\\s*(?:is|of|:|=|starts?\\s+at|from)?\\s*(?:[$€£¥₹₽₺₩]\\s*)?\\d)",
     re.IGNORECASE,
 )
 
