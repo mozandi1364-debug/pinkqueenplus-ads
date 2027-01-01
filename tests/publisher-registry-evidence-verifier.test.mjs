@@ -167,3 +167,13 @@ test("records source and observation metadata but never approves inventory", asy
   assert.match(result.evidence.evidenceSha256, /^[a-f0-9]{64}$/);
   assert.equal(result.eligibleForInventoryApproval, false);
 });
+
+test("requires a path-segment boundary in trusted registry endpoint prefixes", async () => {
+  const unsafeSource = { ...source, pathPrefix: "/api/companies" };
+  const result = await verifyOfficialRegistryEvidence({
+    candidate, source: unsafeSource, recordUrl: "https://registry.example/api/companies-evil/REG-123",
+    fetchImpl: async () => response(), parseRecord, now
+  });
+  assert.equal(result.eligibleForHumanReview, false);
+  assert.equal(result.reason, "invalid_registry_path_prefix");
+});
