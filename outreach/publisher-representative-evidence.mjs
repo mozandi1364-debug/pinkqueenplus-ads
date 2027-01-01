@@ -93,6 +93,9 @@ export async function verifyPublisherRepresentativeEvidence({
     }
     if (!signed || signed.signatureValid !== true) return fail("authorization_signature_invalid");
     if (!isHash(signed.documentDigest)) return fail("authorization_document_digest_invalid");
+    const submittedDigest = await globalThis.crypto.subtle.digest("SHA-256", documentBytes);
+    const submittedDigestHex = Array.from(new Uint8Array(submittedDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (signed.documentDigest !== submittedDigestHex) return fail("authorization_document_digest_mismatch");
     if (!["board_resolution", "power_of_attorney"].includes(signed.documentType)) {
       return fail("authorization_document_type_invalid");
     }
